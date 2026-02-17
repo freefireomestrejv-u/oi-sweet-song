@@ -499,6 +499,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _recalcular_comanda: {
+        Args: { p_comanda_id: string }
+        Returns: undefined
+      }
       belongs_to_estabelecimento: {
         Args: { estab_id: string }
         Returns: boolean
