@@ -14,13 +14,497 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      comanda_itens: {
+        Row: {
+          comanda_id: string
+          id: string
+          preco_unitario: number
+          produto_id: string
+          quantidade: number
+          subtotal: number
+          tipo_area: string
+        }
+        Insert: {
+          comanda_id: string
+          id?: string
+          preco_unitario: number
+          produto_id: string
+          quantidade?: number
+          subtotal: number
+          tipo_area: string
+        }
+        Update: {
+          comanda_id?: string
+          id?: string
+          preco_unitario?: number
+          produto_id?: string
+          quantidade?: number
+          subtotal?: number
+          tipo_area?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comanda_itens_comanda_id_fkey"
+            columns: ["comanda_id"]
+            isOneToOne: false
+            referencedRelation: "comandas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comanda_itens_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comandas: {
+        Row: {
+          data_abertura: string
+          data_fechamento: string | null
+          estabelecimento_id: string
+          forma_pagamento: string | null
+          id: string
+          nome_cliente: string | null
+          status: string
+          tipo_atendimento: string
+          total_geral: number
+          total_presencial: number
+          total_viagem: number
+          usuario_responsavel_id: string
+        }
+        Insert: {
+          data_abertura?: string
+          data_fechamento?: string | null
+          estabelecimento_id: string
+          forma_pagamento?: string | null
+          id?: string
+          nome_cliente?: string | null
+          status?: string
+          tipo_atendimento?: string
+          total_geral?: number
+          total_presencial?: number
+          total_viagem?: number
+          usuario_responsavel_id: string
+        }
+        Update: {
+          data_abertura?: string
+          data_fechamento?: string | null
+          estabelecimento_id?: string
+          forma_pagamento?: string | null
+          id?: string
+          nome_cliente?: string | null
+          status?: string
+          tipo_atendimento?: string
+          total_geral?: number
+          total_presencial?: number
+          total_viagem?: number
+          usuario_responsavel_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comandas_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comandas_usuario_responsavel_id_fkey"
+            columns: ["usuario_responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      configuracoes_financeiras: {
+        Row: {
+          aliquota_percentual: number
+          created_at: string
+          estabelecimento_id: string
+          id: string
+          regime_tributario: string | null
+          taxa_credito_percentual: number
+          taxa_debito_percentual: number
+        }
+        Insert: {
+          aliquota_percentual?: number
+          created_at?: string
+          estabelecimento_id: string
+          id?: string
+          regime_tributario?: string | null
+          taxa_credito_percentual?: number
+          taxa_debito_percentual?: number
+        }
+        Update: {
+          aliquota_percentual?: number
+          created_at?: string
+          estabelecimento_id?: string
+          id?: string
+          regime_tributario?: string | null
+          taxa_credito_percentual?: number
+          taxa_debito_percentual?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "configuracoes_financeiras_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estabelecimentos: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      estoque: {
+        Row: {
+          id: string
+          produto_id: string
+          quantidade_atual: number
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          produto_id: string
+          quantidade_atual?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          produto_id?: string
+          quantidade_atual?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: true
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gastos_fixos: {
+        Row: {
+          created_at: string
+          descricao: string
+          estabelecimento_id: string
+          id: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          descricao: string
+          estabelecimento_id: string
+          id?: string
+          valor?: number
+        }
+        Update: {
+          created_at?: string
+          descricao?: string
+          estabelecimento_id?: string
+          id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gastos_fixos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gastos_variaveis: {
+        Row: {
+          created_at: string
+          data_referencia: string | null
+          descricao: string
+          estabelecimento_id: string
+          id: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          data_referencia?: string | null
+          descricao: string
+          estabelecimento_id: string
+          id?: string
+          valor?: number
+        }
+        Update: {
+          created_at?: string
+          data_referencia?: string | null
+          descricao?: string
+          estabelecimento_id?: string
+          id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gastos_variaveis_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ifood_importacoes: {
+        Row: {
+          created_at: string
+          estabelecimento_id: string
+          faturamento_bruto: number
+          faturamento_liquido: number
+          id: string
+          periodo_fim: string | null
+          periodo_inicio: string | null
+          total_taxas: number
+        }
+        Insert: {
+          created_at?: string
+          estabelecimento_id: string
+          faturamento_bruto?: number
+          faturamento_liquido?: number
+          id?: string
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          total_taxas?: number
+        }
+        Update: {
+          created_at?: string
+          estabelecimento_id?: string
+          faturamento_bruto?: number
+          faturamento_liquido?: number
+          id?: string
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          total_taxas?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ifood_importacoes_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      movimentacoes_estoque: {
+        Row: {
+          created_at: string
+          id: string
+          observacao: string | null
+          produto_id: string
+          quantidade: number
+          tipo: string
+          usuario_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          observacao?: string | null
+          produto_id: string
+          quantidade: number
+          tipo: string
+          usuario_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          observacao?: string | null
+          produto_id?: string
+          quantidade?: number
+          tipo?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movimentacoes_estoque_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimentacoes_estoque_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      perdas: {
+        Row: {
+          created_at: string
+          estabelecimento_id: string
+          id: string
+          motivo: string | null
+          produto_id: string
+          quantidade: number
+          responsavel: string | null
+          usuario_registro_id: string
+          valor_total_custo: number
+        }
+        Insert: {
+          created_at?: string
+          estabelecimento_id: string
+          id?: string
+          motivo?: string | null
+          produto_id: string
+          quantidade: number
+          responsavel?: string | null
+          usuario_registro_id: string
+          valor_total_custo?: number
+        }
+        Update: {
+          created_at?: string
+          estabelecimento_id?: string
+          id?: string
+          motivo?: string | null
+          produto_id?: string
+          quantidade?: number
+          responsavel?: string | null
+          usuario_registro_id?: string
+          valor_total_custo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perdas_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perdas_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perdas_usuario_registro_id_fkey"
+            columns: ["usuario_registro_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      produtos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          estabelecimento_id: string
+          id: string
+          nome: string
+          preco_custo: number
+          preco_venda: number
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          estabelecimento_id: string
+          id?: string
+          nome: string
+          preco_custo?: number
+          preco_venda?: number
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          estabelecimento_id?: string
+          id?: string
+          nome?: string
+          preco_custo?: number
+          preco_venda?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produtos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usuarios: {
+        Row: {
+          ativo: boolean
+          auth_user_id: string
+          created_at: string
+          email: string
+          estabelecimento_id: string
+          id: string
+          nome: string
+          tipo: string
+        }
+        Insert: {
+          ativo?: boolean
+          auth_user_id: string
+          created_at?: string
+          email: string
+          estabelecimento_id: string
+          id?: string
+          nome: string
+          tipo?: string
+        }
+        Update: {
+          ativo?: boolean
+          auth_user_id?: string
+          created_at?: string
+          email?: string
+          estabelecimento_id?: string
+          id?: string
+          nome?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usuarios_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      belongs_to_estabelecimento: {
+        Args: { estab_id: string }
+        Returns: boolean
+      }
+      get_user_estabelecimento_id: { Args: never; Returns: string }
+      is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
