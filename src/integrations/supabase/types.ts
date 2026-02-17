@@ -669,6 +669,8 @@ export type Database = {
           diferenca_dinheiro: number
           fechado_em: string
           id: string
+          nome_aberto_por: string
+          nome_fechado_por: string
           total_credito: number
           total_debito: number
           total_dinheiro: number
