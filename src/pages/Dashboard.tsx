@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, ClipboardList, LogOut, Settings, Wallet, BarChart3 } from "lucide-react";
+import { BookOpen, ClipboardList, LogOut, Settings, Wallet, BarChart3, Package } from "lucide-react";
 
 export default function Dashboard() {
   const { usuario, loading, signOut } = useAuth();
@@ -37,6 +37,13 @@ export default function Dashboard() {
       icon: Wallet,
       path: "/caixa",
       description: "Abertura, controle de turno e fechamento de caixa",
+    },
+    {
+      label: "Estoque",
+      icon: Package,
+      path: "/estoque",
+      description: "Controle de estoque por produto",
+      adminOnly: true,
     },
     {
       label: "Relatórios",

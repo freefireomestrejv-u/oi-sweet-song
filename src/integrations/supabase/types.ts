@@ -556,8 +556,10 @@ export type Database = {
         Row: {
           ativo: boolean
           categoria_id: string
+          controla_estoque: boolean
           created_at: string
           estabelecimento_id: string
+          estoque_minimo: number
           id: string
           nome: string
           ordem_exibicao: number
@@ -567,8 +569,10 @@ export type Database = {
         Insert: {
           ativo?: boolean
           categoria_id: string
+          controla_estoque?: boolean
           created_at?: string
           estabelecimento_id: string
+          estoque_minimo?: number
           id?: string
           nome: string
           ordem_exibicao?: number
@@ -578,8 +582,10 @@ export type Database = {
         Update: {
           ativo?: boolean
           categoria_id?: string
+          controla_estoque?: boolean
           created_at?: string
           estabelecimento_id?: string
+          estoque_minimo?: number
           id?: string
           nome?: string
           ordem_exibicao?: number

@@ -24,6 +24,8 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const [categoriaId, setCategoriaId] = useState("");
   const [precoCusto, setPrecoCusto] = useState("");
   const [precoVenda, setPrecoVenda] = useState("");
+  const [controlaEstoque, setControlaEstoque] = useState(false);
+  const [estoqueMinimo, setEstoqueMinimo] = useState("0");
 
   const { data: categorias = [] } = useQuery({
     queryKey: ["categorias", estabelecimentoId],
@@ -56,16 +58,18 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
       const custo = parseFloat(precoCusto);
       const venda = parseFloat(precoVenda);
       if (venda < custo) throw new Error("Preço de venda não pode ser menor que o custo");
+      const estoqueMin = parseInt(estoqueMinimo, 10) || 0;
 
       if (editId) {
         const { error } = await supabase.from("produtos").update({
           nome, categoria_id: categoriaId, preco_custo: custo, preco_venda: venda,
+          controla_estoque: controlaEstoque, estoque_minimo: estoqueMin,
         }).eq("id", editId);
         if (error) throw error;
       } else {
-        // ordem_exibicao is auto-set by DB trigger
         const { error } = await supabase.from("produtos").insert({
           nome, categoria_id: categoriaId, preco_custo: custo, preco_venda: venda,
+          controla_estoque: controlaEstoque, estoque_minimo: estoqueMin,
           estabelecimento_id: estabelecimentoId,
         });
         if (error) throw error;
@@ -106,6 +110,8 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setCategoriaId("");
     setPrecoCusto("");
     setPrecoVenda("");
+    setControlaEstoque(false);
+    setEstoqueMinimo("0");
   };
 
   const openEdit = (p: typeof produtos[0]) => {
@@ -114,6 +120,8 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setCategoriaId(p.categoria_id);
     setPrecoCusto(String(p.preco_custo));
     setPrecoVenda(String(p.preco_venda));
+    setControlaEstoque((p as any).controla_estoque ?? false);
+    setEstoqueMinimo(String((p as any).estoque_minimo ?? 0));
     setDialogOpen(true);
   };
 
@@ -189,6 +197,26 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                 {precoCusto && precoVenda && (
                   <div className="text-sm text-muted-foreground bg-muted p-2 rounded">
                     Margem: {margem.reais} ({margem.pct})
+                  </div>
+                )}
+                <div className="flex items-center justify-between rounded-md border p-3">
+                  <div>
+                    <Label className="text-sm font-medium">Controle de Estoque</Label>
+                    <p className="text-xs text-muted-foreground">Débita estoque ao fechar comanda</p>
+                  </div>
+                  <Switch checked={controlaEstoque} onCheckedChange={setControlaEstoque} />
+                </div>
+                {controlaEstoque && (
+                  <div className="space-y-2">
+                    <Label>Estoque Mínimo</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      value={estoqueMinimo}
+                      onChange={(e) => setEstoqueMinimo(e.target.value)}
+                      placeholder="0"
+                    />
+                    <p className="text-xs text-muted-foreground">Alerta visual quando estoque ≤ este valor</p>
                   </div>
                 )}
                 <Button type="submit" disabled={saveMutation.isPending} className="w-full">
