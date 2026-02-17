@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Pencil, AlertTriangle, CheckCircle, XCircle,
   ShoppingCart, Package, ChevronDown, ChevronRight, Boxes, Scale, Settings,
+  FlaskConical,
 } from "lucide-react";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -318,6 +319,9 @@ export default function Configuracoes() {
                 <Badge variant="secondary" className="ml-1 text-xs h-4 px-1">{insumos.length}</Badge>
               )}
             </TabsTrigger>
+            <TabsTrigger value="preparos" className="flex-1 flex items-center gap-1.5">
+              <FlaskConical className="h-3.5 w-3.5" /> Preparos
+            </TabsTrigger>
           </TabsList>
 
           {/* ═══════════════ ABA GERAL ═══════════════ */}
@@ -454,6 +458,32 @@ export default function Configuracoes() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* ═══════════════ ABA PREPAROS ═══════════════ */}
+          <TabsContent value="preparos" className="space-y-4">
+            <div className="rounded-lg border p-4 flex items-start gap-4">
+              <div className="bg-primary/10 rounded-md p-2 shrink-0">
+                <FlaskConical className="h-5 w-5 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">Gerenciar Preparos</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Crie receitas baseadas em insumos para calcular custo de produção interna.
+                  O custo unitário é atualizado automaticamente quando os insumos mudam.
+                </p>
+                {insumos.length === 0 ? (
+                  <p className="text-xs text-destructive mt-2 font-medium">
+                    ⚠ Cadastre insumos antes de criar preparos.
+                  </p>
+                ) : null}
+              </div>
+              <Link to="/preparos">
+                <Button size="sm" variant="outline" disabled={insumos.length === 0}>
+                  Abrir
+                </Button>
+              </Link>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

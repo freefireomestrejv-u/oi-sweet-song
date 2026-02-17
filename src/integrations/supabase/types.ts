@@ -660,6 +660,86 @@ export type Database = {
           },
         ]
       }
+      preparo_itens: {
+        Row: {
+          criado_em: string
+          id: string
+          insumo_id: string
+          preparo_id: string
+          quantidade_usada: number
+        }
+        Insert: {
+          criado_em?: string
+          id?: string
+          insumo_id: string
+          preparo_id: string
+          quantidade_usada: number
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          insumo_id?: string
+          preparo_id?: string
+          quantidade_usada?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preparo_itens_insumo_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preparo_itens_preparo_fkey"
+            columns: ["preparo_id"]
+            isOneToOne: false
+            referencedRelation: "preparos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      preparos: {
+        Row: {
+          criado_em: string
+          custo_total_calculado: number
+          custo_unitario_calculado: number
+          estabelecimento_id: string
+          id: string
+          nome: string
+          rendimento_total: number
+          unidade_medida: string
+        }
+        Insert: {
+          criado_em?: string
+          custo_total_calculado?: number
+          custo_unitario_calculado?: number
+          estabelecimento_id: string
+          id?: string
+          nome: string
+          rendimento_total: number
+          unidade_medida?: string
+        }
+        Update: {
+          criado_em?: string
+          custo_total_calculado?: number
+          custo_unitario_calculado?: number
+          estabelecimento_id?: string
+          id?: string
+          nome?: string
+          rendimento_total?: number
+          unidade_medida?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preparos_estabelecimento_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produto_insumos: {
         Row: {
           created_at: string
@@ -916,6 +996,7 @@ export type Database = {
       get_user_estabelecimento_id: { Args: never; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       is_atendente: { Args: never; Returns: boolean }
+      recalcular_custo_preparo: { Args: { pid: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
