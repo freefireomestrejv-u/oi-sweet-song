@@ -67,6 +67,23 @@ export default function Preparos() {
   const [itens, setItens] = useState<PreparoItem[]>([]);
   const [insumoSel, setInsumoSel] = useState("");
   const [qtdUsada, setQtdUsada] = useState("");
+  const [unidadeInput, setUnidadeInput] = useState(""); // unidade escolhida ao adicionar
+
+  // Retorna as unidades disponíveis para input dado a unidade base do insumo
+  const getUnidadesInput = (unidadeBase: string): string[] => {
+    if (unidadeBase === "kg")    return ["kg", "g"];
+    if (unidadeBase === "litro") return ["litro", "ml"];
+    if (unidadeBase === "g")     return ["g"];
+    if (unidadeBase === "ml")    return ["ml"];
+    return [unidadeBase];
+  };
+
+  // Converte quantidade da unidade de input para a unidade base do insumo
+  const converterParaBase = (qtd: number, unidadeBase: string, unidadeUsada: string): number => {
+    if (unidadeBase === "kg" && unidadeUsada === "g")     return qtd / 1000;
+    if (unidadeBase === "litro" && unidadeUsada === "ml") return qtd / 1000;
+    return qtd;
+  };
 
   // ── Queries ──
   const { data: preparos = [], isLoading } = useQuery({
@@ -190,6 +207,7 @@ export default function Preparos() {
     setItens([]);
     setInsumoSel("");
     setQtdUsada("");
+    setUnidadeInput("");
   };
 
   const openCreate = () => {
@@ -215,9 +233,13 @@ export default function Preparos() {
     if (isNaN(qtd) || qtd <= 0) { toast.error("Informe uma quantidade válida"); return; }
     if (itens.some(i => i.insumo_id === insumoSel)) { toast.error("Insumo já adicionado"); return; }
     const ins = insumos.find(i => i.id === insumoSel);
-    setItens(prev => [...prev, { insumo_id: insumoSel, quantidade_usada: qtd, insumo: ins }]);
+    const unidadeBase = ins?.unidade_medida ?? "unidade";
+    const unidadeUsada = unidadeInput || unidadeBase;
+    const qtdConvertida = converterParaBase(qtd, unidadeBase, unidadeUsada);
+    setItens(prev => [...prev, { insumo_id: insumoSel, quantidade_usada: qtdConvertida, insumo: ins }]);
     setInsumoSel("");
     setQtdUsada("");
+    setUnidadeInput("");
   };
 
   const removeItem = (insumo_id: string) => {
@@ -437,7 +459,7 @@ export default function Preparos() {
               <p className="text-sm font-medium text-foreground">Adicionar insumo</p>
               <div className="space-y-2">
                 <Label className="text-xs">Insumo</Label>
-                <Select value={insumoSel} onValueChange={setInsumoSel}>
+                <Select value={insumoSel} onValueChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o insumo" />
                   </SelectTrigger>
@@ -453,11 +475,10 @@ export default function Preparos() {
                 </Select>
               </div>
 
+              {/* Quantidade + unidade de entrada */}
               <div className="flex gap-2">
                 <div className="flex-1 space-y-2">
-                  <Label className="text-xs">
-                    Quantidade{selectedInsumo ? ` (${selectedInsumo.unidade_medida})` : ""}
-                  </Label>
+                  <Label className="text-xs">Quantidade</Label>
                   <Input
                     type="number"
                     step="0.001"
@@ -468,11 +489,42 @@ export default function Preparos() {
                     onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addItem(); } }}
                   />
                 </div>
+
+                {/* Seletor de unidade (só aparece se houver mais de uma opção) */}
+                {selectedInsumo && (() => {
+                  const opts = getUnidadesInput(selectedInsumo.unidade_medida);
+                  const currentUnit = unidadeInput || opts[0];
+                  if (opts.length === 1) {
+                    return (
+                      <div className="space-y-2">
+                        <Label className="text-xs">Unidade</Label>
+                        <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">
+                          {opts[0]}
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-2">
+                      <Label className="text-xs">Unidade</Label>
+                      <Select value={currentUnit} onValueChange={setUnidadeInput}>
+                        <SelectTrigger className="w-24">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {opts.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  );
+                })()}
+
+                {/* Custo parcial — sempre na unidade base */}
                 {insumoSel && qtdUsada && selectedInsumo && (
-                  <div className="flex-1 space-y-2">
+                  <div className="space-y-2">
                     <Label className="text-xs">Custo parcial</Label>
                     <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm font-medium">
-                      R$ {(selectedInsumo.custo_unitario_atual * (parseFloat(qtdUsada) || 0)).toFixed(2)}
+                      R$ {(selectedInsumo.custo_unitario_atual * converterParaBase(parseFloat(qtdUsada) || 0, selectedInsumo.unidade_medida, unidadeInput || getUnidadesInput(selectedInsumo.unidade_medida)[0])).toFixed(2)}
                     </div>
                   </div>
                 )}
