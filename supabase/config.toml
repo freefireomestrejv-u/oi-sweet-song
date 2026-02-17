@@ -1,1 +1,4 @@
 project_id = "thvyqjljhhpzkuytgznl"
+
+[functions.create-atendente]
+verify_jwt = false
