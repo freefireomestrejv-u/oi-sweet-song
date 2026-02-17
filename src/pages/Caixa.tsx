@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCaixaAtivo, type Caixa } from "@/hooks/useCaixaAtivo";
+import { useCaixaAtivo } from "@/hooks/useCaixaAtivo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote } from "lucide-react";
+import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote, History, TrendingUp, TrendingDown, Minus as MinusIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -46,6 +47,37 @@ export default function Caixa() {
     },
   });
 
+  // Histórico de caixas fechados
+  const { data: historico = [] } = useQuery({
+    queryKey: ["caixas-historico", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("caixas" as any)
+        .select("*")
+        .eq("estabelecimento_id", usuario!.estabelecimento_id)
+        .eq("status", "fechado")
+        .order("fechado_em", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      return data as any[];
+    },
+  });
+
+  // Mapa de nomes de usuários para o histórico
+  const { data: usuariosMap } = useQuery<Map<string, string>>({
+    queryKey: ["usuarios-map", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("usuarios")
+        .select("id, nome")
+        .eq("estabelecimento_id", usuario!.estabelecimento_id);
+      if (error) throw error;
+      return new Map((data ?? []).map((u: any) => [u.id, u.nome]));
+    },
+  });
+
   // Realtime: atualiza caixa em tempo real
   useEffect(() => {
     if (!usuario?.estabelecimento_id) return;
@@ -53,6 +85,7 @@ export default function Caixa() {
       .channel("caixa-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "caixas", filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ["caixa-ativo", usuario.estabelecimento_id] });
+        queryClient.invalidateQueries({ queryKey: ["caixas-historico", usuario.estabelecimento_id] });
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
@@ -251,6 +284,89 @@ export default function Caixa() {
               <Lock className="h-4 w-4 mr-2" /> Fechar Caixa
             </Button>
           </>
+        )}
+
+        {/* ─── HISTÓRICO DE CAIXAS FECHADOS ─── */}
+        {historico.length > 0 && (
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <History className="h-4 w-4" /> Histórico de Caixas Fechados
+            </h2>
+            {historico.map((h) => {
+              const dif = Number(h.diferenca_dinheiro ?? 0);
+              const esperado = Number(h.valor_inicial) + Number(h.total_dinheiro);
+              return (
+                <Card key={h.id} className="text-sm">
+                  <CardHeader className="pb-2 pt-4 px-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="font-semibold text-foreground">
+                          {h.fechado_em ? format(new Date(h.fechado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : "—"}
+                        </span>
+                      </div>
+                      {dif === 0 ? (
+                        <Badge variant="secondary" className="flex items-center gap-1">
+                          <MinusIcon className="h-3 w-3" /> Conferido
+                        </Badge>
+                      ) : dif > 0 ? (
+                        <Badge variant="outline" className="flex items-center gap-1 border-primary text-primary">
+                          <TrendingUp className="h-3 w-3" /> +{fmt(dif)}
+                        </Badge>
+                      ) : (
+                        <Badge variant="destructive" className="flex items-center gap-1">
+                          <TrendingDown className="h-3 w-3" /> {fmt(dif)}
+                        </Badge>
+                      )}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="px-4 pb-4 space-y-3">
+                    {/* Responsáveis */}
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      <span className="text-muted-foreground">Aberto por</span>
+                      <span className="text-right font-medium text-foreground">{usuariosMap?.get(h.aberto_por) ?? "—"}</span>
+                      <span className="text-muted-foreground">Abertura</span>
+                      <span className="text-right text-foreground">{format(new Date(h.aberto_em), "dd/MM HH:mm", { locale: ptBR })}</span>
+                      <span className="text-muted-foreground">Fechado por</span>
+                      <span className="text-right font-medium text-foreground">{h.fechado_por ? (usuariosMap?.get(h.fechado_por) ?? "—") : "—"}</span>
+                    </div>
+
+                    <Separator />
+
+                    {/* Totais */}
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      <span className="text-muted-foreground">Fundo inicial</span>
+                      <span className="text-right font-medium text-foreground">{fmt(h.valor_inicial)}</span>
+                      <span className="text-muted-foreground">Dinheiro</span>
+                      <span className="text-right text-foreground">{fmt(h.total_dinheiro)}</span>
+                      <span className="text-muted-foreground">Crédito</span>
+                      <span className="text-right text-foreground">{fmt(h.total_credito)}</span>
+                      <span className="text-muted-foreground">Débito</span>
+                      <span className="text-right text-foreground">{fmt(h.total_debito)}</span>
+                      <span className="text-muted-foreground">PIX</span>
+                      <span className="text-right text-foreground">{fmt(h.total_pix)}</span>
+                      <span className="text-muted-foreground font-semibold">Total Geral</span>
+                      <span className="text-right font-bold text-foreground">{fmt(h.total_geral)}</span>
+                    </div>
+
+                    <Separator />
+
+                    {/* Conferência de dinheiro */}
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      <span className="text-muted-foreground">Esperado em caixa</span>
+                      <span className="text-right font-medium text-foreground">{fmt(esperado)}</span>
+                      <span className="text-muted-foreground">Valor contado</span>
+                      <span className="text-right text-foreground">{h.valor_contado_dinheiro != null ? fmt(h.valor_contado_dinheiro) : "—"}</span>
+                      <span className="text-muted-foreground font-semibold">Diferença</span>
+                      <span className={`text-right font-bold ${dif < 0 ? "text-destructive" : dif > 0 ? "text-primary" : "text-foreground"}`}>
+                        {dif >= 0 ? "+" : ""}{fmt(dif)}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
         )}
       </div>
 
