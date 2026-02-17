@@ -253,6 +253,67 @@ export type Database = {
           },
         ]
       }
+      compras_insumos: {
+        Row: {
+          created_at: string
+          custo_unitario_calculado: number
+          estabelecimento_id: string
+          estoque_adicionado: number
+          id: string
+          insumo_id: string
+          quantidade_comprada: number
+          quantidade_por_unidade_compra: number
+          usuario_id: string | null
+          valor_pago_por_unidade_compra: number
+        }
+        Insert: {
+          created_at?: string
+          custo_unitario_calculado: number
+          estabelecimento_id: string
+          estoque_adicionado: number
+          id?: string
+          insumo_id: string
+          quantidade_comprada?: number
+          quantidade_por_unidade_compra: number
+          usuario_id?: string | null
+          valor_pago_por_unidade_compra: number
+        }
+        Update: {
+          created_at?: string
+          custo_unitario_calculado?: number
+          estabelecimento_id?: string
+          estoque_adicionado?: number
+          id?: string
+          insumo_id?: string
+          quantidade_comprada?: number
+          quantidade_por_unidade_compra?: number
+          usuario_id?: string | null
+          valor_pago_por_unidade_compra?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compras_insumos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       configuracoes_financeiras: {
         Row: {
           aliquota_percentual: number
@@ -449,6 +510,53 @@ export type Database = {
           },
         ]
       }
+      insumos: {
+        Row: {
+          controla_estoque: boolean
+          created_at: string
+          custo_unitario_atual: number
+          estabelecimento_id: string
+          estoque_atual: number
+          estoque_minimo: number
+          id: string
+          nome: string
+          unidade_medida: string
+          updated_at: string
+        }
+        Insert: {
+          controla_estoque?: boolean
+          created_at?: string
+          custo_unitario_atual?: number
+          estabelecimento_id: string
+          estoque_atual?: number
+          estoque_minimo?: number
+          id?: string
+          nome: string
+          unidade_medida?: string
+          updated_at?: string
+        }
+        Update: {
+          controla_estoque?: boolean
+          created_at?: string
+          custo_unitario_atual?: number
+          estabelecimento_id?: string
+          estoque_atual?: number
+          estoque_minimo?: number
+          id?: string
+          nome?: string
+          unidade_medida?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "insumos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       movimentacoes_estoque: {
         Row: {
           created_at: string
@@ -552,6 +660,45 @@ export type Database = {
           },
         ]
       }
+      produto_insumos: {
+        Row: {
+          created_at: string
+          id: string
+          insumo_id: string
+          produto_id: string
+          quantidade_usada: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          insumo_id: string
+          produto_id: string
+          quantidade_usada: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          insumo_id?: string
+          produto_id?: string
+          quantidade_usada?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produto_insumos_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produto_insumos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produtos: {
         Row: {
           ativo: boolean
@@ -561,6 +708,7 @@ export type Database = {
           estabelecimento_id: string
           estoque_minimo: number
           id: string
+          modo_custo: string
           nome: string
           ordem_exibicao: number
           preco_custo: number
@@ -574,6 +722,7 @@ export type Database = {
           estabelecimento_id: string
           estoque_minimo?: number
           id?: string
+          modo_custo?: string
           nome: string
           ordem_exibicao?: number
           preco_custo?: number
@@ -587,6 +736,7 @@ export type Database = {
           estabelecimento_id?: string
           estoque_minimo?: number
           id?: string
+          modo_custo?: string
           nome?: string
           ordem_exibicao?: number
           preco_custo?: number
