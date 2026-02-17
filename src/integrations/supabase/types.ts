@@ -14,6 +14,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      caixas: {
+        Row: {
+          aberto_em: string
+          aberto_por: string
+          diferenca_dinheiro: number | null
+          estabelecimento_id: string
+          fechado_em: string | null
+          fechado_por: string | null
+          id: string
+          status: string
+          total_credito: number
+          total_debito: number
+          total_dinheiro: number
+          total_geral: number
+          total_pix: number
+          valor_contado_dinheiro: number | null
+          valor_inicial: number
+        }
+        Insert: {
+          aberto_em?: string
+          aberto_por: string
+          diferenca_dinheiro?: number | null
+          estabelecimento_id: string
+          fechado_em?: string | null
+          fechado_por?: string | null
+          id?: string
+          status?: string
+          total_credito?: number
+          total_debito?: number
+          total_dinheiro?: number
+          total_geral?: number
+          total_pix?: number
+          valor_contado_dinheiro?: number | null
+          valor_inicial?: number
+        }
+        Update: {
+          aberto_em?: string
+          aberto_por?: string
+          diferenca_dinheiro?: number | null
+          estabelecimento_id?: string
+          fechado_em?: string | null
+          fechado_por?: string | null
+          id?: string
+          status?: string
+          total_credito?: number
+          total_debito?: number
+          total_dinheiro?: number
+          total_geral?: number
+          total_pix?: number
+          valor_contado_dinheiro?: number | null
+          valor_inicial?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixas_aberto_por_fkey"
+            columns: ["aberto_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caixas_estabelecimento_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caixas_fechado_por_fkey"
+            columns: ["fechado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categorias: {
         Row: {
           ativo: boolean
@@ -99,6 +175,7 @@ export type Database = {
       }
       comandas: {
         Row: {
+          caixa_id: string | null
           closed_at: string | null
           created_at: string
           criada_por: string
@@ -114,6 +191,7 @@ export type Database = {
           valor_total: number
         }
         Insert: {
+          caixa_id?: string | null
           closed_at?: string | null
           created_at?: string
           criada_por: string
@@ -129,6 +207,7 @@ export type Database = {
           valor_total?: number
         }
         Update: {
+          caixa_id?: string | null
           closed_at?: string | null
           created_at?: string
           criada_por?: string
@@ -144,6 +223,13 @@ export type Database = {
           valor_total?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "comandas_caixa_id_fkey"
+            columns: ["caixa_id"]
+            isOneToOne: false
+            referencedRelation: "caixas"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "comandas_criada_por_fkey"
             columns: ["criada_por"]
