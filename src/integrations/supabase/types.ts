@@ -653,6 +653,55 @@ export type Database = {
         Args: { estab_id: string }
         Returns: boolean
       }
+      get_relatorio_atendentes: {
+        Args: { p_data_fim: string; p_data_inicio: string }
+        Returns: {
+          nome: string
+          qtd_comandas: number
+          ticket_medio: number
+          total_vendido: number
+        }[]
+      }
+      get_relatorio_caixa: {
+        Args: { p_data_fim: string; p_data_inicio: string }
+        Returns: {
+          aberto_em: string
+          diferenca_dinheiro: number
+          fechado_em: string
+          id: string
+          total_credito: number
+          total_debito: number
+          total_dinheiro: number
+          total_geral: number
+          total_pix: number
+          valor_contado_dinheiro: number
+          valor_inicial: number
+        }[]
+      }
+      get_relatorio_pagamentos: {
+        Args: { p_data_fim: string; p_data_inicio: string }
+        Returns: {
+          forma_pagamento: string
+          percentual: number
+          total: number
+        }[]
+      }
+      get_relatorio_produtos: {
+        Args: { p_data_fim: string; p_data_inicio: string }
+        Returns: {
+          nome_produto: string
+          quantidade_total: number
+          total_faturado: number
+        }[]
+      }
+      get_relatorio_resumo: {
+        Args: { p_data_fim: string; p_data_inicio: string }
+        Returns: {
+          qtd_comandas: number
+          ticket_medio: number
+          total_faturado: number
+        }[]
+      }
       get_user_estabelecimento_id: { Args: never; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       is_atendente: { Args: never; Returns: boolean }
