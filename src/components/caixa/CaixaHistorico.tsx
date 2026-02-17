@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Lock, TrendingUp, TrendingDown, CheckCircle2, ChevronDown, ChevronRight, History } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Lock, TrendingUp, TrendingDown, CheckCircle2, ChevronDown, ChevronRight, History, SlidersHorizontal, X } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Caixa } from "@/hooks/useCaixaAtivo";
@@ -151,6 +153,8 @@ function CaixaCard({ h, usuariosMap }: CaixaCardProps) {
   );
 }
 
+type DiferencaFiltro = "todos" | "conferido" | "sobra" | "falta";
+
 interface CaixaHistoricoProps {
   historico: HistoricoItem[];
   usuariosMap?: Map<string, string>;
@@ -167,16 +171,125 @@ export function CaixaHistorico({ historico, usuariosMap }: CaixaHistoricoProps) 
   const months = Array.from(monthsMap.keys()).sort((a, b) => b.localeCompare(a));
 
   const [selectedMonth, setSelectedMonth] = useState<string>(months[0] ?? "");
+  const [filterUser, setFilterUser] = useState<string>("todos");
+  const [filterDif, setFilterDif] = useState<DiferencaFiltro>("todos");
+  const [filterOpen, setFilterOpen] = useState(false);
 
   if (historico.length === 0) return null;
 
-  const items = monthsMap.get(selectedMonth) ?? [];
+  const rawItems = monthsMap.get(selectedMonth) ?? [];
+
+  // Apply filters
+  const items = rawItems.filter((h) => {
+    if (filterUser !== "todos") {
+      if (h.aberto_por !== filterUser && h.fechado_por !== filterUser) return false;
+    }
+    if (filterDif !== "todos") {
+      const dif = Number(h.diferenca_dinheiro ?? 0);
+      if (filterDif === "conferido" && dif !== 0) return false;
+      if (filterDif === "sobra" && dif <= 0) return false;
+      if (filterDif === "falta" && dif >= 0) return false;
+    }
+    return true;
+  });
+
+  // Collect unique users from all history
+  const allUserIds = new Set<string>();
+  for (const h of historico) {
+    if (h.aberto_por) allUserIds.add(h.aberto_por);
+    if (h.fechado_por) allUserIds.add(h.fechado_por);
+  }
+
+  const activeFilterCount =
+    (filterUser !== "todos" ? 1 : 0) + (filterDif !== "todos" ? 1 : 0);
+
+  const clearFilters = () => {
+    setFilterUser("todos");
+    setFilterDif("todos");
+  };
 
   return (
     <div className="space-y-4">
-      <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-        <History className="h-4 w-4" /> Histórico de Caixas Fechados
-      </h2>
+      {/* Header row */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+          <History className="h-4 w-4" /> Histórico de Caixas Fechados
+        </h2>
+
+        {/* Filter button */}
+        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="relative h-8 gap-1.5">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filtrar
+              {activeFilterCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-64 p-4 space-y-4">
+            {/* Filter by user */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-foreground">Usuário</p>
+              <div className="flex flex-col gap-1">
+                <FilterChip
+                  active={filterUser === "todos"}
+                  onClick={() => setFilterUser("todos")}
+                  label="Todos"
+                />
+                {Array.from(allUserIds).map((uid) => (
+                  <FilterChip
+                    key={uid}
+                    active={filterUser === uid}
+                    onClick={() => setFilterUser(uid)}
+                    label={usuariosMap?.get(uid) ?? uid.slice(0, 8)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Filter by difference */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-foreground">Resultado</p>
+              <div className="flex flex-col gap-1">
+                {(
+                  [
+                    { value: "todos", label: "Todos" },
+                    { value: "conferido", label: "✅ Conferido" },
+                    { value: "sobra", label: "🟡 Sobra de caixa" },
+                    { value: "falta", label: "🔴 Falta de caixa" },
+                  ] as { value: DiferencaFiltro; label: string }[]
+                ).map(({ value, label }) => (
+                  <FilterChip
+                    key={value}
+                    active={filterDif === value}
+                    onClick={() => setFilterDif(value)}
+                    label={label}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {activeFilterCount > 0 && (
+              <>
+                <Separator />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-muted-foreground gap-1"
+                  onClick={clearFilters}
+                >
+                  <X className="h-3.5 w-3.5" /> Limpar filtros
+                </Button>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
+      </div>
 
       {/* Month selector */}
       <div className="flex flex-wrap gap-2">
@@ -196,11 +309,41 @@ export function CaixaHistorico({ historico, usuariosMap }: CaixaHistoricoProps) 
       </div>
 
       {/* Cards for selected month */}
-      <div className="space-y-2">
-        {items.map((h) => (
-          <CaixaCard key={h.id} h={h} usuariosMap={usuariosMap} />
-        ))}
-      </div>
+      {items.length === 0 ? (
+        <p className="text-xs text-muted-foreground text-center py-4">
+          Nenhum resultado para os filtros selecionados.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {items.map((h) => (
+            <CaixaCard key={h.id} h={h} usuariosMap={usuariosMap} />
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+// Small reusable chip for filter options
+function FilterChip({
+  active,
+  onClick,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full text-left px-3 py-1.5 rounded-md text-xs transition-colors ${
+        active
+          ? "bg-primary text-primary-foreground font-medium"
+          : "hover:bg-muted text-muted-foreground"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
