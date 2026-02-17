@@ -30,6 +30,23 @@ type Insumo = {
 
 const UNIDADES = ["g", "kg", "ml", "litro", "unidade"];
 
+/** Formata quantidade exibindo conversão g→kg quando ≥ 1000 */
+function formatQtd(qtd: number, unidade: string): string {
+  if (unidade === "g" && qtd >= 1000) {
+    const kg = Math.floor(qtd / 1000);
+    const g = Math.round(qtd % 1000);
+    if (g === 0) return `${kg} kg`;
+    return `${kg} kg e ${g} g`;
+  }
+  if (unidade === "ml" && qtd >= 1000) {
+    const l = Math.floor(qtd / 1000);
+    const ml = Math.round(qtd % 1000);
+    if (ml === 0) return `${l} L`;
+    return `${l} L e ${ml} ml`;
+  }
+  return `${qtd % 1 === 0 ? qtd.toFixed(0) : qtd.toFixed(2)} ${unidade}`;
+}
+
 /** Calcula média ponderada do custo unitário */
 function calcMediaPonderada(
   estoqueAtual: number,
@@ -335,7 +352,7 @@ export default function Insumos() {
                             <p className="text-sm font-medium text-foreground">{ins.nome}</p>
                             <p className="text-xs text-muted-foreground">
                               R$ {ins.custo_unitario_atual.toFixed(2)}/{ins.unidade_medida}
-                              {ins.controla_estoque && ` · Estoque: ${ins.estoque_atual.toFixed(2)} ${ins.unidade_medida}`}
+                              {ins.controla_estoque && ` · Estoque: ${formatQtd(ins.estoque_atual, ins.unidade_medida)}`}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -360,8 +377,8 @@ export default function Insumos() {
                             <div><span className="text-muted-foreground">Custo (méd. pond.):</span> <span className="font-medium">R$ {ins.custo_unitario_atual.toFixed(2)}</span></div>
                             {ins.controla_estoque && (
                               <>
-                                <div><span className="text-muted-foreground">Estoque atual:</span> <span className="font-medium">{ins.estoque_atual.toFixed(2)} {ins.unidade_medida}</span></div>
-                                <div><span className="text-muted-foreground">Estoque mínimo:</span> <span className="font-medium">{ins.estoque_minimo} {ins.unidade_medida}</span></div>
+                                <div><span className="text-muted-foreground">Estoque atual:</span> <span className="font-medium">{formatQtd(ins.estoque_atual, ins.unidade_medida)}</span></div>
+                                <div><span className="text-muted-foreground">Estoque mínimo:</span> <span className="font-medium">{formatQtd(ins.estoque_minimo, ins.unidade_medida)}</span></div>
                               </>
                             )}
                             {deps.length > 0 && (
@@ -486,7 +503,7 @@ export default function Insumos() {
               <div className="rounded-lg bg-muted p-3 text-sm space-y-1">
                 <p className="font-medium text-foreground">{reposicaoInsumo.nome}</p>
                 <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground mt-1">
-                  <span>Estoque atual: <strong className="text-foreground">{reposicaoInsumo.estoque_atual.toFixed(2)} {reposicaoInsumo.unidade_medida}</strong></span>
+                  <span>Estoque atual: <strong className="text-foreground">{formatQtd(reposicaoInsumo.estoque_atual, reposicaoInsumo.unidade_medida)}</strong></span>
                   <span>Custo atual: <strong className="text-foreground">R$ {reposicaoInsumo.custo_unitario_atual.toFixed(2)}/{reposicaoInsumo.unidade_medida}</strong></span>
                 </div>
               </div>
@@ -532,7 +549,7 @@ export default function Insumos() {
                     </div>
                     <div>
                       <p className="text-muted-foreground">Estoque após reposição</p>
-                      <p className="font-bold text-foreground text-base">{(reposicaoInsumo.estoque_atual + repQtdNum).toFixed(2)} <span className="text-xs font-normal text-muted-foreground">{reposicaoInsumo.unidade_medida}</span></p>
+                      <p className="font-bold text-foreground text-base">{formatQtd(reposicaoInsumo.estoque_atual + repQtdNum, reposicaoInsumo.unidade_medida)}</p>
                     </div>
                   </div>
                   {Math.abs(repMediaPonderada - reposicaoInsumo.custo_unitario_atual) > 0.0001 && (
