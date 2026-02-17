@@ -779,6 +779,45 @@ export type Database = {
           },
         ]
       }
+      produto_preparos: {
+        Row: {
+          created_at: string
+          id: string
+          preparo_id: string
+          produto_id: string
+          quantidade_usada: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          preparo_id: string
+          produto_id: string
+          quantidade_usada: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          preparo_id?: string
+          produto_id?: string
+          quantidade_usada?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produto_preparos_preparo_id_fkey"
+            columns: ["preparo_id"]
+            isOneToOne: false
+            referencedRelation: "preparos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produto_preparos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produtos: {
         Row: {
           ativo: boolean

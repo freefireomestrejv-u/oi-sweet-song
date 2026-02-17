@@ -13,19 +13,14 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Plus, Pencil, ArrowUp, ArrowDown, FlaskConical, TrendingUp } from "lucide-react";
-import FichaTecnicaModal from "./FichaTecnicaModal";
+import FichaTecnicaModal, { Ingrediente } from "./FichaTecnicaModal";
 
 interface Props {
   estabelecimentoId: string;
   isAdmin: boolean;
 }
 
-type Ingrediente = {
-  id?: string;
-  insumo_id: string;
-  quantidade_usada: number;
-  insumo?: { id: string; nome: string; unidade_medida: string; custo_unitario_atual: number };
-};
+
 
 export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const queryClient = useQueryClient();
@@ -124,14 +119,28 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
 
         // Save ficha técnica for new product with insumos mode
         if (modoCusto === "insumos" && ingredientesPendentes.length > 0 && novoProduto) {
-          const { error: errFicha } = await supabase.from("produto_insumos").insert(
-            ingredientesPendentes.map(ing => ({
-              produto_id: novoProduto.id,
-              insumo_id: ing.insumo_id,
-              quantidade_usada: ing.quantidade_usada,
-            }))
-          );
-          if (errFicha) throw errFicha;
+          const insItems = ingredientesPendentes.filter(i => i.tipo === "insumo");
+          const prepItems = ingredientesPendentes.filter(i => i.tipo === "preparo");
+          if (insItems.length > 0) {
+            const { error: errFicha } = await supabase.from("produto_insumos").insert(
+              insItems.map(ing => ({
+                produto_id: novoProduto.id,
+                insumo_id: ing.ref_id,
+                quantidade_usada: ing.quantidade_usada,
+              }))
+            );
+            if (errFicha) throw errFicha;
+          }
+          if (prepItems.length > 0) {
+            const { error: errPrep } = await supabase.from("produto_preparos" as any).insert(
+              prepItems.map(ing => ({
+                produto_id: novoProduto.id,
+                preparo_id: ing.ref_id,
+                quantidade_usada: ing.quantidade_usada,
+              }))
+            );
+            if (errPrep) throw errPrep;
+          }
         }
       }
     },
