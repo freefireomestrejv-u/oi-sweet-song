@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
-import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Minus, Plus } from "lucide-react";
 
 export default function ComandaDetalhe() {
   const { id } = useParams<{ id: string }>();
@@ -47,7 +47,6 @@ export default function ComandaDetalhe() {
 
   const { data: cardapio = [] } = useCardapioAtivo();
 
-  // Set default category
   if (!categoriaSel && cardapio.length > 0) {
     setCategoriaSel(cardapio[0].id);
   }
@@ -58,9 +57,8 @@ export default function ComandaDetalhe() {
     queryClient.invalidateQueries({ queryKey: ["comandas"] });
   };
 
-  const addItemMutation = useMutation({
+  const addOrIncrementMutation = useMutation({
     mutationFn: async (produto: { id: string; nome: string; preco_venda: number }) => {
-      // Check if product already in comanda
       const existing = itens.find((i) => i.produto_id === produto.id);
       if (existing) {
         const { error } = await supabase
@@ -96,15 +94,6 @@ export default function ComandaDetalhe() {
           .eq("id", itemId);
         if (error) throw error;
       }
-    },
-    onSuccess: invalidate,
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const removeItemMutation = useMutation({
-    mutationFn: async (itemId: string) => {
-      const { error } = await supabase.from("comanda_itens").delete().eq("id", itemId);
-      if (error) throw error;
     },
     onSuccess: invalidate,
     onError: (e: Error) => toast.error(e.message),
@@ -152,8 +141,18 @@ export default function ComandaDetalhe() {
   }
 
   const isAberta = comanda.status === "aberta";
-  const isAdmin = usuario.tipo === "admin";
   const categoriaProdutos = cardapio.find((c) => c.id === categoriaSel)?.produtos ?? [];
+  const isBusy = addOrIncrementMutation.isPending || updateQtdMutation.isPending;
+
+  // Helper: get item for a product
+  const getItem = (produtoId: string) => itens.find((i) => i.produto_id === produtoId);
+
+  // Comanda title
+  const comandaTitle = comanda.nome_cliente
+    ? `Cliente: ${comanda.nome_cliente}`
+    : comanda.numero_mesa
+      ? `Mesa ${comanda.numero_mesa}`
+      : `Comanda #${comanda.numero}`;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -165,16 +164,23 @@ export default function ComandaDetalhe() {
           </Button>
         </Link>
         <div className="flex-1">
-          <h1 className="text-xl font-bold text-foreground">Comanda #{comanda.numero}</h1>
+          <h1 className="text-xl font-bold text-foreground">{comandaTitle}</h1>
         </div>
         <Badge variant={isAberta ? "default" : "secondary"}>{comanda.status}</Badge>
       </header>
 
+      {/* Total bar */}
+      <div className="border-b px-4 py-2 flex items-center justify-between bg-muted/50">
+        <span className="text-sm font-medium text-muted-foreground">Total</span>
+        <span className="text-xl font-bold text-foreground">
+          R$ {Number(comanda.valor_total).toFixed(2)}
+        </span>
+      </div>
+
       <div className="flex-1 overflow-auto p-4 max-w-4xl mx-auto w-full space-y-4">
-        {/* Product selector - only when open */}
+        {/* Category tabs + product list - only when open */}
         {isAberta && (
           <div className="space-y-3">
-            {/* Category tabs */}
             <ScrollArea className="w-full whitespace-nowrap">
               <div className="flex gap-2 pb-2">
                 {cardapio.map((cat) => (
@@ -192,92 +198,80 @@ export default function ComandaDetalhe() {
               <ScrollBar orientation="horizontal" />
             </ScrollArea>
 
-            {/* Products grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {categoriaProdutos.map((p) => (
-                <Button
-                  key={p.id}
-                  variant="outline"
-                  className="h-auto py-2 flex flex-col items-start text-left"
-                  onClick={() => addItemMutation.mutate(p)}
-                  disabled={addItemMutation.isPending}
-                >
-                  <span className="text-sm font-medium text-foreground">{p.nome}</span>
-                  <span className="text-xs text-muted-foreground">
-                    R$ {Number(p.preco_venda).toFixed(2)}
-                  </span>
-                </Button>
-              ))}
+            {/* Products as vertical list with inline quantity controls */}
+            <div className="space-y-2">
+              {categoriaProdutos.map((p) => {
+                const item = getItem(p.id);
+                const qty = item?.quantidade ?? 0;
+
+                return (
+                  <Card key={p.id}>
+                    <CardContent className="flex items-center justify-between py-3 px-4">
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-foreground">{p.nome}</span>
+                        <span className="text-xs text-muted-foreground">
+                          R$ {Number(p.preco_venda).toFixed(2)}
+                        </span>
+                      </div>
+                      {qty === 0 ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => addOrIncrementMutation.mutate(p)}
+                          disabled={isBusy}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => updateQtdMutation.mutate({ itemId: item!.id, qtd: qty - 1 })}
+                            disabled={isBusy}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-6 text-center text-sm font-bold text-foreground">{qty}</span>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => addOrIncrementMutation.mutate(p)}
+                            disabled={isBusy}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
               {categoriaProdutos.length === 0 && (
-                <p className="text-xs text-muted-foreground col-span-full">Sem produtos nesta categoria.</p>
+                <p className="text-xs text-muted-foreground">Sem produtos nesta categoria.</p>
               )}
             </div>
           </div>
         )}
 
-        {/* Items list */}
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold text-foreground">Itens da comanda</h2>
-          {itens.length === 0 && (
-            <p className="text-sm text-muted-foreground">Nenhum item adicionado.</p>
-          )}
-          {itens.map((item) => (
-            <Card key={item.id}>
-              <CardContent className="py-3 px-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <span className="font-medium text-foreground">{item.nome_produto}</span>
-                    <span className="text-xs text-muted-foreground">
-                      R$ {Number(item.preco_unitario).toFixed(2)} × {item.quantidade} = R$ {Number(item.subtotal).toFixed(2)}
-                    </span>
-                  </div>
-                  {isAberta && (
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => updateQtdMutation.mutate({ itemId: item.id, qtd: item.quantidade - 1 })}
-                        disabled={updateQtdMutation.isPending}
-                      >
-                        <Minus className="h-3 w-3" />
-                      </Button>
-                      <span className="w-6 text-center text-sm font-medium text-foreground">{item.quantidade}</span>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => updateQtdMutation.mutate({ itemId: item.id, qtd: item.quantidade + 1 })}
-                        disabled={updateQtdMutation.isPending}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                      {(isAdmin || usuario.tipo === "admin") && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive"
-                          onClick={() => removeItemMutation.mutate(item.id)}
-                          disabled={removeItemMutation.isPending}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Total */}
-        <div className="border-t pt-3 flex items-center justify-between">
-          <span className="text-lg font-bold text-foreground">Total</span>
-          <span className="text-lg font-bold text-foreground">
-            R$ {Number(comanda.valor_total).toFixed(2)}
-          </span>
-        </div>
+        {/* Summary: consolidated items */}
+        {itens.length > 0 && (
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold text-foreground">Resumo da comanda</h2>
+            {itens.map((item) => (
+              <div key={item.id} className="flex items-center justify-between text-sm py-1 border-b border-border last:border-0">
+                <span className="text-foreground">
+                  {item.nome_produto} <span className="text-muted-foreground">×{item.quantidade}</span>
+                </span>
+                <span className="font-medium text-foreground">
+                  R$ {Number(item.subtotal).toFixed(2)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Close button */}
         {isAberta && itens.length > 0 && (
@@ -288,6 +282,13 @@ export default function ComandaDetalhe() {
           >
             {fecharMutation.isPending ? "Fechando..." : "Fechar Comanda"}
           </Button>
+        )}
+
+        {/* Read-only message */}
+        {!isAberta && (
+          <p className="text-sm text-muted-foreground text-center">
+            Esta comanda está {comanda.status}. Não é possível editar.
+          </p>
         )}
       </div>
     </div>
