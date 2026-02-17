@@ -6,6 +6,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ArrowLeft, Plus } from "lucide-react";
 
@@ -13,6 +16,22 @@ export default function Comandas() {
   const { usuario, loading } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalValue, setModalValue] = useState("");
+
+  const { data: estabelecimento } = useQuery({
+    queryKey: ["estabelecimento", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("estabelecimentos")
+        .select("*")
+        .eq("id", usuario!.estabelecimento_id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data: comandas = [], isLoading } = useQuery({
     queryKey: ["comandas", usuario?.estabelecimento_id],
@@ -28,9 +47,10 @@ export default function Comandas() {
     },
   });
 
+  const estilo = estabelecimento?.estilo_comanda ?? "numero_sequencial";
+
   const criarMutation = useMutation({
-    mutationFn: async () => {
-      // Get next numero
+    mutationFn: async (extra?: { numero_mesa?: string; nome_cliente?: string }) => {
       const { data: maxRow } = await supabase
         .from("comandas")
         .select("numero")
@@ -47,6 +67,8 @@ export default function Comandas() {
           estabelecimento_id: usuario!.estabelecimento_id,
           numero: nextNumero,
           criada_por: usuario!.id,
+          numero_mesa: extra?.numero_mesa ?? null,
+          nome_cliente: extra?.nome_cliente ?? null,
         })
         .select()
         .single();
@@ -61,6 +83,28 @@ export default function Comandas() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const handleNova = () => {
+    if (estilo === "numero_sequencial") {
+      criarMutation.mutate({});
+    } else {
+      setModalValue("");
+      setModalOpen(true);
+    }
+  };
+
+  const handleModalConfirm = () => {
+    if (!modalValue.trim()) {
+      toast.error(estilo === "numero_mesa" ? "Informe o número da mesa" : "Informe o nome do cliente");
+      return;
+    }
+    setModalOpen(false);
+    if (estilo === "numero_mesa") {
+      criarMutation.mutate({ numero_mesa: modalValue.trim() });
+    } else {
+      criarMutation.mutate({ nome_cliente: modalValue.trim() });
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -72,9 +116,15 @@ export default function Comandas() {
   if (!usuario) return <Navigate to="/login" replace />;
 
   const statusColor = (s: string) => {
-    if (s === "aberta") return "default";
-    if (s === "fechada") return "secondary";
-    return "destructive";
+    if (s === "aberta") return "default" as const;
+    if (s === "fechada") return "secondary" as const;
+    return "destructive" as const;
+  };
+
+  const comandaLabel = (c: typeof comandas[0]) => {
+    if (c.nome_cliente) return `Cliente: ${c.nome_cliente}`;
+    if (c.numero_mesa) return `Mesa ${c.numero_mesa}`;
+    return `#${c.numero}`;
   };
 
   return (
@@ -86,7 +136,7 @@ export default function Comandas() {
           </Button>
         </Link>
         <h1 className="text-xl font-bold text-foreground flex-1">Comandas</h1>
-        <Button size="sm" onClick={() => criarMutation.mutate()} disabled={criarMutation.isPending}>
+        <Button size="sm" onClick={handleNova} disabled={criarMutation.isPending}>
           <Plus className="h-4 w-4 mr-1" /> Nova
         </Button>
       </header>
@@ -106,7 +156,7 @@ export default function Comandas() {
           >
             <CardContent className="flex items-center justify-between py-3 px-4">
               <div className="flex items-center gap-3">
-                <span className="font-bold text-foreground text-lg">#{c.numero}</span>
+                <span className="font-bold text-foreground text-lg">{comandaLabel(c)}</span>
                 <Badge variant={statusColor(c.status)}>{c.status}</Badge>
               </div>
               <span className="font-semibold text-foreground">
@@ -116,6 +166,32 @@ export default function Comandas() {
           </Card>
         ))}
       </div>
+
+      {/* Modal for mesa/cliente */}
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {estilo === "numero_mesa" ? "Número da Mesa" : "Nome do Cliente"}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => { e.preventDefault(); handleModalConfirm(); }} className="space-y-4">
+            <div className="space-y-2">
+              <Label>{estilo === "numero_mesa" ? "Mesa" : "Cliente"}</Label>
+              <Input
+                value={modalValue}
+                onChange={(e) => setModalValue(e.target.value)}
+                placeholder={estilo === "numero_mesa" ? "Ex: 12" : "Ex: João"}
+                autoFocus
+                required
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={criarMutation.isPending}>
+              {criarMutation.isPending ? "Criando..." : "Criar Comanda"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

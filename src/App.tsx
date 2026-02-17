@@ -11,6 +11,7 @@ import Cardapio from "./pages/Cardapio";
 import Comandas from "./pages/Comandas";
 import ComandaDetalhe from "./pages/ComandaDetalhe";
 import Dashboard from "./pages/Dashboard";
+import Configuracoes from "./pages/Configuracoes";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -62,6 +63,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <ComandaDetalhe />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/configuracoes"
+              element={
+                <ProtectedRoute>
+                  <Configuracoes />
                 </ProtectedRoute>
               }
             />

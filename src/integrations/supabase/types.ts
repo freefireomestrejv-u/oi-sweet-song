@@ -104,7 +104,9 @@ export type Database = {
           criada_por: string
           estabelecimento_id: string
           id: string
+          nome_cliente: string | null
           numero: number
+          numero_mesa: string | null
           status: string
           valor_total: number
         }
@@ -114,7 +116,9 @@ export type Database = {
           criada_por: string
           estabelecimento_id: string
           id?: string
+          nome_cliente?: string | null
           numero: number
+          numero_mesa?: string | null
           status?: string
           valor_total?: number
         }
@@ -124,7 +128,9 @@ export type Database = {
           criada_por?: string
           estabelecimento_id?: string
           id?: string
+          nome_cliente?: string | null
           numero?: number
+          numero_mesa?: string | null
           status?: string
           valor_total?: number
         }
@@ -186,16 +192,19 @@ export type Database = {
       estabelecimentos: {
         Row: {
           created_at: string
+          estilo_comanda: string
           id: string
           nome: string
         }
         Insert: {
           created_at?: string
+          estilo_comanda?: string
           id?: string
           nome: string
         }
         Update: {
           created_at?: string
+          estilo_comanda?: string
           id?: string
           nome?: string
         }

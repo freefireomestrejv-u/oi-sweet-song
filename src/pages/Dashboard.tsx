@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, ClipboardList, LogOut } from "lucide-react";
+import { BookOpen, ClipboardList, LogOut, Settings } from "lucide-react";
 
 export default function Dashboard() {
   const { usuario, loading, signOut } = useAuth();
@@ -30,6 +30,13 @@ export default function Dashboard() {
       icon: BookOpen,
       path: "/cardapio",
       description: "Categorias e produtos",
+      adminOnly: true,
+    },
+    {
+      label: "Configurações",
+      icon: Settings,
+      path: "/configuracoes",
+      description: "Estilo de comanda e preferências",
       adminOnly: true,
     },
   ];
