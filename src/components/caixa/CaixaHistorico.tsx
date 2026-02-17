@@ -259,9 +259,9 @@ export function CaixaHistorico({ historico, usuariosMap }: CaixaHistoricoProps) 
                 {(
                   [
                     { value: "todos", label: "Todos" },
-                    { value: "conferido", label: "✅ Conferido" },
-                    { value: "sobra", label: "🟡 Sobra de caixa" },
-                    { value: "falta", label: "🔴 Falta de caixa" },
+                    { value: "conferido", label: "Conferido" },
+                    { value: "sobra", label: "Sobra de caixa" },
+                    { value: "falta", label: "Falta de caixa" },
                   ] as { value: DiferencaFiltro; label: string }[]
                 ).map(({ value, label }) => (
                   <FilterChip
