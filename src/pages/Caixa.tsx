@@ -11,10 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote, History, TrendingUp, TrendingDown, Minus as MinusIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { CaixaHistorico } from "@/components/caixa/CaixaHistorico";
 
 function fmt(val: number) {
   return `R$ ${Number(val).toFixed(2)}`;
@@ -287,87 +287,7 @@ export default function Caixa() {
         )}
 
         {/* ─── HISTÓRICO DE CAIXAS FECHADOS ─── */}
-        {historico.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <History className="h-4 w-4" /> Histórico de Caixas Fechados
-            </h2>
-            {historico.map((h) => {
-              const dif = Number(h.diferenca_dinheiro ?? 0);
-              const esperado = Number(h.valor_inicial) + Number(h.total_dinheiro);
-              return (
-                <Card key={h.id} className="text-sm">
-                  <CardHeader className="pb-2 pt-4 px-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="font-semibold text-foreground">
-                          {h.fechado_em ? format(new Date(h.fechado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : "—"}
-                        </span>
-                      </div>
-                      {dif === 0 ? (
-                        <Badge variant="secondary" className="flex items-center gap-1">
-                          <MinusIcon className="h-3 w-3" /> Conferido
-                        </Badge>
-                      ) : dif > 0 ? (
-                        <Badge variant="outline" className="flex items-center gap-1 border-primary text-primary">
-                          <TrendingUp className="h-3 w-3" /> +{fmt(dif)}
-                        </Badge>
-                      ) : (
-                        <Badge variant="destructive" className="flex items-center gap-1">
-                          <TrendingDown className="h-3 w-3" /> {fmt(dif)}
-                        </Badge>
-                      )}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="px-4 pb-4 space-y-3">
-                    {/* Responsáveis */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                      <span className="text-muted-foreground">Aberto por</span>
-                      <span className="text-right font-medium text-foreground">{usuariosMap?.get(h.aberto_por) ?? "—"}</span>
-                      <span className="text-muted-foreground">Abertura</span>
-                      <span className="text-right text-foreground">{format(new Date(h.aberto_em), "dd/MM HH:mm", { locale: ptBR })}</span>
-                      <span className="text-muted-foreground">Fechado por</span>
-                      <span className="text-right font-medium text-foreground">{h.fechado_por ? (usuariosMap?.get(h.fechado_por) ?? "—") : "—"}</span>
-                    </div>
-
-                    <Separator />
-
-                    {/* Totais */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                      <span className="text-muted-foreground">Fundo inicial</span>
-                      <span className="text-right font-medium text-foreground">{fmt(h.valor_inicial)}</span>
-                      <span className="text-muted-foreground">Dinheiro</span>
-                      <span className="text-right text-foreground">{fmt(h.total_dinheiro)}</span>
-                      <span className="text-muted-foreground">Crédito</span>
-                      <span className="text-right text-foreground">{fmt(h.total_credito)}</span>
-                      <span className="text-muted-foreground">Débito</span>
-                      <span className="text-right text-foreground">{fmt(h.total_debito)}</span>
-                      <span className="text-muted-foreground">PIX</span>
-                      <span className="text-right text-foreground">{fmt(h.total_pix)}</span>
-                      <span className="text-muted-foreground font-semibold">Total Geral</span>
-                      <span className="text-right font-bold text-foreground">{fmt(h.total_geral)}</span>
-                    </div>
-
-                    <Separator />
-
-                    {/* Conferência de dinheiro */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                      <span className="text-muted-foreground">Esperado em caixa</span>
-                      <span className="text-right font-medium text-foreground">{fmt(esperado)}</span>
-                      <span className="text-muted-foreground">Valor contado</span>
-                      <span className="text-right text-foreground">{h.valor_contado_dinheiro != null ? fmt(h.valor_contado_dinheiro) : "—"}</span>
-                      <span className="text-muted-foreground font-semibold">Diferença</span>
-                      <span className={`text-right font-bold ${dif < 0 ? "text-destructive" : dif > 0 ? "text-primary" : "text-foreground"}`}>
-                        {dif >= 0 ? "+" : ""}{fmt(dif)}
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
+        <CaixaHistorico historico={historico} usuariosMap={usuariosMap} />
       </div>
 
       {/* Modal: abrir caixa */}
