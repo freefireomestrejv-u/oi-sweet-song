@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      categorias: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          estabelecimento_id: string
+          id: string
+          nome: string
+          ordem_exibicao: number
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          estabelecimento_id: string
+          id?: string
+          nome: string
+          ordem_exibicao?: number
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          estabelecimento_id?: string
+          id?: string
+          nome?: string
+          ordem_exibicao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categorias_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comanda_itens: {
         Row: {
           comanda_id: string
@@ -418,32 +453,45 @@ export type Database = {
       produtos: {
         Row: {
           ativo: boolean
+          categoria_id: string
           created_at: string
           estabelecimento_id: string
           id: string
           nome: string
+          ordem_exibicao: number
           preco_custo: number
           preco_venda: number
         }
         Insert: {
           ativo?: boolean
+          categoria_id: string
           created_at?: string
           estabelecimento_id: string
           id?: string
           nome: string
+          ordem_exibicao?: number
           preco_custo?: number
           preco_venda?: number
         }
         Update: {
           ativo?: boolean
+          categoria_id?: string
           created_at?: string
           estabelecimento_id?: string
           id?: string
           nome?: string
+          ordem_exibicao?: number
           preco_custo?: number
           preco_venda?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "produtos_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "categorias"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "produtos_estabelecimento_id_fkey"
             columns: ["estabelecimento_id"]
