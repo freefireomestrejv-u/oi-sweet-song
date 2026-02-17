@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, ArrowUp, ArrowDown } from "lucide-react";
 
 interface Props {
   estabelecimentoId: string;
@@ -24,7 +24,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const [categoriaId, setCategoriaId] = useState("");
   const [precoCusto, setPrecoCusto] = useState("");
   const [precoVenda, setPrecoVenda] = useState("");
-  const [ordemExibicao, setOrdemExibicao] = useState(0);
 
   const { data: categorias = [] } = useQuery({
     queryKey: ["categorias", estabelecimentoId],
@@ -58,21 +57,17 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
       const venda = parseFloat(precoVenda);
       if (venda < custo) throw new Error("Preço de venda não pode ser menor que o custo");
 
-      const payload = {
-        nome,
-        categoria_id: categoriaId,
-        preco_custo: custo,
-        preco_venda: venda,
-        ordem_exibicao: ordemExibicao,
-        estabelecimento_id: estabelecimentoId,
-      };
-
       if (editId) {
-        const { estabelecimento_id, ...updatePayload } = payload;
-        const { error } = await supabase.from("produtos").update(updatePayload).eq("id", editId);
+        const { error } = await supabase.from("produtos").update({
+          nome, categoria_id: categoriaId, preco_custo: custo, preco_venda: venda,
+        }).eq("id", editId);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("produtos").insert(payload);
+        // ordem_exibicao is auto-set by DB trigger
+        const { error } = await supabase.from("produtos").insert({
+          nome, categoria_id: categoriaId, preco_custo: custo, preco_venda: venda,
+          estabelecimento_id: estabelecimentoId,
+        });
         if (error) throw error;
       }
     },
@@ -93,6 +88,17 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: async (updates: { id: string; ordem_exibicao: number }[]) => {
+      for (const u of updates) {
+        const { error } = await supabase.from("produtos").update({ ordem_exibicao: u.ordem_exibicao }).eq("id", u.id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["produtos"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const resetForm = () => {
     setDialogOpen(false);
     setEditId(null);
@@ -100,7 +106,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setCategoriaId("");
     setPrecoCusto("");
     setPrecoVenda("");
-    setOrdemExibicao(0);
   };
 
   const openEdit = (p: typeof produtos[0]) => {
@@ -109,7 +114,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setCategoriaId(p.categoria_id);
     setPrecoCusto(String(p.preco_custo));
     setPrecoVenda(String(p.preco_venda));
-    setOrdemExibicao(p.ordem_exibicao);
     setDialogOpen(true);
   };
 
@@ -118,24 +122,26 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     const v = parseFloat(precoVenda);
     if (isNaN(c) || isNaN(v) || c === 0) return { reais: "—", pct: "—" };
     const diff = v - c;
-    return {
-      reais: `R$ ${diff.toFixed(2)}`,
-      pct: `${((diff / c) * 100).toFixed(1)}%`,
-    };
+    return { reais: `R$ ${diff.toFixed(2)}`, pct: `${((diff / c) * 100).toFixed(1)}%` };
   };
 
-  // Group products by category
+  const swapProducts = (catProds: typeof produtos, index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= catProds.length) return;
+    const a = catProds[index];
+    const b = catProds[target];
+    reorderMutation.mutate([
+      { id: a.id, ordem_exibicao: b.ordem_exibicao },
+      { id: b.id, ordem_exibicao: a.ordem_exibicao },
+    ]);
+  };
+
   const grouped = categorias
     .filter((cat) => isAdmin || cat.ativo)
     .map((cat) => ({
       ...cat,
       produtos: produtos.filter((p) => p.categoria_id === cat.id && (isAdmin || p.ativo)),
     }));
-
-  // Products without matching category (shouldn't happen, but safe)
-  const orphans = produtos.filter(
-    (p) => !categorias.some((c) => c.id === p.categoria_id) && (isAdmin || p.ativo)
-  );
 
   if (isLoading) return <p className="text-muted-foreground py-4">Carregando...</p>;
 
@@ -173,25 +179,11 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label>Preço Custo (R$)</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={precoCusto}
-                      onChange={(e) => setPrecoCusto(e.target.value)}
-                      required
-                    />
+                    <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
                     <Label>Preço Venda (R$)</Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={precoVenda}
-                      onChange={(e) => setPrecoVenda(e.target.value)}
-                      required
-                    />
+                    <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
                   </div>
                 </div>
                 {precoCusto && precoVenda && (
@@ -199,14 +191,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                     Margem: {margem.reais} ({margem.pct})
                   </div>
                 )}
-                <div className="space-y-2">
-                  <Label>Ordem de exibição</Label>
-                  <Input
-                    type="number"
-                    value={ordemExibicao}
-                    onChange={(e) => setOrdemExibicao(Number(e.target.value))}
-                  />
-                </div>
                 <Button type="submit" disabled={saveMutation.isPending} className="w-full">
                   {saveMutation.isPending ? "Salvando..." : "Salvar"}
                 </Button>
@@ -226,7 +210,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
             <p className="text-xs text-muted-foreground ml-2 mb-3">Sem produtos nesta categoria.</p>
           ) : (
             <div className="space-y-2 mb-4">
-              {cat.produtos.map((p) => (
+              {cat.produtos.map((p, idx) => (
                 <Card key={p.id}>
                   <CardContent className="flex items-center justify-between py-3 px-4">
                     <div>
@@ -244,11 +228,14 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                       )}
                     </div>
                     {isAdmin && (
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={p.ativo}
-                          onCheckedChange={(v) => toggleMutation.mutate({ id: p.id, ativo: v })}
-                        />
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="icon" disabled={idx === 0 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, -1)}>
+                          <ArrowUp className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" disabled={idx === cat.produtos.length - 1 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, 1)}>
+                          <ArrowDown className="h-4 w-4" />
+                        </Button>
+                        <Switch checked={p.ativo} onCheckedChange={(v) => toggleMutation.mutate({ id: p.id, ativo: v })} />
                         <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -261,22 +248,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
           )}
         </div>
       ))}
-
-      {orphans.length > 0 && (
-        <div>
-          <h3 className="font-semibold text-foreground text-sm mb-2">Sem categoria</h3>
-          <div className="space-y-2">
-            {orphans.map((p) => (
-              <Card key={p.id}>
-                <CardContent className="flex items-center justify-between py-3 px-4">
-                  <span className="font-medium text-foreground">{p.nome}</span>
-                  <span className="text-xs text-muted-foreground">R${Number(p.preco_venda).toFixed(2)}</span>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
