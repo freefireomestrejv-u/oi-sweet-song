@@ -180,7 +180,7 @@ export default function FichaTecnicaModal({
                   <SelectTrigger><SelectValue placeholder="Selecione o insumo" /></SelectTrigger>
                   <SelectContent>
                     {insumos.filter(i => !ingredientes.some(ing => ing.insumo_id === i.id)).map(i => (
-                      <SelectItem key={i.id} value={i.id}>{i.nome} · R$ {i.custo_unitario_atual.toFixed(4)}/{i.unidade_medida}</SelectItem>
+                      <SelectItem key={i.id} value={i.id}>{i.nome} · R$ {i.custo_unitario_atual.toFixed(2)}/{i.unidade_medida}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -202,7 +202,7 @@ export default function FichaTecnicaModal({
                   <div className="flex-1 space-y-2">
                     <Label className="text-xs">Custo parcial</Label>
                     <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm font-medium">
-                      R$ {(selectedInsumo.custo_unitario_atual * parseFloat(qtdUsada || "0")).toFixed(4)}
+                      R$ {(selectedInsumo.custo_unitario_atual * parseFloat(qtdUsada || "0")).toFixed(2)}
                     </div>
                   </div>
                 )}
@@ -223,7 +223,7 @@ export default function FichaTecnicaModal({
                     <div key={ing.insumo_id} className="flex items-center gap-2 text-sm">
                       <div className="flex-1">
                         <p className="font-medium text-foreground">{ins?.nome ?? "—"}</p>
-                        <p className="text-xs text-muted-foreground">R$ {custoP.toFixed(4)}</p>
+                        <p className="text-xs text-muted-foreground">R$ {custoP.toFixed(2)}</p>
                       </div>
                       <Input
                         type="number"

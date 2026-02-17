@@ -324,12 +324,12 @@ export default function Preparos() {
                               <p className="text-xs text-muted-foreground">
                                 Rendimento: {prep.rendimento_total} {prep.unidade_medida}
                                 {" · "}
-                                Custo unitário: R$ {prep.custo_unitario_calculado.toFixed(4)}/{prep.unidade_medida}
+                                Custo unitário: R$ {prep.custo_unitario_calculado.toFixed(2)}/{prep.unidade_medida}
                               </p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className="text-xs font-semibold text-foreground bg-secondary rounded px-2 py-0.5">
-                                R$ {prep.custo_total_calculado.toFixed(2)}
+                              R$ {prep.custo_total_calculado.toFixed(2)}
                               </span>
                               {expanded
                                 ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -344,8 +344,8 @@ export default function Preparos() {
                             <div className="grid grid-cols-2 gap-2 text-xs bg-muted rounded-md p-2">
                               <div><span className="text-muted-foreground">Unidade:</span> <span className="font-medium">{prep.unidade_medida}</span></div>
                               <div><span className="text-muted-foreground">Rendimento:</span> <span className="font-medium">{prep.rendimento_total} {prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Custo total:</span> <span className="font-medium">R$ {prep.custo_total_calculado.toFixed(4)}</span></div>
-                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {prep.custo_unitario_calculado.toFixed(4)}/{prep.unidade_medida}</span></div>
+                              <div><span className="text-muted-foreground">Custo total:</span> <span className="font-medium">R$ {prep.custo_total_calculado.toFixed(2)}</span></div>
+                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {prep.custo_unitario_calculado.toFixed(2)}/{prep.unidade_medida}</span></div>
                             </div>
                             <div className="flex gap-2">
                               <Button
@@ -446,7 +446,7 @@ export default function Preparos() {
                       .filter(i => !itens.some(it => it.insumo_id === i.id))
                       .map(i => (
                         <SelectItem key={i.id} value={i.id}>
-                          {i.nome} · R$ {i.custo_unitario_atual.toFixed(4)}/{i.unidade_medida}
+                          {i.nome} · R$ {i.custo_unitario_atual.toFixed(2)}/{i.unidade_medida}
                         </SelectItem>
                       ))}
                   </SelectContent>
@@ -472,7 +472,7 @@ export default function Preparos() {
                   <div className="flex-1 space-y-2">
                     <Label className="text-xs">Custo parcial</Label>
                     <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm font-medium">
-                      R$ {(selectedInsumo.custo_unitario_atual * (parseFloat(qtdUsada) || 0)).toFixed(4)}
+                      R$ {(selectedInsumo.custo_unitario_atual * (parseFloat(qtdUsada) || 0)).toFixed(2)}
                     </div>
                   </div>
                 )}
@@ -501,7 +501,7 @@ export default function Preparos() {
                     <div key={it.insumo_id} className="flex items-center gap-2 text-sm">
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-foreground truncate">{ins?.nome ?? "—"}</p>
-                        <p className="text-xs text-muted-foreground">R$ {custoP.toFixed(4)}</p>
+                        <p className="text-xs text-muted-foreground">R$ {custoP.toFixed(2)}</p>
                       </div>
                       <Input
                         type="number"
@@ -536,7 +536,7 @@ export default function Preparos() {
                 <div className="bg-muted rounded-md p-3 space-y-1 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Custo total do preparo</span>
-                    <span className="font-semibold text-foreground">R$ {custoTotalForm.toFixed(4)}</span>
+                    <span className="font-semibold text-foreground">R$ {custoTotalForm.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Rendimento</span>
@@ -548,7 +548,7 @@ export default function Preparos() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground font-medium">Custo por {unidade}</span>
                     <span className="font-bold text-foreground">
-                      {rendNum > 0 ? `R$ ${custoUnitForm.toFixed(4)}` : "—"}
+                      {rendNum > 0 ? `R$ ${custoUnitForm.toFixed(2)}` : "—"}
                     </span>
                   </div>
                 </div>
