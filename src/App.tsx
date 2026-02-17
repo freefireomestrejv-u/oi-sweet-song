@@ -8,6 +8,8 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
 import Cardapio from "./pages/Cardapio";
+import Comandas from "./pages/Comandas";
+import ComandaDetalhe from "./pages/ComandaDetalhe";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -44,6 +46,22 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Cardapio />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/comandas"
+              element={
+                <ProtectedRoute>
+                  <Comandas />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/comandas/:id"
+              element={
+                <ProtectedRoute>
+                  <ComandaDetalhe />
                 </ProtectedRoute>
               }
             />

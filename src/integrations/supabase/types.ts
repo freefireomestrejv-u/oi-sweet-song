@@ -52,30 +52,33 @@ export type Database = {
       comanda_itens: {
         Row: {
           comanda_id: string
+          created_at: string
           id: string
+          nome_produto: string
           preco_unitario: number
           produto_id: string
           quantidade: number
           subtotal: number
-          tipo_area: string
         }
         Insert: {
           comanda_id: string
+          created_at?: string
           id?: string
+          nome_produto: string
           preco_unitario: number
           produto_id: string
           quantidade?: number
           subtotal: number
-          tipo_area: string
         }
         Update: {
           comanda_id?: string
+          created_at?: string
           id?: string
+          nome_produto?: string
           preco_unitario?: number
           produto_id?: string
           quantidade?: number
           subtotal?: number
-          tipo_area?: string
         }
         Relationships: [
           {
@@ -96,60 +99,48 @@ export type Database = {
       }
       comandas: {
         Row: {
-          data_abertura: string
-          data_fechamento: string | null
+          closed_at: string | null
+          created_at: string
+          criada_por: string
           estabelecimento_id: string
-          forma_pagamento: string | null
           id: string
-          nome_cliente: string | null
+          numero: number
           status: string
-          tipo_atendimento: string
-          total_geral: number
-          total_presencial: number
-          total_viagem: number
-          usuario_responsavel_id: string
+          valor_total: number
         }
         Insert: {
-          data_abertura?: string
-          data_fechamento?: string | null
+          closed_at?: string | null
+          created_at?: string
+          criada_por: string
           estabelecimento_id: string
-          forma_pagamento?: string | null
           id?: string
-          nome_cliente?: string | null
+          numero: number
           status?: string
-          tipo_atendimento?: string
-          total_geral?: number
-          total_presencial?: number
-          total_viagem?: number
-          usuario_responsavel_id: string
+          valor_total?: number
         }
         Update: {
-          data_abertura?: string
-          data_fechamento?: string | null
+          closed_at?: string | null
+          created_at?: string
+          criada_por?: string
           estabelecimento_id?: string
-          forma_pagamento?: string | null
           id?: string
-          nome_cliente?: string | null
+          numero?: number
           status?: string
-          tipo_atendimento?: string
-          total_geral?: number
-          total_presencial?: number
-          total_viagem?: number
-          usuario_responsavel_id?: string
+          valor_total?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "comandas_criada_por_fkey"
+            columns: ["criada_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "comandas_estabelecimento_id_fkey"
             columns: ["estabelecimento_id"]
             isOneToOne: false
             referencedRelation: "estabelecimentos"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "comandas_usuario_responsavel_id_fkey"
-            columns: ["usuario_responsavel_id"]
-            isOneToOne: false
-            referencedRelation: "usuarios"
             referencedColumns: ["id"]
           },
         ]
@@ -547,10 +538,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      _recalcular_comanda: {
-        Args: { p_comanda_id: string }
-        Returns: undefined
-      }
       belongs_to_estabelecimento: {
         Args: { estab_id: string }
         Returns: boolean
