@@ -9,13 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Pencil, AlertTriangle, CheckCircle, XCircle,
-  ShoppingCart, Package, ChevronDown, ChevronRight, Boxes, Scale,
+  ShoppingCart, Package, ChevronDown, ChevronRight, Boxes, Scale, Trash2,
 } from "lucide-react";
 
 type Insumo = {
@@ -97,6 +98,9 @@ export default function Insumos() {
 
   // --- State: Expand card ---
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // --- State: Excluir ---
+  const [excluirInsumo, setExcluirInsumo] = useState<Insumo | null>(null);
 
   const { data: insumos = [], isLoading } = useQuery({
     queryKey: ["insumos", usuario?.estabelecimento_id],
@@ -238,6 +242,29 @@ export default function Insumos() {
       queryClient.invalidateQueries({ queryKey: ["custos-insumos-produtos"] });
       toast.success("Estoque reposto · Custo dos produtos recalculado");
       setReposicaoOpen(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // --- Excluir insumo ---
+  const excluirMutation = useMutation({
+    mutationFn: async (id: string) => {
+      // Verifica se há dependências em produto_insumos ou preparo_itens
+      const [{ count: countProd }, { count: countPrep }] = await Promise.all([
+        supabase.from("produto_insumos").select("id", { count: "exact", head: true }).eq("insumo_id", id),
+        supabase.from("preparo_itens").select("id", { count: "exact", head: true }).eq("insumo_id", id),
+      ]);
+      if ((countProd ?? 0) > 0) throw new Error("Insumo está vinculado a produtos — remova os vínculos antes de excluir.");
+      if ((countPrep ?? 0) > 0) throw new Error("Insumo está vinculado a preparos — remova os vínculos antes de excluir.");
+
+      const { error } = await supabase.from("insumos").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["insumos"] });
+      toast.success("Insumo excluído");
+      setExcluirInsumo(null);
+      setExpandedId(null);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -411,12 +438,18 @@ export default function Insumos() {
                               <div className="col-span-2"><span className="text-muted-foreground">Usado em:</span> <span className="font-medium">{deps.join(", ")}</span></div>
                             )}
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 flex-wrap">
                             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={(e) => { e.stopPropagation(); openEdit(ins); }}>
                               <Pencil className="h-3 w-3 mr-1" /> Editar
                             </Button>
                             <Button size="sm" className="h-7 text-xs" onClick={(e) => { e.stopPropagation(); openReposicao(ins); }}>
                               <ShoppingCart className="h-3 w-3 mr-1" /> Repor Estoque
+                            </Button>
+                            <Button
+                              size="sm" variant="destructive" className="h-7 text-xs ml-auto"
+                              onClick={(e) => { e.stopPropagation(); setExcluirInsumo(ins); }}
+                            >
+                              <Trash2 className="h-3 w-3 mr-1" /> Excluir
                             </Button>
                           </div>
                         </div>
@@ -626,6 +659,39 @@ export default function Insumos() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* ===================== AlertDialog: Confirmar Exclusão ===================== */}
+      <AlertDialog open={!!excluirInsumo} onOpenChange={(o) => { if (!o) setExcluirInsumo(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash2 className="h-4 w-4 text-destructive" />
+              Excluir insumo
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir <strong>{excluirInsumo?.nome}</strong>?
+              {excluirInsumo && (dependencias[excluirInsumo.id]?.length ?? 0) > 0 && (
+                <span className="block mt-2 text-destructive font-medium">
+                  ⚠️ Este insumo está vinculado a produtos — remova os vínculos antes de excluir.
+                </span>
+              )}
+              {!(excluirInsumo && (dependencias[excluirInsumo.id]?.length ?? 0) > 0) && (
+                <span className="block mt-1">Esta ação não pode ser desfeita.</span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => excluirInsumo && excluirMutation.mutate(excluirInsumo.id)}
+              disabled={excluirMutation.isPending}
+            >
+              {excluirMutation.isPending ? "Excluindo..." : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
