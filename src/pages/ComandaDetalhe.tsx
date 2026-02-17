@@ -91,15 +91,12 @@ export default function ComandaDetalhe() {
 
   // Optimistic add / increment
   const addOrIncrementMutation = useMutation({
-    mutationFn: async (produto: { id: string; nome: string; preco_venda: number }) => {
-      const existing = (queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]) ?? []).find(
-        (i) => i.produto_id === produto.id
-      );
-      if (existing) {
+    mutationFn: async ({ produto, existingId, newQty }: { produto: { id: string; nome: string; preco_venda: number }; existingId?: string; newQty: number }) => {
+      if (existingId) {
         const { error } = await supabase
           .from("comanda_itens")
-          .update({ quantidade: existing.quantidade + 1 })
-          .eq("id", existing.id);
+          .update({ quantidade: newQty })
+          .eq("id", existingId);
         if (error) throw error;
       } else {
         const { error } = await supabase.from("comanda_itens").insert({
@@ -113,7 +110,7 @@ export default function ComandaDetalhe() {
         if (error) throw error;
       }
     },
-    onMutate: async (produto) => {
+    onMutate: async ({ produto }) => {
       await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
       await queryClient.cancelQueries({ queryKey: ["comanda", id] });
 
@@ -336,7 +333,10 @@ export default function ComandaDetalhe() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => addOrIncrementMutation.mutate(p)}
+                          onClick={() => {
+                            const ei = getItem(p.id);
+                            addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1 });
+                          }}
                         >
                           <Plus className="h-4 w-4" />
                         </Button>
@@ -355,7 +355,10 @@ export default function ComandaDetalhe() {
                             variant="outline"
                             size="icon"
                             className="h-7 w-7"
-                            onClick={() => addOrIncrementMutation.mutate(p)}
+                            onClick={() => {
+                              const ei = getItem(p.id);
+                              addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1 });
+                            }}
                           >
                             <Plus className="h-3 w-3" />
                           </Button>
