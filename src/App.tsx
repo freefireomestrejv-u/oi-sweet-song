@@ -13,6 +13,7 @@ import ComandaDetalhe from "./pages/ComandaDetalhe";
 import Caixa from "./pages/Caixa";
 import Relatorios from "./pages/Relatorios";
 import Estoque from "./pages/Estoque";
+import Insumos from "./pages/Insumos";
 import Dashboard from "./pages/Dashboard";
 import Configuracoes from "./pages/Configuracoes";
 import NotFound from "./pages/NotFound";
@@ -90,6 +91,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Estoque />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/insumos"
+              element={
+                <ProtectedRoute>
+                  <Insumos />
                 </ProtectedRoute>
               }
             />

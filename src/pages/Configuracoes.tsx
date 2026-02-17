@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Boxes, ChevronRight } from "lucide-react";
 
 export default function Configuracoes() {
   const { usuario, loading } = useAuth();
@@ -65,6 +65,22 @@ export default function Configuracoes() {
       </header>
 
       <div className="max-w-2xl mx-auto p-4 space-y-4">
+        {/* Insumos link */}
+        <Link to="/insumos">
+          <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+            <CardContent className="py-4 px-4 flex items-center gap-3">
+              <div className="rounded-lg bg-primary/10 p-2">
+                <Boxes className="h-5 w-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-foreground">Insumos</p>
+                <p className="text-xs text-muted-foreground">Gerencie ingredientes e custos dinâmicos</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        </Link>
+
         {isLoading ? (
           <p className="text-muted-foreground">Carregando...</p>
         ) : (
