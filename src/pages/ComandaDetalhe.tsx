@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,6 +88,43 @@ export default function ComandaDetalhe() {
     queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
     queryClient.invalidateQueries({ queryKey: ["comandas"] });
   };
+
+  // Realtime subscription for this comanda's items and status
+  useEffect(() => {
+    if (!id) return;
+
+    const channel = supabase
+      .channel(`comanda-detalhe-${id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "comanda_itens",
+          filter: `comanda_id=eq.${id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "comandas",
+          filter: `id=eq.${id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["comanda", id] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [id, queryClient]);
 
   // Optimistic add / increment
   const addOrIncrementMutation = useMutation({
