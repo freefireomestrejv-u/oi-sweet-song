@@ -103,6 +103,7 @@ export type Database = {
           created_at: string
           criada_por: string
           estabelecimento_id: string
+          forma_pagamento: string | null
           id: string
           nome_cliente: string | null
           numero: number
@@ -115,6 +116,7 @@ export type Database = {
           created_at?: string
           criada_por: string
           estabelecimento_id: string
+          forma_pagamento?: string | null
           id?: string
           nome_cliente?: string | null
           numero: number
@@ -127,6 +129,7 @@ export type Database = {
           created_at?: string
           criada_por?: string
           estabelecimento_id?: string
+          forma_pagamento?: string | null
           id?: string
           nome_cliente?: string | null
           numero?: number

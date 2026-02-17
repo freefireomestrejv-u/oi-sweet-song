@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Navigate, Link, useParams } from "react-router-dom";
+import { Navigate, Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCardapioAtivo } from "@/hooks/useCardapioAtivo";
@@ -8,14 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Save } from "lucide-react";
 
 export default function ComandaDetalhe() {
   const { id } = useParams<{ id: string }>();
   const { usuario, loading } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [categoriaSel, setCategoriaSel] = useState<string | null>(null);
+  const [pagamentoOpen, setPagamentoOpen] = useState(false);
+  const [formaPagamento, setFormaPagamento] = useState<string | null>(null);
 
   const { data: comanda, isLoading: loadingComanda } = useQuery({
     queryKey: ["comanda", id],
@@ -100,19 +104,29 @@ export default function ComandaDetalhe() {
   });
 
   const fecharMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (forma: string) => {
       const { error } = await supabase
         .from("comandas")
-        .update({ status: "fechada", closed_at: new Date().toISOString() })
+        .update({ status: "fechada", closed_at: new Date().toISOString(), forma_pagamento: forma })
         .eq("id", id!);
       if (error) throw error;
     },
     onSuccess: () => {
       invalidate();
       toast.success("Comanda fechada!");
+      navigate("/comandas");
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const handleConfirmarPagamento = () => {
+    if (!formaPagamento) {
+      toast.error("Selecione a forma de pagamento");
+      return;
+    }
+    setPagamentoOpen(false);
+    fecharMutation.mutate(formaPagamento);
+  };
 
   if (loading) {
     return (
@@ -273,14 +287,33 @@ export default function ComandaDetalhe() {
           </div>
         )}
 
-        {/* Close button */}
+        {/* Action buttons */}
         {isAberta && itens.length > 0 && (
+          <div className="space-y-2">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate("/comandas")}
+            >
+              <Save className="h-4 w-4 mr-2" /> Salvar Comanda
+            </Button>
+            <Button
+              className="w-full"
+              onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
+              disabled={Number(comanda.valor_total) === 0}
+            >
+              Fechar Comanda
+            </Button>
+          </div>
+        )}
+
+        {isAberta && itens.length === 0 && (
           <Button
+            variant="outline"
             className="w-full"
-            onClick={() => fecharMutation.mutate()}
-            disabled={fecharMutation.isPending}
+            onClick={() => navigate("/comandas")}
           >
-            {fecharMutation.isPending ? "Fechando..." : "Fechar Comanda"}
+            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
           </Button>
         )}
 
@@ -291,6 +324,44 @@ export default function ComandaDetalhe() {
           </p>
         )}
       </div>
+
+      {/* Payment modal */}
+      <Dialog open={pagamentoOpen} onOpenChange={setPagamentoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Forma de Pagamento</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="text-center text-lg font-bold text-foreground">
+              Total: R$ {Number(comanda?.valor_total ?? 0).toFixed(2)}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: "dinheiro", label: "Dinheiro" },
+                { value: "credito", label: "Cartão Crédito" },
+                { value: "debito", label: "Cartão Débito" },
+                { value: "pix", label: "PIX" },
+              ].map((f) => (
+                <Button
+                  key={f.value}
+                  variant={formaPagamento === f.value ? "default" : "outline"}
+                  className="h-12"
+                  onClick={() => setFormaPagamento(f.value)}
+                >
+                  {f.label}
+                </Button>
+              ))}
+            </div>
+            <Button
+              className="w-full"
+              onClick={handleConfirmarPagamento}
+              disabled={!formaPagamento || fecharMutation.isPending}
+            >
+              {fecharMutation.isPending ? "Fechando..." : "Confirmar Pagamento"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,7 @@ export default function Comandas() {
         .from("comandas")
         .select("*")
         .eq("estabelecimento_id", usuario!.estabelecimento_id)
-        .order("numero", { ascending: false });
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -115,6 +116,9 @@ export default function Comandas() {
 
   if (!usuario) return <Navigate to="/login" replace />;
 
+  const abertas = comandas.filter((c) => c.status === "aberta");
+  const fechadas = comandas.filter((c) => c.status === "fechada" || c.status === "cancelada");
+
   const statusColor = (s: string) => {
     if (s === "aberta") return "default" as const;
     if (s === "fechada") return "secondary" as const;
@@ -126,6 +130,33 @@ export default function Comandas() {
     if (c.numero_mesa) return `Mesa ${c.numero_mesa}`;
     return `#${c.numero}`;
   };
+
+  const formaLabel = (f: string | null) => {
+    if (!f) return "";
+    const map: Record<string, string> = { dinheiro: "Dinheiro", credito: "Crédito", debito: "Débito", pix: "PIX" };
+    return map[f] ?? f;
+  };
+
+  const renderCard = (c: typeof comandas[0]) => (
+    <Card
+      key={c.id}
+      className="cursor-pointer hover:bg-accent/50 transition-colors"
+      onClick={() => navigate(`/comandas/${c.id}`)}
+    >
+      <CardContent className="flex items-center justify-between py-3 px-4">
+        <div className="flex items-center gap-3">
+          <span className="font-bold text-foreground text-lg">{comandaLabel(c)}</span>
+          <Badge variant={statusColor(c.status)}>{c.status}</Badge>
+          {c.forma_pagamento && (
+            <span className="text-xs text-muted-foreground">{formaLabel(c.forma_pagamento)}</span>
+          )}
+        </div>
+        <span className="font-semibold text-foreground">
+          R$ {Number(c.valor_total).toFixed(2)}
+        </span>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -141,30 +172,29 @@ export default function Comandas() {
         </Button>
       </header>
 
-      <div className="max-w-4xl mx-auto p-4 space-y-2">
-        {isLoading && <p className="text-muted-foreground">Carregando...</p>}
-
-        {!isLoading && comandas.length === 0 && (
-          <p className="text-muted-foreground text-sm">Nenhuma comanda registrada.</p>
+      <div className="max-w-4xl mx-auto p-4">
+        {isLoading ? (
+          <p className="text-muted-foreground">Carregando...</p>
+        ) : (
+          <Tabs defaultValue="abertas">
+            <TabsList>
+              <TabsTrigger value="abertas">Abertas ({abertas.length})</TabsTrigger>
+              <TabsTrigger value="fechadas">Fechadas ({fechadas.length})</TabsTrigger>
+            </TabsList>
+            <TabsContent value="abertas" className="space-y-2 mt-3">
+              {abertas.length === 0 && (
+                <p className="text-muted-foreground text-sm">Nenhuma comanda aberta.</p>
+              )}
+              {abertas.map(renderCard)}
+            </TabsContent>
+            <TabsContent value="fechadas" className="space-y-2 mt-3">
+              {fechadas.length === 0 && (
+                <p className="text-muted-foreground text-sm">Nenhuma comanda fechada.</p>
+              )}
+              {fechadas.map(renderCard)}
+            </TabsContent>
+          </Tabs>
         )}
-
-        {comandas.map((c) => (
-          <Card
-            key={c.id}
-            className="cursor-pointer hover:bg-accent/50 transition-colors"
-            onClick={() => navigate(`/comandas/${c.id}`)}
-          >
-            <CardContent className="flex items-center justify-between py-3 px-4">
-              <div className="flex items-center gap-3">
-                <span className="font-bold text-foreground text-lg">{comandaLabel(c)}</span>
-                <Badge variant={statusColor(c.status)}>{c.status}</Badge>
-              </div>
-              <span className="font-semibold text-foreground">
-                R$ {Number(c.valor_total).toFixed(2)}
-              </span>
-            </CardContent>
-          </Card>
-        ))}
       </div>
 
       {/* Modal for mesa/cliente */}
