@@ -10,6 +10,7 @@ import Cadastro from "./pages/Cadastro";
 import Cardapio from "./pages/Cardapio";
 import Comandas from "./pages/Comandas";
 import ComandaDetalhe from "./pages/ComandaDetalhe";
+import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,8 +28,7 @@ function HomeRedirect() {
 
   if (!usuario) return <Navigate to="/login" replace />;
 
-  // Admin → dashboard admin, Atendente → comandas
-  return <Navigate to="/cardapio" replace />;
+  return <Dashboard />;
 }
 
 const App = () => (
