@@ -12,6 +12,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { ArrowLeft, Minus, Plus, Save } from "lucide-react";
 
+type ComandaItem = {
+  id: string;
+  comanda_id: string;
+  produto_id: string;
+  nome_produto: string;
+  preco_unitario: number;
+  quantidade: number;
+  subtotal: number;
+  created_at: string;
+};
+
 export default function ComandaDetalhe() {
   const { id } = useParams<{ id: string }>();
   const { usuario, loading } = useAuth();
@@ -45,7 +56,7 @@ export default function ComandaDetalhe() {
         .eq("comanda_id", id!)
         .order("created_at");
       if (error) throw error;
-      return data;
+      return data as ComandaItem[];
     },
   });
 
@@ -55,15 +66,35 @@ export default function ComandaDetalhe() {
     setCategoriaSel(cardapio[0].id);
   }
 
+  // Helper to optimistically set itens cache
+  const setOptimisticItens = (updater: (prev: ComandaItem[]) => ComandaItem[]) => {
+    queryClient.setQueryData<ComandaItem[]>(["comanda-itens", id], (old) =>
+      updater(old ?? [])
+    );
+  };
+
+  // Helper to optimistically set comanda total
+  const setOptimisticTotal = (newTotal: number) => {
+    queryClient.setQueryData(["comanda", id], (old: any) =>
+      old ? { ...old, valor_total: newTotal } : old
+    );
+  };
+
+  const calcTotal = (items: ComandaItem[]) =>
+    items.reduce((sum, i) => sum + Number(i.preco_unitario) * i.quantidade, 0);
+
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["comanda", id] });
     queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
     queryClient.invalidateQueries({ queryKey: ["comandas"] });
   };
 
+  // Optimistic add / increment
   const addOrIncrementMutation = useMutation({
     mutationFn: async (produto: { id: string; nome: string; preco_venda: number }) => {
-      const existing = itens.find((i) => i.produto_id === produto.id);
+      const existing = (queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]) ?? []).find(
+        (i) => i.produto_id === produto.id
+      );
       if (existing) {
         const { error } = await supabase
           .from("comanda_itens")
@@ -82,10 +113,52 @@ export default function ComandaDetalhe() {
         if (error) throw error;
       }
     },
-    onSuccess: invalidate,
-    onError: (e: Error) => toast.error(e.message),
+    onMutate: async (produto) => {
+      await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
+      await queryClient.cancelQueries({ queryKey: ["comanda", id] });
+
+      const prevItens = queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]) ?? [];
+      const prevComanda = queryClient.getQueryData(["comanda", id]);
+
+      const existing = prevItens.find((i) => i.produto_id === produto.id);
+      let newItens: ComandaItem[];
+
+      if (existing) {
+        newItens = prevItens.map((i) =>
+          i.id === existing.id
+            ? { ...i, quantidade: i.quantidade + 1, subtotal: Number(i.preco_unitario) * (i.quantidade + 1) }
+            : i
+        );
+      } else {
+        const tempItem: ComandaItem = {
+          id: `temp-${Date.now()}`,
+          comanda_id: id!,
+          produto_id: produto.id,
+          nome_produto: produto.nome,
+          preco_unitario: produto.preco_venda,
+          quantidade: 1,
+          subtotal: produto.preco_venda,
+          created_at: new Date().toISOString(),
+        };
+        newItens = [...prevItens, tempItem];
+      }
+
+      setOptimisticItens(() => newItens);
+      setOptimisticTotal(calcTotal(newItens));
+
+      return { prevItens, prevComanda };
+    },
+    onError: (_err, _vars, context) => {
+      if (context) {
+        queryClient.setQueryData(["comanda-itens", id], context.prevItens);
+        queryClient.setQueryData(["comanda", id], context.prevComanda);
+      }
+      toast.error("Erro ao adicionar item");
+    },
+    onSettled: invalidate,
   });
 
+  // Optimistic quantity update / remove
   const updateQtdMutation = useMutation({
     mutationFn: async ({ itemId, qtd }: { itemId: string; qtd: number }) => {
       if (qtd < 1) {
@@ -99,8 +172,37 @@ export default function ComandaDetalhe() {
         if (error) throw error;
       }
     },
-    onSuccess: invalidate,
-    onError: (e: Error) => toast.error(e.message),
+    onMutate: async ({ itemId, qtd }) => {
+      await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
+      await queryClient.cancelQueries({ queryKey: ["comanda", id] });
+
+      const prevItens = queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]) ?? [];
+      const prevComanda = queryClient.getQueryData(["comanda", id]);
+
+      let newItens: ComandaItem[];
+      if (qtd < 1) {
+        newItens = prevItens.filter((i) => i.id !== itemId);
+      } else {
+        newItens = prevItens.map((i) =>
+          i.id === itemId
+            ? { ...i, quantidade: qtd, subtotal: Number(i.preco_unitario) * qtd }
+            : i
+        );
+      }
+
+      setOptimisticItens(() => newItens);
+      setOptimisticTotal(calcTotal(newItens));
+
+      return { prevItens, prevComanda };
+    },
+    onError: (_err, _vars, context) => {
+      if (context) {
+        queryClient.setQueryData(["comanda-itens", id], context.prevItens);
+        queryClient.setQueryData(["comanda", id], context.prevComanda);
+      }
+      toast.error("Erro ao atualizar item");
+    },
+    onSettled: invalidate,
   });
 
   const fecharMutation = useMutation({
@@ -156,7 +258,10 @@ export default function ComandaDetalhe() {
 
   const isAberta = comanda.status === "aberta";
   const categoriaProdutos = cardapio.find((c) => c.id === categoriaSel)?.produtos ?? [];
-  const isBusy = addOrIncrementMutation.isPending || updateQtdMutation.isPending;
+
+  // Optimistic total from local itens
+  const optimisticTotal = calcTotal(itens);
+  const displayTotal = optimisticTotal || Number(comanda.valor_total);
 
   // Helper: get item for a product
   const getItem = (produtoId: string) => itens.find((i) => i.produto_id === produtoId);
@@ -187,7 +292,7 @@ export default function ComandaDetalhe() {
       <div className="border-b px-4 py-2 flex items-center justify-between bg-muted/50">
         <span className="text-sm font-medium text-muted-foreground">Total</span>
         <span className="text-xl font-bold text-foreground">
-          R$ {Number(comanda.valor_total).toFixed(2)}
+          R$ {displayTotal.toFixed(2)}
         </span>
       </div>
 
@@ -232,7 +337,6 @@ export default function ComandaDetalhe() {
                           size="sm"
                           variant="outline"
                           onClick={() => addOrIncrementMutation.mutate(p)}
-                          disabled={isBusy}
                         >
                           <Plus className="h-4 w-4" />
                         </Button>
@@ -243,7 +347,6 @@ export default function ComandaDetalhe() {
                             size="icon"
                             className="h-7 w-7"
                             onClick={() => updateQtdMutation.mutate({ itemId: item!.id, qtd: qty - 1 })}
-                            disabled={isBusy}
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
@@ -253,7 +356,6 @@ export default function ComandaDetalhe() {
                             size="icon"
                             className="h-7 w-7"
                             onClick={() => addOrIncrementMutation.mutate(p)}
-                            disabled={isBusy}
                           >
                             <Plus className="h-3 w-3" />
                           </Button>
@@ -280,7 +382,7 @@ export default function ComandaDetalhe() {
                   {item.nome_produto} <span className="text-muted-foreground">×{item.quantidade}</span>
                 </span>
                 <span className="font-medium text-foreground">
-                  R$ {Number(item.subtotal).toFixed(2)}
+                  R$ {(Number(item.preco_unitario) * item.quantidade).toFixed(2)}
                 </span>
               </div>
             ))}
@@ -300,7 +402,7 @@ export default function ComandaDetalhe() {
             <Button
               className="w-full"
               onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
-              disabled={Number(comanda.valor_total) === 0}
+              disabled={displayTotal === 0}
             >
               Fechar Comanda
             </Button>
@@ -333,7 +435,7 @@ export default function ComandaDetalhe() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="text-center text-lg font-bold text-foreground">
-              Total: R$ {Number(comanda?.valor_total ?? 0).toFixed(2)}
+              Total: R$ {displayTotal.toFixed(2)}
             </div>
             <div className="grid grid-cols-2 gap-2">
               {[
