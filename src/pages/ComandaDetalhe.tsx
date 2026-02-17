@@ -4,6 +4,7 @@ import { Navigate, Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCardapioAtivo } from "@/hooks/useCardapioAtivo";
+import { useCaixaAtivo } from "@/hooks/useCaixaAtivo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +43,8 @@ export default function ComandaDetalhe() {
   const [lockOwnerName, setLockOwnerName] = useState<string | null>(null);
   const [hasLock, setHasLock] = useState(false);
   const lockRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const { data: caixaAtivo } = useCaixaAtivo();
 
   const { data: comanda, isLoading: loadingComanda } = useQuery({
     queryKey: ["comanda", id],
@@ -286,7 +289,14 @@ export default function ComandaDetalhe() {
     mutationFn: async (forma: string) => {
       const { error } = await supabase
         .from("comandas")
-        .update({ status: "fechada", closed_at: new Date().toISOString(), forma_pagamento: forma, em_edicao_por: null, em_edicao_em: null })
+        .update({
+          status: "fechada",
+          closed_at: new Date().toISOString(),
+          forma_pagamento: forma,
+          em_edicao_por: null,
+          em_edicao_em: null,
+          caixa_id: caixaAtivo?.id ?? null,
+        } as any)
         .eq("id", id!);
       if (error) throw error;
     },
@@ -296,6 +306,11 @@ export default function ComandaDetalhe() {
 
   const handleConfirmarPagamento = () => {
     if (!formaPagamento) { toast.error("Selecione a forma de pagamento"); return; }
+    if (!caixaAtivo) {
+      toast.error("É necessário abrir o caixa antes de fechar comandas.");
+      setPagamentoOpen(false);
+      return;
+    }
     setPagamentoOpen(false);
     fecharMutation.mutate(formaPagamento);
   };
@@ -426,7 +441,10 @@ export default function ComandaDetalhe() {
             <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
               <Save className="h-4 w-4 mr-2" /> Salvar Comanda
             </Button>
-            <Button className="w-full" onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }} disabled={displayTotal === 0}>
+            {!caixaAtivo && (
+              <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
+            )}
+            <Button className="w-full" onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }} disabled={displayTotal === 0 || !caixaAtivo}>
               Fechar Comanda
             </Button>
           </div>

@@ -10,6 +10,7 @@ import Cadastro from "./pages/Cadastro";
 import Cardapio from "./pages/Cardapio";
 import Comandas from "./pages/Comandas";
 import ComandaDetalhe from "./pages/ComandaDetalhe";
+import Caixa from "./pages/Caixa";
 import Dashboard from "./pages/Dashboard";
 import Configuracoes from "./pages/Configuracoes";
 import NotFound from "./pages/NotFound";
@@ -63,6 +64,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <ComandaDetalhe />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/caixa"
+              element={
+                <ProtectedRoute>
+                  <Caixa />
                 </ProtectedRoute>
               }
             />
