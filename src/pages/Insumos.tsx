@@ -47,6 +47,18 @@ function formatQtd(qtd: number, unidade: string): string {
   return `${qtd % 1 === 0 ? qtd.toFixed(0) : qtd.toFixed(2)} ${unidade}`;
 }
 
+/**
+ * Normaliza custo para exibição:
+ * - g  → custo por kg  (× 1000)
+ * - ml → custo por L   (× 1000)
+ * Retorna { valor, unidade } já formatado
+ */
+function normalizarCusto(custoBase: number, unidade: string): { valor: number; unidade: string } {
+  if (unidade === "g")  return { valor: custoBase * 1000, unidade: "kg" };
+  if (unidade === "ml") return { valor: custoBase * 1000, unidade: "L" };
+  return { valor: custoBase, unidade };
+}
+
 /** Calcula média ponderada do custo unitário */
 function calcMediaPonderada(
   estoqueAtual: number,
@@ -365,7 +377,7 @@ export default function Insumos() {
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground">{ins.nome}</p>
                             <p className="text-xs text-muted-foreground">
-                              R$ {ins.custo_unitario_atual.toFixed(2)}/{ins.unidade_medida}
+                              {(() => { const cn = normalizarCusto(ins.custo_unitario_atual, ins.unidade_medida); return `R$ ${cn.valor.toFixed(2)}/${cn.unidade}`; })()}
                               {ins.controla_estoque && ` · Estoque: ${formatQtd(ins.estoque_atual, ins.unidade_medida)}`}
                             </p>
                           </div>
@@ -388,7 +400,7 @@ export default function Insumos() {
                         <div className="ml-7 mb-2 space-y-2 pb-1">
                           <div className="grid grid-cols-2 gap-2 text-xs bg-muted rounded-md p-2">
                             <div><span className="text-muted-foreground">Unidade:</span> <span className="font-medium">{ins.unidade_medida}</span></div>
-                            <div><span className="text-muted-foreground">Custo (méd. pond.):</span> <span className="font-medium">R$ {ins.custo_unitario_atual.toFixed(2)}</span></div>
+                            <div><span className="text-muted-foreground">Custo (méd. pond.):</span> <span className="font-medium">{(() => { const cn = normalizarCusto(ins.custo_unitario_atual, ins.unidade_medida); return `R$ ${cn.valor.toFixed(2)}/${cn.unidade}`; })()}</span></div>
                             {ins.controla_estoque && (
                               <>
                                 <div><span className="text-muted-foreground">Estoque atual:</span> <span className="font-medium">{formatQtd(ins.estoque_atual, ins.unidade_medida)}</span></div>
@@ -475,20 +487,23 @@ export default function Insumos() {
                   />
                 </div>
 
-                {novoCustoPreview !== null && (
-                  <div className="bg-muted rounded-md p-3 text-sm space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      <Scale className="h-3.5 w-3.5 text-primary" />
-                      <span className="font-medium text-foreground">Resumo da compra</span>
+                {novoCustoPreview !== null && (() => {
+                  const custoNorm = normalizarCusto(novoCustoPreview, unidade);
+                  return (
+                    <div className="bg-muted rounded-md p-3 text-sm space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <Scale className="h-3.5 w-3.5 text-primary" />
+                        <span className="font-medium text-foreground">Resumo da compra</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Total em estoque: <strong className="text-foreground">{formatQtd(novoQtdTotalCalc, unidade)}</strong>
+                      </p>
+                      <p className="text-lg font-bold text-foreground">
+                        R$ {custoNorm.valor.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/{custoNorm.unidade}</span>
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Total em estoque: <strong className="text-foreground">{formatQtd(novoQtdTotalCalc, unidade)}</strong>
-                    </p>
-                    <p className="text-lg font-bold text-foreground">
-                      R$ {novoCustoPreview.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/{unidade}</span>
-                    </p>
-                  </div>
-                )}
+                  );
+                })()}
               </>
             )}
 
@@ -569,36 +584,36 @@ export default function Insumos() {
               </div>
 
               {/* Média ponderada preview */}
-              {repMediaPonderada !== null && (
-                <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2 text-sm">
-                  <div className="flex items-center gap-1.5 text-primary font-medium">
-                    <Scale className="h-3.5 w-3.5" />
-                    Cálculo — Média Ponderada
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Total a adicionar: <strong className="text-foreground">{formatQtd(repQtdTotalCalc, reposicaoInsumo.unidade_medida)}</strong>
-                  </p>
-                  <div className="text-xs text-muted-foreground font-mono bg-background rounded p-2">
-                    ({reposicaoInsumo.estoque_atual.toFixed(2)} × R${reposicaoInsumo.custo_unitario_atual.toFixed(2)} + R${repValorNum.toFixed(2)})<br />
-                    ÷ ({reposicaoInsumo.estoque_atual.toFixed(2)} + {repQtdTotalCalc.toFixed(2)})
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div>
-                      <p className="text-muted-foreground">Novo custo unitário</p>
-                      <p className="font-bold text-foreground text-base">R$ {repMediaPonderada.toFixed(2)}<span className="text-xs font-normal text-muted-foreground">/{reposicaoInsumo.unidade_medida}</span></p>
+              {repMediaPonderada !== null && (() => {
+                const custoNorm = normalizarCusto(repMediaPonderada, reposicaoInsumo.unidade_medida);
+                const custoAtualNorm = normalizarCusto(reposicaoInsumo.custo_unitario_atual, reposicaoInsumo.unidade_medida);
+                return (
+                  <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2 text-sm">
+                    <div className="flex items-center gap-1.5 text-primary font-medium">
+                      <Scale className="h-3.5 w-3.5" />
+                      Cálculo — Média Ponderada
                     </div>
-                    <div>
-                      <p className="text-muted-foreground">Estoque após reposição</p>
-                      <p className="font-bold text-foreground text-base">{formatQtd(reposicaoInsumo.estoque_atual + repQtdTotalCalc, reposicaoInsumo.unidade_medida)}</p>
-                    </div>
-                  </div>
-                  {Math.abs(repMediaPonderada - reposicaoInsumo.custo_unitario_atual) > 0.0001 && (
-                    <p className="text-xs text-[hsl(45,93%,30%)] bg-[hsl(45,93%,97%)] dark:bg-[hsl(45,93%,10%)] rounded px-2 py-1">
-                      ⚠️ Custo mudará de R$ {reposicaoInsumo.custo_unitario_atual.toFixed(2)} → R$ {repMediaPonderada.toFixed(2)}. Produtos vinculados serão recalculados automaticamente.
+                    <p className="text-xs text-muted-foreground">
+                      Total a adicionar: <strong className="text-foreground">{formatQtd(repQtdTotalCalc, reposicaoInsumo.unidade_medida)}</strong>
                     </p>
-                  )}
-                </div>
-              )}
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <p className="text-muted-foreground">Novo custo unitário</p>
+                        <p className="font-bold text-foreground text-base">R$ {custoNorm.valor.toFixed(2)}<span className="text-xs font-normal text-muted-foreground">/{custoNorm.unidade}</span></p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Estoque após reposição</p>
+                        <p className="font-bold text-foreground text-base">{formatQtd(reposicaoInsumo.estoque_atual + repQtdTotalCalc, reposicaoInsumo.unidade_medida)}</p>
+                      </div>
+                    </div>
+                    {Math.abs(repMediaPonderada - reposicaoInsumo.custo_unitario_atual) > 0.0001 && (
+                      <p className="text-xs text-[hsl(45,93%,30%)] bg-[hsl(45,93%,97%)] dark:bg-[hsl(45,93%,10%)] rounded px-2 py-1">
+                        ⚠️ Custo mudará de R$ {custoAtualNorm.valor.toFixed(2)}/{custoAtualNorm.unidade} → R$ {custoNorm.valor.toFixed(2)}/{custoNorm.unidade}. Produtos vinculados serão recalculados automaticamente.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
 
               <Button
                 className="w-full"
