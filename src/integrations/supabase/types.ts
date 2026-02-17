@@ -102,6 +102,8 @@ export type Database = {
           closed_at: string | null
           created_at: string
           criada_por: string
+          em_edicao_em: string | null
+          em_edicao_por: string | null
           estabelecimento_id: string
           forma_pagamento: string | null
           id: string
@@ -115,6 +117,8 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           criada_por: string
+          em_edicao_em?: string | null
+          em_edicao_por?: string | null
           estabelecimento_id: string
           forma_pagamento?: string | null
           id?: string
@@ -128,6 +132,8 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           criada_por?: string
+          em_edicao_em?: string | null
+          em_edicao_por?: string | null
           estabelecimento_id?: string
           forma_pagamento?: string | null
           id?: string
@@ -141,6 +147,13 @@ export type Database = {
           {
             foreignKeyName: "comandas_criada_por_fkey"
             columns: ["criada_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comandas_em_edicao_por_fkey"
+            columns: ["em_edicao_por"]
             isOneToOne: false
             referencedRelation: "usuarios"
             referencedColumns: ["id"]
