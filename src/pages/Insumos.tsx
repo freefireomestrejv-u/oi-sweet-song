@@ -398,8 +398,8 @@ export default function Insumos() {
                   return (
                     <div key={ins.id}>
                       {i > 0 && <Separator className="my-1" />}
-                      <div className="py-2 cursor-pointer" onClick={() => setExpandedId(expanded ? null : ins.id)}>
-                        <div className="flex items-center gap-3">
+                      <div className="py-2">
+                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setExpandedId(expanded ? null : ins.id)}>
                           <Icon className={`h-4 w-4 shrink-0 ${cfg.cls}`} />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground">{ins.nome}</p>
@@ -439,15 +439,15 @@ export default function Insumos() {
                             )}
                           </div>
                           <div className="flex gap-2 flex-wrap">
-                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={(e) => { e.stopPropagation(); openEdit(ins); }}>
+                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEdit(ins)}>
                               <Pencil className="h-3 w-3 mr-1" /> Editar
                             </Button>
-                            <Button size="sm" className="h-7 text-xs" onClick={(e) => { e.stopPropagation(); openReposicao(ins); }}>
+                            <Button size="sm" className="h-7 text-xs" onClick={() => openReposicao(ins)}>
                               <ShoppingCart className="h-3 w-3 mr-1" /> Repor Estoque
                             </Button>
                             <Button
                               size="sm" variant="destructive" className="h-7 text-xs ml-auto"
-                              onClick={(e) => { e.stopPropagation(); setExcluirInsumo(ins); }}
+                              onClick={() => setExcluirInsumo(ins)}
                             >
                               <Trash2 className="h-3 w-3 mr-1" /> Excluir
                             </Button>
