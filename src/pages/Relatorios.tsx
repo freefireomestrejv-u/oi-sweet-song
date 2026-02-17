@@ -5,8 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { ArrowLeft, BarChart3, Users, ShoppingBag, CreditCard, Wallet } from "lucide-react";
+import {
+  ArrowLeft, BarChart3, Users, ShoppingBag, CreditCard, Wallet,
+  Lock, TrendingUp, TrendingDown, CheckCircle2, ChevronDown, ChevronRight,
+} from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -46,7 +50,129 @@ type CaixaRelatorio = {
   total_geral: number;
   diferenca_dinheiro: number | null;
   valor_contado_dinheiro: number | null;
+  nome_aberto_por: string | null;
+  nome_fechado_por: string | null;
 };
+
+// ── sub-components ─────────────────────────────────────────
+function MetricBox({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border p-3 text-center space-y-1">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-base font-bold text-foreground leading-tight">{value}</p>
+    </div>
+  );
+}
+
+function DiferencaBadgeCaixa({ dif }: { dif: number | null }) {
+  if (dif === null) return null;
+  if (dif === 0)
+    return (
+      <Badge className="flex items-center gap-1 bg-[hsl(142,71%,45%)] text-white border-transparent shrink-0">
+        <CheckCircle2 className="h-3 w-3" /> Conferido
+      </Badge>
+    );
+  if (dif > 0)
+    return (
+      <Badge className="flex items-center gap-1 bg-[hsl(45,93%,47%)] text-[hsl(45,93%,10%)] border-transparent shrink-0">
+        <TrendingUp className="h-3 w-3" /> +{fmt(dif)}
+      </Badge>
+    );
+  return (
+    <Badge variant="destructive" className="flex items-center gap-1 shrink-0">
+      <TrendingDown className="h-3 w-3" /> {fmt(dif)}
+    </Badge>
+  );
+}
+
+function CaixaCard({ cx }: { cx: CaixaRelatorio }) {
+  const [expanded, setExpanded] = useState(false);
+  const dif = cx.diferenca_dinheiro;
+  const esperado = cx.valor_inicial + cx.total_dinheiro;
+
+  return (
+    <div
+      className="rounded-lg border cursor-pointer hover:bg-muted/30 transition-colors"
+      onClick={() => setExpanded((v) => !v)}
+    >
+      {/* Collapsed row */}
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-foreground">
+            {format(new Date(cx.fechado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+          </p>
+          {cx.nome_fechado_por && (
+            <p className="text-xs text-muted-foreground">Fechado por {cx.nome_fechado_por}</p>
+          )}
+        </div>
+        <DiferencaBadgeCaixa dif={dif} />
+        {expanded ? (
+          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+        ) : (
+          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+        )}
+      </div>
+
+      {/* Expanded details */}
+      {expanded && (
+        <div className="px-4 pb-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+          <Separator />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <span className="text-muted-foreground">Aberto por</span>
+            <span className="text-right font-medium text-foreground">{cx.nome_aberto_por ?? "—"}</span>
+            <span className="text-muted-foreground">Abertura</span>
+            <span className="text-right text-foreground">
+              {format(new Date(cx.aberto_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+            </span>
+          </div>
+          <Separator />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <span className="text-muted-foreground">Fundo inicial</span>
+            <span className="text-right font-medium text-foreground">{fmt(cx.valor_inicial)}</span>
+            <span className="text-muted-foreground">Dinheiro</span>
+            <span className="text-right text-foreground">{fmt(cx.total_dinheiro)}</span>
+            <span className="text-muted-foreground">Crédito</span>
+            <span className="text-right text-foreground">{fmt(cx.total_credito)}</span>
+            <span className="text-muted-foreground">Débito</span>
+            <span className="text-right text-foreground">{fmt(cx.total_debito)}</span>
+            <span className="text-muted-foreground">PIX</span>
+            <span className="text-right text-foreground">{fmt(cx.total_pix)}</span>
+            <span className="text-muted-foreground font-semibold">Total Geral</span>
+            <span className="text-right font-bold text-foreground">{fmt(cx.total_geral)}</span>
+          </div>
+          <Separator />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+            <span className="text-muted-foreground">Esperado em caixa</span>
+            <span className="text-right font-medium text-foreground">{fmt(esperado)}</span>
+            {cx.valor_contado_dinheiro != null && (
+              <>
+                <span className="text-muted-foreground">Valor contado</span>
+                <span className="text-right text-foreground">{fmt(cx.valor_contado_dinheiro)}</span>
+              </>
+            )}
+            {dif != null && (
+              <>
+                <span className="text-muted-foreground font-semibold">Diferença</span>
+                <span
+                  className={`text-right font-bold ${
+                    dif < 0
+                      ? "text-destructive"
+                      : dif > 0
+                      ? "text-[hsl(45,93%,35%)]"
+                      : "text-[hsl(142,71%,35%)]"
+                  }`}
+                >
+                  {dif >= 0 ? "+" : ""}{fmt(dif)}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ── main component ─────────────────────────────────────────
 export default function Relatorios() {
@@ -73,14 +199,8 @@ export default function Relatorios() {
   if (!usuario) return <Navigate to="/login" replace />;
 
   const handleGerar = async () => {
-    if (!dataInicio || !dataFim) {
-      toast.error("Informe o período completo.");
-      return;
-    }
-    if (dataInicio > dataFim) {
-      toast.error("A data inicial não pode ser posterior à data final.");
-      return;
-    }
+    if (!dataInicio || !dataFim) { toast.error("Informe o período completo."); return; }
+    if (dataInicio > dataFim) { toast.error("A data inicial não pode ser posterior à data final."); return; }
 
     setIsLoading(true);
     try {
@@ -142,8 +262,9 @@ export default function Relatorios() {
           total_pix: Number(c.total_pix),
           total_geral: Number(c.total_geral),
           diferenca_dinheiro: c.diferenca_dinheiro != null ? Number(c.diferenca_dinheiro) : null,
-          valor_contado_dinheiro:
-            c.valor_contado_dinheiro != null ? Number(c.valor_contado_dinheiro) : null,
+          valor_contado_dinheiro: c.valor_contado_dinheiro != null ? Number(c.valor_contado_dinheiro) : null,
+          nome_aberto_por: c.nome_aberto_por ?? null,
+          nome_fechado_por: c.nome_fechado_por ?? null,
         }))
       );
       setGerado(true);
@@ -210,7 +331,6 @@ export default function Relatorios() {
         {/* ─── Resultados ─── */}
         {gerado && resumo && (
           <>
-            {/* Período exibido */}
             <p className="text-xs text-muted-foreground text-center">
               Período: <strong>{periodoLabel}</strong>
             </p>
@@ -247,7 +367,7 @@ export default function Relatorios() {
                     Formas de Pagamento
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="space-y-3">
                   {pagamentos.map((p) => (
                     <div key={p.forma_pagamento} className="space-y-1">
                       <div className="flex items-center justify-between text-sm">
@@ -255,18 +375,12 @@ export default function Relatorios() {
                           {FORMA_LABEL[p.forma_pagamento] ?? p.forma_pagamento}
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className="text-muted-foreground text-xs">
-                            {fmtPercent(p.percentual)}
-                          </span>
+                          <span className="text-muted-foreground text-xs">{fmtPercent(p.percentual)}</span>
                           <span className="font-semibold text-foreground">{fmt(p.total)}</span>
                         </div>
                       </div>
-                      {/* Progress bar */}
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-primary"
-                          style={{ width: `${p.percentual}%` }}
-                        />
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${p.percentual}%` }} />
                       </div>
                     </div>
                   ))}
@@ -283,7 +397,7 @@ export default function Relatorios() {
                     Produtos Mais Vendidos
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-1">
+                <CardContent>
                   <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 text-xs text-muted-foreground font-medium mb-2">
                     <span>Produto</span>
                     <span className="text-right">Qtd</span>
@@ -291,18 +405,13 @@ export default function Relatorios() {
                   </div>
                   <Separator />
                   {produtos.map((p, i) => (
-                    <div
-                      key={p.nome_produto}
-                      className="grid grid-cols-[1fr_auto_auto] gap-x-4 py-2 text-sm items-center"
-                    >
+                    <div key={p.nome_produto} className="grid grid-cols-[1fr_auto_auto] gap-x-4 py-2 text-sm items-center">
                       <span className="text-foreground flex items-center gap-2">
                         <span className="text-xs text-muted-foreground w-4 shrink-0">{i + 1}.</span>
                         {p.nome_produto}
                       </span>
                       <span className="text-right text-muted-foreground">{p.quantidade_total}</span>
-                      <span className="text-right font-medium text-foreground">
-                        {fmt(p.total_faturado)}
-                      </span>
+                      <span className="text-right font-medium text-foreground">{fmt(p.total_faturado)}</span>
                     </div>
                   ))}
                 </CardContent>
@@ -318,7 +427,7 @@ export default function Relatorios() {
                     Performance por Atendente
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-1">
+                <CardContent>
                   <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 text-xs text-muted-foreground font-medium mb-2">
                     <span>Atendente</span>
                     <span className="text-right">Cmd</span>
@@ -327,18 +436,11 @@ export default function Relatorios() {
                   </div>
                   <Separator />
                   {atendentes.map((a) => (
-                    <div
-                      key={a.nome}
-                      className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 py-2 text-sm items-center"
-                    >
+                    <div key={a.nome} className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 py-2 text-sm items-center">
                       <span className="text-foreground">{a.nome}</span>
                       <span className="text-right text-muted-foreground">{a.qtd_comandas}</span>
-                      <span className="text-right text-muted-foreground">
-                        {fmt(a.ticket_medio)}
-                      </span>
-                      <span className="text-right font-semibold text-foreground">
-                        {fmt(a.total_vendido)}
-                      </span>
+                      <span className="text-right text-muted-foreground">{fmt(a.ticket_medio)}</span>
+                      <span className="text-right font-semibold text-foreground">{fmt(a.total_vendido)}</span>
                     </div>
                   ))}
                 </CardContent>
@@ -354,86 +456,16 @@ export default function Relatorios() {
                     Caixas Fechados no Período
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {caixas.map((cx, i) => {
-                    const esperado = cx.valor_inicial + cx.total_dinheiro;
-                    const dif = cx.diferenca_dinheiro;
-                    return (
-                      <div key={cx.id} className="space-y-2">
-                        {i > 0 && <Separator />}
-                        <p className="text-xs font-semibold text-muted-foreground">
-                          Fechado em{" "}
-                          {format(new Date(cx.fechado_em), "dd/MM/yyyy 'às' HH:mm", {
-                            locale: ptBR,
-                          })}
-                        </p>
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                          <span className="text-muted-foreground">Fundo inicial</span>
-                          <span className="text-right font-medium text-foreground">
-                            {fmt(cx.valor_inicial)}
-                          </span>
-                          <span className="text-muted-foreground">Dinheiro vendido</span>
-                          <span className="text-right text-foreground">
-                            {fmt(cx.total_dinheiro)}
-                          </span>
-                          <span className="text-muted-foreground">Esperado em caixa</span>
-                          <span className="text-right text-foreground">{fmt(esperado)}</span>
-                          {cx.valor_contado_dinheiro != null && (
-                            <>
-                              <span className="text-muted-foreground">Valor contado</span>
-                              <span className="text-right text-foreground">
-                                {fmt(cx.valor_contado_dinheiro)}
-                              </span>
-                            </>
-                          )}
-                          {dif != null && (
-                            <>
-                              <span className="text-muted-foreground font-semibold">Diferença</span>
-                              <span
-                                className={`text-right font-bold ${
-                                  dif < 0
-                                    ? "text-destructive"
-                                    : dif > 0
-                                    ? "text-[hsl(45,93%,35%)]"
-                                    : "text-[hsl(142,71%,35%)]"
-                                }`}
-                              >
-                                {dif >= 0 ? "+" : ""}
-                                {fmt(dif)}
-                              </span>
-                            </>
-                          )}
-                          <Separator className="col-span-2 my-1" />
-                          <span className="text-muted-foreground">Crédito</span>
-                          <span className="text-right text-foreground">{fmt(cx.total_credito)}</span>
-                          <span className="text-muted-foreground">Débito</span>
-                          <span className="text-right text-foreground">{fmt(cx.total_debito)}</span>
-                          <span className="text-muted-foreground">PIX</span>
-                          <span className="text-right text-foreground">{fmt(cx.total_pix)}</span>
-                          <span className="text-muted-foreground font-semibold">Total Geral</span>
-                          <span className="text-right font-bold text-foreground">
-                            {fmt(cx.total_geral)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <CardContent className="space-y-2">
+                  {caixas.map((cx) => (
+                    <CaixaCard key={cx.id} cx={cx} />
+                  ))}
                 </CardContent>
               </Card>
             )}
           </>
         )}
       </div>
-    </div>
-  );
-}
-
-// ── sub-components ─────────────────────────────────────────
-function MetricBox({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border p-3 text-center space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-base font-bold text-foreground leading-tight">{value}</p>
     </div>
   );
 }
