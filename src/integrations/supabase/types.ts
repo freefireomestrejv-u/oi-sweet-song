@@ -509,6 +509,7 @@ export type Database = {
       }
       get_user_estabelecimento_id: { Args: never; Returns: string }
       is_admin: { Args: never; Returns: boolean }
+      is_atendente: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
