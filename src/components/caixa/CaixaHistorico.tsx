@@ -170,7 +170,9 @@ export function CaixaHistorico({ historico, usuariosMap }: CaixaHistoricoProps) 
   }
   const months = Array.from(monthsMap.keys()).sort((a, b) => b.localeCompare(a));
 
-  const [selectedMonth, setSelectedMonth] = useState<string>(months[0] ?? "");
+  const currentMonthKey = format(new Date(), "yyyy-MM");
+  const defaultMonth = months.includes(currentMonthKey) ? currentMonthKey : (months[0] ?? "");
+  const [selectedMonth, setSelectedMonth] = useState<string>(defaultMonth);
   const [filterUser, setFilterUser] = useState<string>("todos");
   const [filterDif, setFilterDif] = useState<DiferencaFiltro>("todos");
   const [filterOpen, setFilterOpen] = useState(false);
