@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, ArrowUp, ArrowDown } from "lucide-react";
 
 interface Props {
   estabelecimentoId: string;
@@ -19,7 +19,6 @@ export default function CategoriasTab({ estabelecimentoId }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [nome, setNome] = useState("");
-  const [ordemExibicao, setOrdemExibicao] = useState(0);
 
   const { data: categorias = [], isLoading } = useQuery({
     queryKey: ["categorias", estabelecimentoId],
@@ -39,13 +38,14 @@ export default function CategoriasTab({ estabelecimentoId }: Props) {
       if (editId) {
         const { error } = await supabase
           .from("categorias")
-          .update({ nome, ordem_exibicao: ordemExibicao })
+          .update({ nome })
           .eq("id", editId);
         if (error) throw error;
       } else {
+        // ordem_exibicao is auto-set by DB trigger
         const { error } = await supabase
           .from("categorias")
-          .insert({ nome, ordem_exibicao: ordemExibicao, estabelecimento_id: estabelecimentoId });
+          .insert({ nome, estabelecimento_id: estabelecimentoId });
         if (error) throw error;
       }
     },
@@ -65,9 +65,21 @@ export default function CategoriasTab({ estabelecimentoId }: Props) {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["categorias"] });
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categorias"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (updates: { id: string; ordem_exibicao: number }[]) => {
+      for (const u of updates) {
+        const { error } = await supabase
+          .from("categorias")
+          .update({ ordem_exibicao: u.ordem_exibicao })
+          .eq("id", u.id);
+        if (error) throw error;
+      }
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categorias"] }),
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -75,14 +87,23 @@ export default function CategoriasTab({ estabelecimentoId }: Props) {
     setDialogOpen(false);
     setEditId(null);
     setNome("");
-    setOrdemExibicao(0);
   };
 
   const openEdit = (cat: typeof categorias[0]) => {
     setEditId(cat.id);
     setNome(cat.nome);
-    setOrdemExibicao(cat.ordem_exibicao);
     setDialogOpen(true);
+  };
+
+  const swap = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= categorias.length) return;
+    const a = categorias[index];
+    const b = categorias[target];
+    reorderMutation.mutate([
+      { id: a.id, ordem_exibicao: b.ordem_exibicao },
+      { id: b.id, ordem_exibicao: a.ordem_exibicao },
+    ]);
   };
 
   if (isLoading) return <p className="text-muted-foreground py-4">Carregando...</p>;
@@ -107,14 +128,6 @@ export default function CategoriasTab({ estabelecimentoId }: Props) {
                 <Label>Nome</Label>
                 <Input value={nome} onChange={(e) => setNome(e.target.value)} required />
               </div>
-              <div className="space-y-2">
-                <Label>Ordem de exibição</Label>
-                <Input
-                  type="number"
-                  value={ordemExibicao}
-                  onChange={(e) => setOrdemExibicao(Number(e.target.value))}
-                />
-              </div>
               <Button type="submit" disabled={saveMutation.isPending} className="w-full">
                 {saveMutation.isPending ? "Salvando..." : "Salvar"}
               </Button>
@@ -127,14 +140,27 @@ export default function CategoriasTab({ estabelecimentoId }: Props) {
         <p className="text-muted-foreground text-sm">Nenhuma categoria cadastrada.</p>
       ) : (
         <div className="space-y-2">
-          {categorias.map((cat) => (
+          {categorias.map((cat, idx) => (
             <Card key={cat.id}>
               <CardContent className="flex items-center justify-between py-3 px-4">
                 <div>
                   <span className="font-medium text-foreground">{cat.nome}</span>
-                  <span className="text-xs text-muted-foreground ml-2">Ordem: {cat.ordem_exibicao}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost" size="icon"
+                    disabled={idx === 0 || reorderMutation.isPending}
+                    onClick={() => swap(idx, -1)}
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost" size="icon"
+                    disabled={idx === categorias.length - 1 || reorderMutation.isPending}
+                    onClick={() => swap(idx, 1)}
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </Button>
                   <Switch
                     checked={cat.ativo}
                     onCheckedChange={(v) => toggleMutation.mutate({ id: cat.id, ativo: v })}
