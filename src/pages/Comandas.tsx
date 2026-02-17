@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { ArrowLeft, Plus } from "lucide-react";
+import { format } from "date-fns";
 
 export default function Comandas() {
   const { usuario, loading } = useAuth();
@@ -19,6 +22,7 @@ export default function Comandas() {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalValue, setModalValue] = useState("");
+  const [filtro, setFiltro] = useState("todas");
 
   const { data: estabelecimento } = useQuery({
     queryKey: ["estabelecimento", usuario?.estabelecimento_id],
@@ -29,6 +33,21 @@ export default function Comandas() {
         .select("*")
         .eq("id", usuario!.estabelecimento_id)
         .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch usuarios for responsável names and filter dropdown
+  const { data: usuarios = [] } = useQuery({
+    queryKey: ["usuarios", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("usuarios")
+        .select("id, nome, tipo")
+        .eq("estabelecimento_id", usuario!.estabelecimento_id)
+        .eq("ativo", true);
       if (error) throw error;
       return data;
     },
@@ -47,6 +66,43 @@ export default function Comandas() {
       return data;
     },
   });
+
+  // Realtime subscription for comandas
+  useEffect(() => {
+    if (!usuario?.estabelecimento_id) return;
+
+    const channel = supabase
+      .channel("comandas-realtime")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "comandas",
+          filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}`,
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["comandas", usuario.estabelecimento_id] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "comanda_itens",
+        },
+        () => {
+          // Invalidate all comanda-related queries to pick up total changes
+          queryClient.invalidateQueries({ queryKey: ["comandas", usuario.estabelecimento_id] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [usuario?.estabelecimento_id, queryClient]);
 
   const estilo = estabelecimento?.estilo_comanda ?? "numero_sequencial";
 
@@ -116,8 +172,19 @@ export default function Comandas() {
 
   if (!usuario) return <Navigate to="/login" replace />;
 
-  const abertas = comandas.filter((c) => c.status === "aberta");
-  const fechadas = comandas.filter((c) => c.status === "fechada" || c.status === "cancelada");
+  // Build usuario name map
+  const nomeMap = new Map(usuarios.map((u) => [u.id, u.nome]));
+
+  // Filter logic
+  const applyFilter = (list: typeof comandas) => {
+    if (filtro === "todas") return list;
+    if (filtro === "minhas") return list.filter((c) => c.criada_por === usuario.id);
+    // filtro is a specific user id
+    return list.filter((c) => c.criada_por === filtro);
+  };
+
+  const abertas = applyFilter(comandas.filter((c) => c.status === "aberta"));
+  const fechadas = applyFilter(comandas.filter((c) => c.status === "fechada" || c.status === "cancelada"));
 
   const statusColor = (s: string) => {
     if (s === "aberta") return "default" as const;
@@ -143,20 +210,29 @@ export default function Comandas() {
       className="cursor-pointer hover:bg-accent/50 transition-colors"
       onClick={() => navigate(`/comandas/${c.id}`)}
     >
-      <CardContent className="flex items-center justify-between py-3 px-4">
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-foreground text-lg">{comandaLabel(c)}</span>
-          <Badge variant={statusColor(c.status)}>{c.status}</Badge>
-          {c.forma_pagamento && (
-            <span className="text-xs text-muted-foreground">{formaLabel(c.forma_pagamento)}</span>
-          )}
+      <CardContent className="flex flex-col gap-1 py-3 px-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-foreground text-lg">{comandaLabel(c)}</span>
+            <Badge variant={statusColor(c.status)}>{c.status}</Badge>
+            {c.forma_pagamento && (
+              <span className="text-xs text-muted-foreground">{formaLabel(c.forma_pagamento)}</span>
+            )}
+          </div>
+          <span className="font-semibold text-foreground">
+            R$ {Number(c.valor_total).toFixed(2)}
+          </span>
         </div>
-        <span className="font-semibold text-foreground">
-          R$ {Number(c.valor_total).toFixed(2)}
-        </span>
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>Resp: {nomeMap.get(c.criada_por) ?? "—"}</span>
+          <span>{format(new Date(c.created_at), "dd/MM HH:mm")}</span>
+        </div>
       </CardContent>
     </Card>
   );
+
+  // Atendentes for filter dropdown
+  const atendentes = usuarios.filter((u) => u.id !== usuario.id);
 
   return (
     <div className="min-h-screen bg-background">
@@ -172,7 +248,25 @@ export default function Comandas() {
         </Button>
       </header>
 
-      <div className="max-w-4xl mx-auto p-4">
+      <div className="max-w-4xl mx-auto p-4 space-y-3">
+        {/* Filter */}
+        <div className="flex items-center gap-2">
+          <Select value={filtro} onValueChange={setFiltro}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Filtrar por" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas</SelectItem>
+              <SelectItem value="minhas">Minhas</SelectItem>
+              {atendentes.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         {isLoading ? (
           <p className="text-muted-foreground">Carregando...</p>
         ) : (
