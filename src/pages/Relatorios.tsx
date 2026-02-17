@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // ── helpers ────────────────────────────────────────────────
 function fmt(val: number) {
@@ -38,6 +45,7 @@ type Resumo = { total_faturado: number; qtd_comandas: number; ticket_medio: numb
 type Pagamento = { forma_pagamento: string; total: number; percentual: number };
 type Produto = { nome_produto: string; quantidade_total: number; total_faturado: number };
 type Atendente = { nome: string; qtd_comandas: number; total_vendido: number; ticket_medio: number };
+type UsuarioFiltro = { id: string; nome: string; tipo: string };
 type CaixaRelatorio = {
   id: string;
   aberto_em: string;
@@ -180,14 +188,27 @@ export default function Relatorios() {
 
   const [dataInicio, setDataInicio] = useState(today);
   const [dataFim, setDataFim] = useState(today);
+  const [filtroUsuarioId, setFiltroUsuarioId] = useState<string>("todos");
   const [isLoading, setIsLoading] = useState(false);
   const [gerado, setGerado] = useState(false);
 
+  const [usuarios, setUsuarios] = useState<UsuarioFiltro[]>([]);
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [atendentes, setAtendentes] = useState<Atendente[]>([]);
   const [caixas, setCaixas] = useState<CaixaRelatorio[]>([]);
+
+  useEffect(() => {
+    supabase
+      .from("usuarios")
+      .select("id, nome, tipo")
+      .eq("ativo", true)
+      .order("nome")
+      .then(({ data }) => {
+        if (data) setUsuarios(data as UsuarioFiltro[]);
+      });
+  }, []);
 
   if (loading) {
     return (
@@ -202,13 +223,15 @@ export default function Relatorios() {
     if (!dataInicio || !dataFim) { toast.error("Informe o período completo."); return; }
     if (dataInicio > dataFim) { toast.error("A data inicial não pode ser posterior à data final."); return; }
 
+    const usuarioIdParam = filtroUsuarioId === "todos" ? null : filtroUsuarioId;
+
     setIsLoading(true);
     try {
       const [r1, r2, r3, r4, r5] = await Promise.all([
-        supabase.rpc("get_relatorio_resumo", { p_data_inicio: dataInicio, p_data_fim: dataFim }),
-        supabase.rpc("get_relatorio_pagamentos", { p_data_inicio: dataInicio, p_data_fim: dataFim }),
-        supabase.rpc("get_relatorio_produtos", { p_data_inicio: dataInicio, p_data_fim: dataFim }),
-        supabase.rpc("get_relatorio_atendentes", { p_data_inicio: dataInicio, p_data_fim: dataFim }),
+        supabase.rpc("get_relatorio_resumo", { p_data_inicio: dataInicio, p_data_fim: dataFim, p_usuario_id: usuarioIdParam }),
+        supabase.rpc("get_relatorio_pagamentos", { p_data_inicio: dataInicio, p_data_fim: dataFim, p_usuario_id: usuarioIdParam }),
+        supabase.rpc("get_relatorio_produtos", { p_data_inicio: dataInicio, p_data_fim: dataFim, p_usuario_id: usuarioIdParam }),
+        supabase.rpc("get_relatorio_atendentes", { p_data_inicio: dataInicio, p_data_fim: dataFim, p_usuario_id: usuarioIdParam }),
         supabase.rpc("get_relatorio_caixa", { p_data_inicio: dataInicio, p_data_fim: dataFim }),
       ]);
 
@@ -322,6 +345,27 @@ export default function Relatorios() {
                 />
               </div>
             </div>
+            {usuarios.length > 0 && (
+              <div className="space-y-1">
+                <label className="text-xs text-muted-foreground font-medium">Filtrar por atendente</label>
+                <Select value={filtroUsuarioId} onValueChange={setFiltroUsuarioId}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Todos os atendentes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todos">Todos os atendentes</SelectItem>
+                    {usuarios.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.nome}
+                        {u.tipo === "admin" && (
+                          <span className="ml-1 text-xs text-muted-foreground">(admin)</span>
+                        )}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Button className="w-full" onClick={handleGerar} disabled={isLoading}>
               {isLoading ? "Gerando..." : "Gerar Relatório"}
             </Button>
