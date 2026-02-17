@@ -213,16 +213,15 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
               {cat.produtos.map((p, idx) => (
                 <Card key={p.id}>
                   <CardContent className="flex items-center justify-between py-3 px-4">
-                    <div>
+                    <div className="flex flex-col">
                       <span className="font-medium text-foreground">{p.nome}</span>
                       {isAdmin && (
-                        <span className="text-xs text-muted-foreground ml-2">
-                          C: R${Number(p.preco_custo).toFixed(2)} | V: R${Number(p.preco_venda).toFixed(2)} |
-                          Margem: R${(p.preco_venda - p.preco_custo).toFixed(2)} ({((p.preco_venda - p.preco_custo) / (p.preco_custo || 1) * 100).toFixed(1)}%)
+                        <span className="text-xs text-muted-foreground">
+                          C: R${Number(p.preco_custo).toFixed(2)} | V: R${Number(p.preco_venda).toFixed(2)} | Margem: R${(p.preco_venda - p.preco_custo).toFixed(2)} ({((p.preco_venda - p.preco_custo) / (p.preco_custo || 1) * 100).toFixed(1)}%)
                         </span>
                       )}
                       {!isAdmin && (
-                        <span className="text-xs text-muted-foreground ml-2">
+                        <span className="text-xs text-muted-foreground">
                           R${Number(p.preco_venda).toFixed(2)}
                         </span>
                       )}
