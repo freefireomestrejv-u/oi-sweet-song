@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
+import Cardapio from "./pages/Cardapio";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,27 +26,7 @@ function HomeRedirect() {
   if (!usuario) return <Navigate to="/login" replace />;
 
   // Admin → dashboard admin, Atendente → comandas
-  if (usuario.tipo === "admin") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-foreground">Dashboard Admin</h1>
-          <p className="text-muted-foreground">Bem-vindo, {usuario.nome}!</p>
-          <p className="text-sm text-muted-foreground">Módulos operacionais em breve.</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold text-foreground">Comandas</h1>
-        <p className="text-muted-foreground">Bem-vindo, {usuario.nome}!</p>
-        <p className="text-sm text-muted-foreground">Módulo de comandas em breve.</p>
-      </div>
-    </div>
-  );
+  return <Navigate to="/cardapio" replace />;
 }
 
 const App = () => (
@@ -58,6 +39,14 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/cadastro" element={<Cadastro />} />
+            <Route
+              path="/cardapio"
+              element={
+                <ProtectedRoute>
+                  <Cardapio />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/"
               element={
