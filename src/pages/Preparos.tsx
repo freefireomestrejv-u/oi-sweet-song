@@ -403,22 +403,10 @@ export default function Preparos() {
               />
             </div>
 
-            {/* Rendimento + unidade */}
+            {/* Unidade + Rendimento (unidade primeiro) */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>Rendimento total</Label>
-                <Input
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  value={rendimento}
-                  onChange={e => setRendimento(e.target.value)}
-                  placeholder="Ex: 5"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Unidade</Label>
+                <Label>Unidade de rendimento</Label>
                 <Select value={unidade} onValueChange={setUnidade}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -427,6 +415,18 @@ export default function Preparos() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Rendimento total ({unidade})</Label>
+                <Input
+                  type="number"
+                  step="0.001"
+                  min="0.001"
+                  value={rendimento}
+                  onChange={e => setRendimento(e.target.value)}
+                  placeholder={`Ex: 5 ${unidade}`}
+                  required
+                />
               </div>
             </div>
 
