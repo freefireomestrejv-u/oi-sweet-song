@@ -69,8 +69,9 @@ export default function Insumos() {
   const [editId, setEditId] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [unidade, setUnidade] = useState("unidade");
-  // Campos de compra inicial (novo cadastro): quantidade total + valor total
-  const [novoQtdTotal, setNovoQtdTotal] = useState("");
+  // Campos de compra inicial: qtd por embalagem + nº embalagens + valor total
+  const [novoQtdPorEmb, setNovoQtdPorEmb] = useState("");   // ex: 5000 g por pacote
+  const [novoNumEmb, setNovoNumEmb] = useState("");           // ex: 2 pacotes
   const [novoValorTotal, setNovoValorTotal] = useState("");
   const [estoqueMinimo, setEstoqueMinimo] = useState("0");
   const [controlaEstoque, setControlaEstoque] = useState(true);
@@ -78,8 +79,9 @@ export default function Insumos() {
   // --- State: Reposição ---
   const [reposicaoOpen, setReposicaoOpen] = useState(false);
   const [reposicaoInsumo, setReposicaoInsumo] = useState<Insumo | null>(null);
-  const [repQtdTotal, setRepQtdTotal] = useState("");   // quantidade total comprada (em unidade base)
-  const [repValorTotal, setRepValorTotal] = useState(""); // valor total pago
+  const [repQtdPorEmb, setRepQtdPorEmb] = useState("");   // qtd por embalagem
+  const [repNumEmb, setRepNumEmb] = useState("");           // nº de embalagens
+  const [repValorTotal, setRepValorTotal] = useState("");   // valor total pago
 
   // --- State: Expand card ---
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -127,9 +129,11 @@ export default function Insumos() {
   // --- Novo insumo ---
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const qtd = parseFloat(novoQtdTotal);
+      const qtdPorEmb = parseFloat(novoQtdPorEmb);
+      const numEmb = parseFloat(novoNumEmb) || 1;
       const valor = parseFloat(novoValorTotal);
-      if (!qtd || qtd <= 0) throw new Error("Informe uma quantidade válida");
+      const qtdTotal = qtdPorEmb * numEmb;
+      if (!qtdPorEmb || qtdPorEmb <= 0) throw new Error("Informe a quantidade por embalagem");
       if (!valor || valor <= 0) throw new Error("Informe um valor pago válido");
 
       if (editId) {
@@ -141,13 +145,13 @@ export default function Insumos() {
         }).eq("id", editId);
         if (error) throw error;
       } else {
-        const custoUnitario = valor / qtd;
+        const custoUnitario = valor / qtdTotal;
         const { data: insumo, error: errInsumo } = await supabase.from("insumos").insert({
           estabelecimento_id: usuario!.estabelecimento_id,
           nome,
           unidade_medida: unidade,
           custo_unitario_atual: custoUnitario,
-          estoque_atual: qtd,
+          estoque_atual: qtdTotal,
           estoque_minimo: parseFloat(estoqueMinimo) || 0,
           controla_estoque: controlaEstoque,
         }).select().single();
@@ -157,11 +161,11 @@ export default function Insumos() {
         const { error: errCompra } = await supabase.from("compras_insumos").insert({
           insumo_id: insumo.id,
           estabelecimento_id: usuario!.estabelecimento_id,
-          quantidade_por_unidade_compra: qtd,
-          valor_pago_por_unidade_compra: valor,
-          quantidade_comprada: 1,
+          quantidade_por_unidade_compra: qtdPorEmb,
+          valor_pago_por_unidade_compra: valor / numEmb,
+          quantidade_comprada: numEmb,
           custo_unitario_calculado: custoUnitario,
-          estoque_adicionado: qtd,
+          estoque_adicionado: qtdTotal,
           usuario_id: usuario!.id,
         });
         if (errCompra) throw errCompra;
@@ -180,19 +184,21 @@ export default function Insumos() {
   const reposicaoMutation = useMutation({
     mutationFn: async () => {
       if (!reposicaoInsumo) return;
-      const qtd = parseFloat(repQtdTotal);
+      const qtdPorEmb = parseFloat(repQtdPorEmb);
+      const numEmb = parseFloat(repNumEmb) || 1;
       const valor = parseFloat(repValorTotal);
-      if (!qtd || qtd <= 0) throw new Error("Informe uma quantidade válida");
+      const qtdTotal = qtdPorEmb * numEmb;
+      if (!qtdPorEmb || qtdPorEmb <= 0) throw new Error("Informe a quantidade por embalagem");
       if (!valor || valor <= 0) throw new Error("Informe um valor total válido");
 
       // Calcular média ponderada
       const novoCusto = calcMediaPonderada(
         reposicaoInsumo.estoque_atual,
         reposicaoInsumo.custo_unitario_atual,
-        qtd,
+        qtdTotal,
         valor,
       );
-      const novoEstoque = reposicaoInsumo.estoque_atual + qtd;
+      const novoEstoque = reposicaoInsumo.estoque_atual + qtdTotal;
 
       // Atualizar insumo — trigger no banco recalcula produtos automaticamente
       const { error: errUpd } = await supabase.from("insumos").update({
@@ -205,11 +211,11 @@ export default function Insumos() {
       const { error: errComp } = await supabase.from("compras_insumos").insert({
         insumo_id: reposicaoInsumo.id,
         estabelecimento_id: usuario!.estabelecimento_id,
-        quantidade_por_unidade_compra: qtd,
-        valor_pago_por_unidade_compra: valor,
-        quantidade_comprada: 1,
+        quantidade_por_unidade_compra: qtdPorEmb,
+        valor_pago_por_unidade_compra: valor / numEmb,
+        quantidade_comprada: numEmb,
         custo_unitario_calculado: novoCusto,
-        estoque_adicionado: qtd,
+        estoque_adicionado: qtdTotal,
         usuario_id: usuario!.id,
       });
       if (errComp) throw errComp;
@@ -229,7 +235,8 @@ export default function Insumos() {
     setEditId(null);
     setNome("");
     setUnidade("unidade");
-    setNovoQtdTotal("");
+    setNovoQtdPorEmb("");
+    setNovoNumEmb("");
     setNovoValorTotal("");
     setEstoqueMinimo("0");
     setControlaEstoque(true);
@@ -241,14 +248,16 @@ export default function Insumos() {
     setUnidade(ins.unidade_medida);
     setEstoqueMinimo(String(ins.estoque_minimo));
     setControlaEstoque(ins.controla_estoque);
-    setNovoQtdTotal("");
+    setNovoQtdPorEmb("");
+    setNovoNumEmb("");
     setNovoValorTotal("");
     setDialogOpen(true);
   };
 
   const openReposicao = (ins: Insumo) => {
     setReposicaoInsumo(ins);
-    setRepQtdTotal("");
+    setRepQtdPorEmb("");
+    setRepNumEmb("");
     setRepValorTotal("");
     setReposicaoOpen(true);
   };
@@ -276,15 +285,20 @@ export default function Insumos() {
     critico: insumos.filter(i => getStatus(i) === "critico").length,
   };
 
-  // Previews
-  const novoQtdNum = parseFloat(novoQtdTotal) || 0;
+  // Previews — novo insumo
+  const novoQtdPorEmbNum = parseFloat(novoQtdPorEmb) || 0;
+  const novoNumEmbNum = parseFloat(novoNumEmb) || 1;
+  const novoQtdTotalCalc = novoQtdPorEmbNum * novoNumEmbNum;
   const novoValorNum = parseFloat(novoValorTotal) || 0;
-  const novoCustoPreview = novoQtdNum > 0 && novoValorNum > 0 ? novoValorNum / novoQtdNum : null;
+  const novoCustoPreview = novoQtdTotalCalc > 0 && novoValorNum > 0 ? novoValorNum / novoQtdTotalCalc : null;
 
-  const repQtdNum = parseFloat(repQtdTotal) || 0;
+  // Previews — reposição
+  const repQtdPorEmbNum = parseFloat(repQtdPorEmb) || 0;
+  const repNumEmbNum = parseFloat(repNumEmb) || 1;
+  const repQtdTotalCalc = repQtdPorEmbNum * repNumEmbNum;
   const repValorNum = parseFloat(repValorTotal) || 0;
-  const repMediaPonderada = repQtdNum > 0 && repValorNum > 0 && reposicaoInsumo
-    ? calcMediaPonderada(reposicaoInsumo.estoque_atual, reposicaoInsumo.custo_unitario_atual, repQtdNum, repValorNum)
+  const repMediaPonderada = repQtdTotalCalc > 0 && repValorNum > 0 && reposicaoInsumo
+    ? calcMediaPonderada(reposicaoInsumo.estoque_atual, reposicaoInsumo.custo_unitario_atual, repQtdTotalCalc, repValorNum)
     : null;
 
   return (
@@ -431,33 +445,48 @@ export default function Insumos() {
                 <p className="text-sm font-medium text-foreground">Compra inicial</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label>Quantidade total ({unidade})</Label>
+                    <Label>{unidade === "g" || unidade === "ml" ? `${unidade === "g" ? "Gramas" : "ml"} por embalagem` : `Qtd por embalagem (${unidade})`}</Label>
                     <Input
                       type="number" step="0.001" min="0.001"
-                      value={novoQtdTotal}
-                      onChange={(e) => setNovoQtdTotal(e.target.value)}
-                      required placeholder="Ex: 10"
+                      value={novoQtdPorEmb}
+                      onChange={(e) => setNovoQtdPorEmb(e.target.value)}
+                      required placeholder={unidade === "g" ? "Ex: 5000" : unidade === "ml" ? "Ex: 1000" : "Ex: 1"}
                     />
-                    <p className="text-xs text-muted-foreground">Total em {unidade} que você comprou</p>
+                    <p className="text-xs text-muted-foreground">Quanto tem em cada embalagem</p>
                   </div>
                   <div className="space-y-2">
-                    <Label>Valor total pago (R$)</Label>
+                    <Label>Nº de embalagens compradas</Label>
                     <Input
-                      type="number" step="0.01" min="0.01"
-                      value={novoValorTotal}
-                      onChange={(e) => setNovoValorTotal(e.target.value)}
-                      required placeholder="Ex: 50.00"
+                      type="number" step="1" min="1"
+                      value={novoNumEmb}
+                      onChange={(e) => setNovoNumEmb(e.target.value)}
+                      placeholder="Ex: 2"
                     />
+                    <p className="text-xs text-muted-foreground">Quantas unidades comprou</p>
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Valor total pago (R$)</Label>
+                  <Input
+                    type="number" step="0.01" min="0.01"
+                    value={novoValorTotal}
+                    onChange={(e) => setNovoValorTotal(e.target.value)}
+                    required placeholder="Ex: 50.00"
+                  />
                 </div>
 
                 {novoCustoPreview !== null && (
                   <div className="bg-muted rounded-md p-3 text-sm space-y-1">
                     <div className="flex items-center gap-1.5">
                       <Scale className="h-3.5 w-3.5 text-primary" />
-                      <span className="font-medium text-foreground">Custo unitário calculado</span>
+                      <span className="font-medium text-foreground">Resumo da compra</span>
                     </div>
-                    <p className="text-lg font-bold text-foreground">R$ {novoCustoPreview.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/{unidade}</span></p>
+                    <p className="text-xs text-muted-foreground">
+                      Total em estoque: <strong className="text-foreground">{formatQtd(novoQtdTotalCalc, unidade)}</strong>
+                    </p>
+                    <p className="text-lg font-bold text-foreground">
+                      R$ {novoCustoPreview.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/{unidade}</span>
+                    </p>
                   </div>
                 )}
               </>
@@ -511,24 +540,32 @@ export default function Insumos() {
               {/* Inputs */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label>Quantidade comprada ({reposicaoInsumo.unidade_medida})</Label>
+                  <Label>{reposicaoInsumo.unidade_medida === "g" ? "Gramas" : reposicaoInsumo.unidade_medida === "ml" ? "ml" : `Qtd (${reposicaoInsumo.unidade_medida})`} por embalagem</Label>
                   <Input
                     type="number" step="0.001" min="0.001"
-                    value={repQtdTotal}
-                    onChange={(e) => setRepQtdTotal(e.target.value)}
-                    placeholder="Ex: 10"
+                    value={repQtdPorEmb}
+                    onChange={(e) => setRepQtdPorEmb(e.target.value)}
+                    placeholder={reposicaoInsumo.unidade_medida === "g" ? "Ex: 5000" : "Ex: 1"}
                   />
-                  <p className="text-xs text-muted-foreground">Total em {reposicaoInsumo.unidade_medida}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label>Valor total pago (R$)</Label>
+                  <Label>Nº de embalagens</Label>
                   <Input
-                    type="number" step="0.01" min="0.01"
-                    value={repValorTotal}
-                    onChange={(e) => setRepValorTotal(e.target.value)}
-                    placeholder="Ex: 55.00"
+                    type="number" step="1" min="1"
+                    value={repNumEmb}
+                    onChange={(e) => setRepNumEmb(e.target.value)}
+                    placeholder="Ex: 2"
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Valor total pago (R$)</Label>
+                <Input
+                  type="number" step="0.01" min="0.01"
+                  value={repValorTotal}
+                  onChange={(e) => setRepValorTotal(e.target.value)}
+                  placeholder="Ex: 55.00"
+                />
               </div>
 
               {/* Média ponderada preview */}
@@ -538,9 +575,12 @@ export default function Insumos() {
                     <Scale className="h-3.5 w-3.5" />
                     Cálculo — Média Ponderada
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    Total a adicionar: <strong className="text-foreground">{formatQtd(repQtdTotalCalc, reposicaoInsumo.unidade_medida)}</strong>
+                  </p>
                   <div className="text-xs text-muted-foreground font-mono bg-background rounded p-2">
                     ({reposicaoInsumo.estoque_atual.toFixed(2)} × R${reposicaoInsumo.custo_unitario_atual.toFixed(2)} + R${repValorNum.toFixed(2)})<br />
-                    ÷ ({reposicaoInsumo.estoque_atual.toFixed(2)} + {repQtdNum.toFixed(2)})
+                    ÷ ({reposicaoInsumo.estoque_atual.toFixed(2)} + {repQtdTotalCalc.toFixed(2)})
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
@@ -549,7 +589,7 @@ export default function Insumos() {
                     </div>
                     <div>
                       <p className="text-muted-foreground">Estoque após reposição</p>
-                      <p className="font-bold text-foreground text-base">{formatQtd(reposicaoInsumo.estoque_atual + repQtdNum, reposicaoInsumo.unidade_medida)}</p>
+                      <p className="font-bold text-foreground text-base">{formatQtd(reposicaoInsumo.estoque_atual + repQtdTotalCalc, reposicaoInsumo.unidade_medida)}</p>
                     </div>
                   </div>
                   {Math.abs(repMediaPonderada - reposicaoInsumo.custo_unitario_atual) > 0.0001 && (
@@ -563,7 +603,7 @@ export default function Insumos() {
               <Button
                 className="w-full"
                 onClick={() => reposicaoMutation.mutate()}
-                disabled={reposicaoMutation.isPending || !repQtdTotal || !repValorTotal}
+                disabled={reposicaoMutation.isPending || !repQtdPorEmb || !repValorTotal}
               >
                 {reposicaoMutation.isPending ? "Salvando..." : "Confirmar Reposição"}
               </Button>
