@@ -334,7 +334,7 @@ export default function Insumos() {
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground">{ins.nome}</p>
                             <p className="text-xs text-muted-foreground">
-                              R$ {ins.custo_unitario_atual.toFixed(4)}/{ins.unidade_medida}
+                              R$ {ins.custo_unitario_atual.toFixed(2)}/{ins.unidade_medida}
                               {ins.controla_estoque && ` · Estoque: ${ins.estoque_atual.toFixed(2)} ${ins.unidade_medida}`}
                             </p>
                           </div>
@@ -357,7 +357,7 @@ export default function Insumos() {
                         <div className="ml-7 mb-2 space-y-2 pb-1">
                           <div className="grid grid-cols-2 gap-2 text-xs bg-muted rounded-md p-2">
                             <div><span className="text-muted-foreground">Unidade:</span> <span className="font-medium">{ins.unidade_medida}</span></div>
-                            <div><span className="text-muted-foreground">Custo (méd. pond.):</span> <span className="font-medium">R$ {ins.custo_unitario_atual.toFixed(4)}</span></div>
+                            <div><span className="text-muted-foreground">Custo (méd. pond.):</span> <span className="font-medium">R$ {ins.custo_unitario_atual.toFixed(2)}</span></div>
                             {ins.controla_estoque && (
                               <>
                                 <div><span className="text-muted-foreground">Estoque atual:</span> <span className="font-medium">{ins.estoque_atual.toFixed(2)} {ins.unidade_medida}</span></div>
@@ -440,7 +440,7 @@ export default function Insumos() {
                       <Scale className="h-3.5 w-3.5 text-primary" />
                       <span className="font-medium text-foreground">Custo unitário calculado</span>
                     </div>
-                    <p className="text-lg font-bold text-foreground">R$ {novoCustoPreview.toFixed(4)}<span className="text-sm font-normal text-muted-foreground">/{unidade}</span></p>
+                    <p className="text-lg font-bold text-foreground">R$ {novoCustoPreview.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/{unidade}</span></p>
                   </div>
                 )}
               </>
@@ -487,7 +487,7 @@ export default function Insumos() {
                 <p className="font-medium text-foreground">{reposicaoInsumo.nome}</p>
                 <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground mt-1">
                   <span>Estoque atual: <strong className="text-foreground">{reposicaoInsumo.estoque_atual.toFixed(2)} {reposicaoInsumo.unidade_medida}</strong></span>
-                  <span>Custo atual: <strong className="text-foreground">R$ {reposicaoInsumo.custo_unitario_atual.toFixed(4)}/{reposicaoInsumo.unidade_medida}</strong></span>
+                  <span>Custo atual: <strong className="text-foreground">R$ {reposicaoInsumo.custo_unitario_atual.toFixed(2)}/{reposicaoInsumo.unidade_medida}</strong></span>
                 </div>
               </div>
 
@@ -522,13 +522,13 @@ export default function Insumos() {
                     Cálculo — Média Ponderada
                   </div>
                   <div className="text-xs text-muted-foreground font-mono bg-background rounded p-2">
-                    ({reposicaoInsumo.estoque_atual.toFixed(2)} × R${reposicaoInsumo.custo_unitario_atual.toFixed(4)} + R${repValorNum.toFixed(2)})<br />
+                    ({reposicaoInsumo.estoque_atual.toFixed(2)} × R${reposicaoInsumo.custo_unitario_atual.toFixed(2)} + R${repValorNum.toFixed(2)})<br />
                     ÷ ({reposicaoInsumo.estoque_atual.toFixed(2)} + {repQtdNum.toFixed(2)})
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <p className="text-muted-foreground">Novo custo unitário</p>
-                      <p className="font-bold text-foreground text-base">R$ {repMediaPonderada.toFixed(4)}<span className="text-xs font-normal text-muted-foreground">/{reposicaoInsumo.unidade_medida}</span></p>
+                      <p className="font-bold text-foreground text-base">R$ {repMediaPonderada.toFixed(2)}<span className="text-xs font-normal text-muted-foreground">/{reposicaoInsumo.unidade_medida}</span></p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">Estoque após reposição</p>
@@ -537,7 +537,7 @@ export default function Insumos() {
                   </div>
                   {Math.abs(repMediaPonderada - reposicaoInsumo.custo_unitario_atual) > 0.0001 && (
                     <p className="text-xs text-[hsl(45,93%,30%)] bg-[hsl(45,93%,97%)] dark:bg-[hsl(45,93%,10%)] rounded px-2 py-1">
-                      ⚠️ Custo mudará de R$ {reposicaoInsumo.custo_unitario_atual.toFixed(4)} → R$ {repMediaPonderada.toFixed(4)}. Produtos vinculados serão recalculados automaticamente.
+                      ⚠️ Custo mudará de R$ {reposicaoInsumo.custo_unitario_atual.toFixed(2)} → R$ {repMediaPonderada.toFixed(2)}. Produtos vinculados serão recalculados automaticamente.
                     </p>
                   )}
                 </div>

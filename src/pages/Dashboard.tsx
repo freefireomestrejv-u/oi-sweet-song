@@ -1,12 +1,17 @@
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, ClipboardList, LogOut, Settings, Wallet, BarChart3, Package } from "lucide-react";
+import {
+  BookOpen, ClipboardList, LogOut, Settings, Wallet,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight,
+} from "lucide-react";
 
 export default function Dashboard() {
   const { usuario, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const [producaoOpen, setProducaoOpen] = useState(false);
 
   if (loading) {
     return (
@@ -18,52 +23,7 @@ export default function Dashboard() {
 
   if (!usuario) return <Navigate to="/login" replace />;
 
-  const modules = [
-    {
-      label: "Comandas",
-      icon: ClipboardList,
-      path: "/comandas",
-      description: "Abrir, gerenciar e fechar comandas",
-    },
-    {
-      label: "Cardápio",
-      icon: BookOpen,
-      path: "/cardapio",
-      description: "Categorias e produtos",
-      adminOnly: true,
-    },
-    {
-      label: "Caixa",
-      icon: Wallet,
-      path: "/caixa",
-      description: "Abertura, controle de turno e fechamento de caixa",
-    },
-    {
-      label: "Estoque",
-      icon: Package,
-      path: "/estoque",
-      description: "Controle de estoque por produto",
-      adminOnly: true,
-    },
-    {
-      label: "Relatórios",
-      icon: BarChart3,
-      path: "/relatorios",
-      description: "Faturamento, produtos mais vendidos e performance por atendente",
-      adminOnly: true,
-    },
-    {
-      label: "Configurações",
-      icon: Settings,
-      path: "/configuracoes",
-      description: "Estilo de comanda e preferências",
-      adminOnly: true,
-    },
-  ];
-
-  const visibleModules = modules.filter(
-    (m) => !m.adminOnly || usuario.tipo === "admin"
-  );
+  const isAdmin = usuario.tipo === "admin";
 
   return (
     <div className="min-h-screen bg-background">
@@ -78,21 +38,134 @@ export default function Dashboard() {
       </header>
 
       <div className="max-w-2xl mx-auto p-4 space-y-3">
-        {visibleModules.map((m) => (
-          <Card
-            key={m.path}
-            className="cursor-pointer hover:bg-accent/50 transition-colors"
-            onClick={() => navigate(m.path)}
-          >
+
+        {/* Comandas */}
+        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/comandas")}>
+          <CardContent className="flex items-center gap-4 py-4 px-4">
+            <ClipboardList className="h-6 w-6 text-primary shrink-0" />
+            <div className="flex-1">
+              <span className="font-semibold text-foreground">Comandas</span>
+              <p className="text-sm text-muted-foreground">Abrir, gerenciar e fechar comandas</p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* Cardápio */}
+        {isAdmin && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/cardapio")}>
             <CardContent className="flex items-center gap-4 py-4 px-4">
-              <m.icon className="h-6 w-6 text-primary shrink-0" />
-              <div>
-                <span className="font-semibold text-foreground">{m.label}</span>
-                <p className="text-sm text-muted-foreground">{m.description}</p>
+              <BookOpen className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Cardápio</span>
+                <p className="text-sm text-muted-foreground">Categorias e produtos</p>
               </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </CardContent>
           </Card>
-        ))}
+        )}
+
+        {/* Caixa */}
+        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/caixa")}>
+          <CardContent className="flex items-center gap-4 py-4 px-4">
+            <Wallet className="h-6 w-6 text-primary shrink-0" />
+            <div className="flex-1">
+              <span className="font-semibold text-foreground">Caixa</span>
+              <p className="text-sm text-muted-foreground">Abertura, controle de turno e fechamento de caixa</p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
+
+        {/* Estoque */}
+        {isAdmin && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/estoque")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <Package className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Estoque</span>
+                <p className="text-sm text-muted-foreground">Controle de estoque por produto</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Produção Interna (grupo expansível) */}
+        {isAdmin && (
+          <Card className="overflow-hidden">
+            <CardContent className="p-0">
+              <button
+                className="w-full flex items-center gap-4 py-4 px-4 hover:bg-accent/50 transition-colors text-left"
+                onClick={() => setProducaoOpen(o => !o)}
+              >
+                <Boxes className="h-6 w-6 text-primary shrink-0" />
+                <div className="flex-1">
+                  <span className="font-semibold text-foreground">Produção Interna</span>
+                  <p className="text-sm text-muted-foreground">Insumos e preparos com cálculo de custo</p>
+                </div>
+                <ChevronRight className={`h-4 w-4 text-muted-foreground transition-transform ${producaoOpen ? "rotate-90" : ""}`} />
+              </button>
+
+              {producaoOpen && (
+                <div className="border-t">
+                  <button
+                    className="w-full flex items-center gap-4 py-3 px-6 hover:bg-accent/50 transition-colors text-left"
+                    onClick={() => navigate("/insumos")}
+                  >
+                    <Boxes className="h-5 w-5 text-muted-foreground shrink-0" />
+                    <div className="flex-1">
+                      <span className="text-sm font-medium text-foreground">Insumos</span>
+                      <p className="text-xs text-muted-foreground">Matérias-primas e ingredientes</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                  <div className="h-px bg-border mx-4" />
+                  <button
+                    className="w-full flex items-center gap-4 py-3 px-6 hover:bg-accent/50 transition-colors text-left"
+                    onClick={() => navigate("/preparos")}
+                  >
+                    <FlaskConical className="h-5 w-5 text-muted-foreground shrink-0" />
+                    <div className="flex-1">
+                      <span className="text-sm font-medium text-foreground">Preparos</span>
+                      <p className="text-xs text-muted-foreground">Receitas e custo de produção</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Relatórios */}
+        {isAdmin && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/relatorios")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <BarChart3 className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Relatórios</span>
+                <p className="text-sm text-muted-foreground">Faturamento, produtos mais vendidos e performance</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Configurações */}
+        {isAdmin && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/configuracoes")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <Settings className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Configurações</span>
+                <p className="text-sm text-muted-foreground">Estilo de comanda e preferências</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
+
       </div>
     </div>
   );
