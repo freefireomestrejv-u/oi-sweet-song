@@ -602,6 +602,41 @@ export type Database = {
           },
         ]
       }
+      movimentacoes_preparo: {
+        Row: {
+          criado_em: string
+          id: string
+          preparo_id: string
+          quantidade: number
+          referencia: string | null
+          tipo: string
+        }
+        Insert: {
+          criado_em?: string
+          id?: string
+          preparo_id: string
+          quantidade: number
+          referencia?: string | null
+          tipo: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          preparo_id?: string
+          quantidade?: number
+          referencia?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movimentacoes_preparo_preparo_id_fkey"
+            columns: ["preparo_id"]
+            isOneToOne: false
+            referencedRelation: "preparos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       perdas: {
         Row: {
           created_at: string
@@ -705,6 +740,7 @@ export type Database = {
           custo_total_calculado: number
           custo_unitario_calculado: number
           estabelecimento_id: string
+          estoque_atual: number
           id: string
           nome: string
           rendimento_total: number
@@ -715,6 +751,7 @@ export type Database = {
           custo_total_calculado?: number
           custo_unitario_calculado?: number
           estabelecimento_id: string
+          estoque_atual?: number
           id?: string
           nome: string
           rendimento_total: number
@@ -725,6 +762,7 @@ export type Database = {
           custo_total_calculado?: number
           custo_unitario_calculado?: number
           estabelecimento_id?: string
+          estoque_atual?: number
           id?: string
           nome?: string
           rendimento_total?: number
@@ -736,6 +774,61 @@ export type Database = {
             columns: ["estabelecimento_id"]
             isOneToOne: false
             referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      producoes_preparo: {
+        Row: {
+          criado_em: string
+          custo_total_producao: number
+          custo_unitario_producao: number
+          estabelecimento_id: string
+          id: string
+          preparo_id: string
+          quantidade_produzida: number
+          usuario_id: string | null
+        }
+        Insert: {
+          criado_em?: string
+          custo_total_producao?: number
+          custo_unitario_producao?: number
+          estabelecimento_id: string
+          id?: string
+          preparo_id: string
+          quantidade_produzida: number
+          usuario_id?: string | null
+        }
+        Update: {
+          criado_em?: string
+          custo_total_producao?: number
+          custo_unitario_producao?: number
+          estabelecimento_id?: string
+          id?: string
+          preparo_id?: string
+          quantidade_produzida?: number
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "producoes_preparo_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "producoes_preparo_preparo_id_fkey"
+            columns: ["preparo_id"]
+            isOneToOne: false
+            referencedRelation: "preparos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "producoes_preparo_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
             referencedColumns: ["id"]
           },
         ]
@@ -927,6 +1020,14 @@ export type Database = {
       belongs_to_estabelecimento: {
         Args: { estab_id: string }
         Returns: boolean
+      }
+      executar_producao_preparo: {
+        Args: {
+          p_preparo_id: string
+          p_quantidade: number
+          p_usuario_id?: string
+        }
+        Returns: Json
       }
       get_relatorio_atendentes:
         | {
