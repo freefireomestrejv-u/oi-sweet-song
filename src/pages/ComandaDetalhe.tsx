@@ -99,6 +99,40 @@ async function enqueueComandaUpdate(
   });
 }
 
+// ─── Helper: criar pedido na Central do Balcão ───────────────────────────────
+async function criarPedidoBalcao(
+  comandaId: string,
+  estabelecimentoId: string,
+  criadoPorId: string,
+  itens: Array<{ id: string; nome_produto: string; quantidade: number; modo: string; observacao_item: string | null }>
+) {
+  const { data: pedido, error } = await (supabase as any)
+    .from("pedidos_balcao")
+    .insert({
+      comanda_id: comandaId,
+      estabelecimento_id: estabelecimentoId,
+      criado_por: criadoPorId,
+      status: "novo",
+    })
+    .select()
+    .single();
+
+  if (error || !pedido) return;
+
+  if (itens.length > 0) {
+    await (supabase as any).from("pedidos_balcao_itens").insert(
+      itens.map((item) => ({
+        pedido_balcao_id: pedido.id,
+        item_id: item.id,
+        nome_produto: item.nome_produto,
+        quantidade: item.quantidade,
+        modo: item.modo,
+        observacao_item: item.observacao_item,
+      }))
+    );
+  }
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function ComandaDetalhe() {
   const { id } = useParams<{ id: string }>();
@@ -304,8 +338,15 @@ export default function ComandaDetalhe() {
         const newQty = existing.quantidade + 1;
         const { error } = await supabase.from("comanda_itens").update({ quantidade: newQty }).eq("id", existing.id);
         if (error) throw error;
-        // Reset fila to pending (atualização de quantidade)
         await enqueueItem(existing.id, id!, usuario!.estabelecimento_id, (produto as any).setor ?? "cozinha", "atualizacao_item");
+        // Pedido balcão com item atualizado
+        await criarPedidoBalcao(id!, usuario!.estabelecimento_id, usuario!.id, [{
+          id: existing.id,
+          nome_produto: produto.nome,
+          quantidade: newQty,
+          modo,
+          observacao_item: existing.observacao_item ?? null,
+        }]);
       } else {
         const { data: novoItem, error } = await supabase.from("comanda_itens").insert({
           comanda_id: id!,
@@ -319,6 +360,14 @@ export default function ComandaDetalhe() {
         if (error) throw error;
         if (novoItem) {
           await enqueueItem(novoItem.id, id!, usuario!.estabelecimento_id, (produto as any).setor ?? "cozinha", "novo_item");
+          // Pedido balcão com novo item
+          await criarPedidoBalcao(id!, usuario!.estabelecimento_id, usuario!.id, [{
+            id: novoItem.id,
+            nome_produto: produto.nome,
+            quantidade: 1,
+            modo,
+            observacao_item: null,
+          }]);
         }
       }
     },

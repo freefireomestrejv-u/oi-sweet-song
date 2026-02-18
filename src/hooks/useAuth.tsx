@@ -7,7 +7,7 @@ interface UsuarioInfo {
   estabelecimento_id: string;
   nome: string;
   email: string;
-  tipo: "admin" | "atendente";
+  tipo: "admin" | "atendente" | "balconista";
   ativo: boolean;
 }
 
