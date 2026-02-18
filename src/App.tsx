@@ -20,6 +20,7 @@ import Preparos from "./pages/Preparos";
 import Cozinha from "./pages/Cozinha";
 import CentralBalcao from "./pages/CentralBalcao";
 import Producao from "./pages/Producao";
+import DashboardGerencial from "./pages/DashboardGerencial";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -143,6 +144,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Producao />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard-gerencial"
+              element={
+                <ProtectedRoute>
+                  <DashboardGerencial />
                 </ProtectedRoute>
               }
             />
