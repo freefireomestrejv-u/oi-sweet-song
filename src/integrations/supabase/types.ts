@@ -401,6 +401,7 @@ export type Database = {
         Row: {
           aliquota_percentual: number
           created_at: string
+          dia_fechamento: number
           estabelecimento_id: string
           id: string
           regime_tributario: string | null
@@ -410,6 +411,7 @@ export type Database = {
         Insert: {
           aliquota_percentual?: number
           created_at?: string
+          dia_fechamento?: number
           estabelecimento_id: string
           id?: string
           regime_tributario?: string | null
@@ -419,6 +421,7 @@ export type Database = {
         Update: {
           aliquota_percentual?: number
           created_at?: string
+          dia_fechamento?: number
           estabelecimento_id?: string
           id?: string
           regime_tributario?: string | null
@@ -526,24 +529,30 @@ export type Database = {
       }
       gastos_fixos: {
         Row: {
+          ativo: boolean
           created_at: string
           descricao: string
           estabelecimento_id: string
           id: string
+          observacao: string | null
           valor: number
         }
         Insert: {
+          ativo?: boolean
           created_at?: string
           descricao: string
           estabelecimento_id: string
           id?: string
+          observacao?: string | null
           valor?: number
         }
         Update: {
+          ativo?: boolean
           created_at?: string
           descricao?: string
           estabelecimento_id?: string
           id?: string
+          observacao?: string | null
           valor?: number
         }
         Relationships: [
@@ -563,6 +572,7 @@ export type Database = {
           descricao: string
           estabelecimento_id: string
           id: string
+          observacao: string | null
           valor: number
         }
         Insert: {
@@ -571,6 +581,7 @@ export type Database = {
           descricao: string
           estabelecimento_id: string
           id?: string
+          observacao?: string | null
           valor?: number
         }
         Update: {
@@ -579,6 +590,7 @@ export type Database = {
           descricao?: string
           estabelecimento_id?: string
           id?: string
+          observacao?: string | null
           valor?: number
         }
         Relationships: [
@@ -587,6 +599,123 @@ export type Database = {
             columns: ["estabelecimento_id"]
             isOneToOne: false
             referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historico_ciclos: {
+        Row: {
+          created_at: string
+          data_fim: string
+          data_inicio: string
+          estabelecimento_id: string
+          fechado_em: string
+          id: string
+          total_fixos: number
+          total_geral: number
+          total_variaveis: number
+        }
+        Insert: {
+          created_at?: string
+          data_fim: string
+          data_inicio: string
+          estabelecimento_id: string
+          fechado_em?: string
+          id?: string
+          total_fixos?: number
+          total_geral?: number
+          total_variaveis?: number
+        }
+        Update: {
+          created_at?: string
+          data_fim?: string
+          data_inicio?: string
+          estabelecimento_id?: string
+          fechado_em?: string
+          id?: string
+          total_fixos?: number
+          total_geral?: number
+          total_variaveis?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historico_ciclos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historico_itens_fixos: {
+        Row: {
+          ciclo_id: string
+          created_at: string
+          descricao: string
+          id: string
+          observacao: string | null
+          valor: number
+        }
+        Insert: {
+          ciclo_id: string
+          created_at?: string
+          descricao: string
+          id?: string
+          observacao?: string | null
+          valor?: number
+        }
+        Update: {
+          ciclo_id?: string
+          created_at?: string
+          descricao?: string
+          id?: string
+          observacao?: string | null
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historico_itens_fixos_ciclo_id_fkey"
+            columns: ["ciclo_id"]
+            isOneToOne: false
+            referencedRelation: "historico_ciclos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historico_itens_variaveis: {
+        Row: {
+          ciclo_id: string
+          created_at: string
+          data_lancamento: string | null
+          descricao: string
+          id: string
+          observacao: string | null
+          valor: number
+        }
+        Insert: {
+          ciclo_id: string
+          created_at?: string
+          data_lancamento?: string | null
+          descricao: string
+          id?: string
+          observacao?: string | null
+          valor?: number
+        }
+        Update: {
+          ciclo_id?: string
+          created_at?: string
+          data_lancamento?: string | null
+          descricao?: string
+          id?: string
+          observacao?: string | null
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historico_itens_variaveis_ciclo_id_fkey"
+            columns: ["ciclo_id"]
+            isOneToOne: false
+            referencedRelation: "historico_ciclos"
             referencedColumns: ["id"]
           },
         ]
@@ -1338,6 +1467,14 @@ export type Database = {
           p_preparo_id: string
           p_quantidade: number
           p_usuario_id?: string
+        }
+        Returns: Json
+      }
+      fechar_ciclo_mensal: {
+        Args: {
+          p_data_fim: string
+          p_data_inicio: string
+          p_estabelecimento_id: string
         }
         Returns: Json
       }
