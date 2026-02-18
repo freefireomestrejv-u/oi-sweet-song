@@ -23,6 +23,7 @@ import Producao from "./pages/Producao";
 import DashboardGerencial from "./pages/DashboardGerencial";
 import GastosFinanceiros from "./pages/GastosFinanceiros";
 import HistoricoFinanceiro from "./pages/HistoricoFinanceiro";
+import ProjecaoEstoque from "./pages/ProjecaoEstoque";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -170,6 +171,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <HistoricoFinanceiro />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projecao-estoque"
+              element={
+                <ProtectedRoute>
+                  <ProjecaoEstoque />
                 </ProtectedRoute>
               }
             />

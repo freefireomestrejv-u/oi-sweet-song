@@ -1491,6 +1491,7 @@ export type Database = {
         Args: { p_estabelecimento_id: string }
         Returns: number
       }
+      get_projecao_por_estoque: { Args: never; Returns: Json }
       get_relatorio_atendentes:
         | {
             Args: { p_data_fim: string; p_data_inicio: string }
