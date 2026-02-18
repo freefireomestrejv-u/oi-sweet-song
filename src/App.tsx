@@ -21,6 +21,8 @@ import Cozinha from "./pages/Cozinha";
 import CentralBalcao from "./pages/CentralBalcao";
 import Producao from "./pages/Producao";
 import DashboardGerencial from "./pages/DashboardGerencial";
+import GastosFinanceiros from "./pages/GastosFinanceiros";
+import HistoricoFinanceiro from "./pages/HistoricoFinanceiro";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -152,6 +154,22 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <DashboardGerencial />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/gastos-financeiros"
+              element={
+                <ProtectedRoute>
+                  <GastosFinanceiros />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/historico-financeiro"
+              element={
+                <ProtectedRoute>
+                  <HistoricoFinanceiro />
                 </ProtectedRoute>
               }
             />
