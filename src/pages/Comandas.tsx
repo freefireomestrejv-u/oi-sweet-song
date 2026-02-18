@@ -214,6 +214,11 @@ export default function Comandas() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-bold text-foreground text-lg">{comandaLabel(c)}</span>
+            {(c as any).numero_diario > 0 && (
+              <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                #{(c as any).numero_diario}
+              </span>
+            )}
             <Badge variant={statusColor(c.status)}>{c.status}</Badge>
             {c.forma_pagamento && (
               <span className="text-xs text-muted-foreground">{formaLabel(c.forma_pagamento)}</span>

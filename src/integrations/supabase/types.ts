@@ -208,6 +208,7 @@ export type Database = {
           id: string
           nome_cliente: string | null
           numero: number
+          numero_diario: number
           numero_mesa: string | null
           observacoes: string | null
           status: string
@@ -227,6 +228,7 @@ export type Database = {
           id?: string
           nome_cliente?: string | null
           numero: number
+          numero_diario?: number
           numero_mesa?: string | null
           observacoes?: string | null
           status?: string
@@ -246,6 +248,7 @@ export type Database = {
           id?: string
           nome_cliente?: string | null
           numero?: number
+          numero_diario?: number
           numero_mesa?: string | null
           observacoes?: string | null
           status?: string
@@ -1234,6 +1237,10 @@ export type Database = {
           p_usuario_id?: string
         }
         Returns: Json
+      }
+      get_next_numero_diario: {
+        Args: { p_estabelecimento_id: string }
+        Returns: number
       }
       get_relatorio_atendentes:
         | {
