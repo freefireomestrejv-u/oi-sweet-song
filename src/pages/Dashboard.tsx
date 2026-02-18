@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   BookOpen, ClipboardList, LogOut, Settings, Wallet,
-  BarChart3, Package, Boxes, FlaskConical, ChevronRight,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -64,6 +64,18 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         )}
+
+        {/* Cozinha / Impressão */}
+        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/cozinha")}>
+          <CardContent className="flex items-center gap-4 py-4 px-4">
+            <UtensilsCrossed className="h-6 w-6 text-primary shrink-0" />
+            <div className="flex-1">
+              <span className="font-semibold text-foreground">Cozinha / Bar</span>
+              <p className="text-sm text-muted-foreground">Fila de impressão dos pedidos por setor</p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </CardContent>
+        </Card>
 
         {/* Caixa */}
         <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/caixa")}>
