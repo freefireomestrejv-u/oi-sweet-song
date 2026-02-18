@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -164,15 +164,20 @@ export default function FichaTecnicaModal({
     }
   }, [fichaInsumos, fichaPreparos, produtoId]);
 
-  // Recalculate cost
+  // Recalculate cost — use refs to avoid stale closure loops
+  const onCustoChangeRef = useRef(onCustoChange);
+  const onIngredientesChangeRef = useRef(onIngredientesChange);
+  onCustoChangeRef.current = onCustoChange;
+  onIngredientesChangeRef.current = onIngredientesChange;
+
   useEffect(() => {
     const total = ingredientes.reduce((acc, ing) => {
       const ref = ing.ref
         ?? (ing.tipo === "insumo" ? insumos.find(i => i.id === ing.ref_id) : preparos.find(p => p.id === ing.ref_id));
       return acc + getCustoUnitario(ref, ing.tipo) * ing.quantidade_usada;
     }, 0);
-    onCustoChange(total);
-    onIngredientesChange?.(ingredientes);
+    onCustoChangeRef.current(total);
+    onIngredientesChangeRef.current?.(ingredientes);
   }, [ingredientes, insumos, preparos]);
 
   // ── Save mutation ──
