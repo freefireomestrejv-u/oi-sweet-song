@@ -49,18 +49,31 @@ interface Props {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/** Opções de unidade de entrada dado a unidade BASE do insumo */
 function getUnidadesInput(unidadeBase: string): string[] {
-  if (unidadeBase === "kg")    return ["kg", "g"];
-  if (unidadeBase === "litro") return ["litro", "ml"];
-  if (unidadeBase === "g")     return ["g"];
-  if (unidadeBase === "ml")    return ["ml"];
+  if (unidadeBase === "g")  return ["g", "kg"];
+  if (unidadeBase === "ml") return ["ml", "l"];
   return [unidadeBase];
 }
 
+/** Converte quantidade digitada para a unidade BASE do insumo */
 function converterParaBase(qtd: number, unidadeBase: string, unidadeUsada: string): number {
-  if (unidadeBase === "kg"    && unidadeUsada === "g")  return qtd / 1000;
-  if (unidadeBase === "litro" && unidadeUsada === "ml") return qtd / 1000;
+  if (unidadeBase === "g"  && unidadeUsada === "kg") return qtd * 1000;
+  if (unidadeBase === "ml" && unidadeUsada === "l")  return qtd * 1000;
   return qtd;
+}
+
+/** Formata quantidade para exibição inteligente */
+function formatQtdIngrediente(qtd: number, unidade: string): string {
+  if (unidade === "g" && qtd >= 1000) {
+    const kg = qtd / 1000;
+    return `${kg % 1 === 0 ? kg.toFixed(0) : kg.toFixed(3).replace(/\.?0+$/, "")} kg`;
+  }
+  if (unidade === "ml" && qtd >= 1000) {
+    const l = qtd / 1000;
+    return `${l % 1 === 0 ? l.toFixed(0) : l.toFixed(3).replace(/\.?0+$/, "")} L`;
+  }
+  return `${qtd % 1 === 0 ? qtd.toFixed(0) : qtd.toFixed(3).replace(/\.?0+$/, "")} ${unidade}`;
 }
 
 function getCustoUnitario(ref: Insumo | Preparo | undefined, tipo: "insumo" | "preparo"): number {
@@ -427,9 +440,9 @@ export default function FichaTecnicaModal({
                         min="0.001"
                         value={String(ing.quantidade_usada)}
                         onChange={e => updateQtd(ing.tipo, ing.ref_id, e.target.value)}
-                        className="w-24 h-8 text-sm"
+                        className="w-28 h-8 text-sm"
                       />
-                      <span className="text-xs text-muted-foreground w-10 shrink-0">{getUnidade(ref)}</span>
+                      <span className="text-xs text-muted-foreground w-8 shrink-0">{getUnidade(ref)}</span>
                       <Button
                         variant="ghost" size="icon" className="h-7 w-7 shrink-0"
                         onClick={() => removeIngrediente(ing.tipo, ing.ref_id)}

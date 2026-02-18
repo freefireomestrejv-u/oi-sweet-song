@@ -50,18 +50,31 @@ const UNIDADES = ["g", "kg", "ml", "litro", "unidade", "porção"];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/** Opções de unidade de entrada dado a unidade BASE do insumo (g, ml, unidade) */
 function getUnidadesInput(unidadeBase: string): string[] {
-  if (unidadeBase === "kg")    return ["kg", "g"];
-  if (unidadeBase === "litro") return ["litro", "ml"];
-  if (unidadeBase === "g")     return ["g"];
-  if (unidadeBase === "ml")    return ["ml"];
+  if (unidadeBase === "g")  return ["g", "kg"];
+  if (unidadeBase === "ml") return ["ml", "l"];
   return [unidadeBase];
 }
 
+/** Converte quantidade digitada para a unidade BASE do insumo */
 function converterParaBase(qtd: number, unidadeBase: string, unidadeUsada: string): number {
-  if (unidadeBase === "kg"    && unidadeUsada === "g")  return qtd / 1000;
-  if (unidadeBase === "litro" && unidadeUsada === "ml") return qtd / 1000;
+  if (unidadeBase === "g"  && unidadeUsada === "kg") return qtd * 1000;
+  if (unidadeBase === "ml" && unidadeUsada === "l")  return qtd * 1000;
   return qtd;
+}
+
+/** Formata quantidade para exibição inteligente */
+function formatQtdDisplay(qtd: number, unidade: string): string {
+  if (unidade === "g" && qtd >= 1000) {
+    const kg = qtd / 1000;
+    return `${kg % 1 === 0 ? kg.toFixed(0) : kg.toFixed(3).replace(/\.?0+$/, "")} kg`;
+  }
+  if (unidade === "ml" && qtd >= 1000) {
+    const l = qtd / 1000;
+    return `${l % 1 === 0 ? l.toFixed(0) : l.toFixed(3).replace(/\.?0+$/, "")} L`;
+  }
+  return `${qtd % 1 === 0 ? qtd.toFixed(0) : qtd.toFixed(3).replace(/\.?0+$/, "")} ${unidade}`;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -415,7 +428,7 @@ export default function Preparos() {
                               <p className="text-sm font-medium text-foreground">{prep.nome}</p>
                               <div className="flex items-center gap-2 flex-wrap">
                                 <p className="text-xs text-muted-foreground">
-                                  Estoque: {estoqueAtual.toFixed(3)} {prep.unidade_medida}
+                                  Estoque: {formatQtdDisplay(estoqueAtual, prep.unidade_medida)}
                                 </p>
                                 {estoqueAlerta && (
                                   <span className="text-xs text-destructive flex items-center gap-0.5">
@@ -439,10 +452,10 @@ export default function Preparos() {
                         {expanded && (
                           <div className="ml-7 mb-2 space-y-2 pb-1">
                             <div className="grid grid-cols-2 gap-2 text-xs bg-muted rounded-md p-2">
-                              <div><span className="text-muted-foreground">Unidade:</span> <span className="font-medium">{prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Rendimento base:</span> <span className="font-medium">{prep.rendimento_total} {prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Estoque atual:</span> <span className={`font-medium ${estoqueAlerta ? "text-destructive" : ""}`}>{estoqueAtual.toFixed(3)} {prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {Number(prep.custo_unitario_calculado).toFixed(2)}/{prep.unidade_medida}</span></div>
+                              <div><span className="text-muted-foreground">Unidade base:</span> <span className="font-medium">{prep.unidade_medida}</span></div>
+                              <div><span className="text-muted-foreground">Rendimento base:</span> <span className="font-medium">{formatQtdDisplay(prep.rendimento_total, prep.unidade_medida)}</span></div>
+                              <div><span className="text-muted-foreground">Estoque atual:</span> <span className={`font-medium ${estoqueAlerta ? "text-destructive" : ""}`}>{formatQtdDisplay(estoqueAtual, prep.unidade_medida)}</span></div>
+                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {Number(prep.custo_unitario_calculado).toFixed(4)}/{prep.unidade_medida}</span></div>
                             </div>
                             <div className="flex gap-2 flex-wrap">
                               <Button
@@ -558,8 +571,8 @@ export default function Preparos() {
                       const semEstoque = ins?.controla_estoque && (ins?.estoque_atual ?? 0) < qtdNec;
                       return (
                         <p key={it.insumo_id} className={semEstoque ? "text-destructive" : ""}>
-                          • {ins?.nome ?? "?"}: {qtdNec.toFixed(3)} {ins?.unidade_medida}
-                          {semEstoque && ` (disponível: ${ins?.estoque_atual?.toFixed(3)})`}
+                          • {ins?.nome ?? "?"}: {ins ? formatQtdDisplay(qtdNec, ins.unidade_medida) : qtdNec.toFixed(3)}
+                          {semEstoque && ins && ` (disponível: ${formatQtdDisplay(ins.estoque_atual, ins.unidade_medida)})`}
                         </p>
                       );
                     })}
@@ -721,8 +734,8 @@ export default function Preparos() {
           {produzirPreparo && (
             <div className="space-y-4">
               <div className="bg-muted rounded-md p-3 text-xs space-y-1">
-                <p><span className="text-muted-foreground">Estoque atual:</span> <span className="font-semibold">{Number(produzirPreparo.estoque_atual).toFixed(3)} {produzirPreparo.unidade_medida}</span></p>
-                <p><span className="text-muted-foreground">Rendimento base da receita:</span> <span className="font-semibold">{produzirPreparo.rendimento_total} {produzirPreparo.unidade_medida}</span></p>
+                <p><span className="text-muted-foreground">Estoque atual:</span> <span className="font-semibold">{formatQtdDisplay(Number(produzirPreparo.estoque_atual), produzirPreparo.unidade_medida)}</span></p>
+                <p><span className="text-muted-foreground">Rendimento base da receita:</span> <span className="font-semibold">{formatQtdDisplay(produzirPreparo.rendimento_total, produzirPreparo.unidade_medida)}</span></p>
               </div>
 
               <div className="space-y-2">
@@ -807,8 +820,8 @@ function InsumoPreview({
           <div key={it.insumo_id} className={`flex justify-between ${semEstoque ? "text-destructive" : "text-foreground"}`}>
             <span>{ins?.nome ?? it.insumo_id}</span>
             <span className="font-medium">
-              {qtdNec.toFixed(3)} {ins?.unidade_medida}
-              {semEstoque && ` ⚠ (disp: ${ins?.estoque_atual?.toFixed(3)})`}
+              {ins ? formatQtdDisplay(qtdNec, ins.unidade_medida) : `${qtdNec.toFixed(3)}`}
+              {semEstoque && ins && ` ⚠ (disp: ${formatQtdDisplay(ins.estoque_atual, ins.unidade_medida)})`}
             </span>
           </div>
         );
