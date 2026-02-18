@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ArrowLeft, ChefHat, CheckCircle, Clock, Minus, Plus, Send } from "lucide-react";
@@ -87,29 +88,7 @@ async function fetchComandasProducao(estabelecimentoId: string): Promise<Comanda
   return result;
 }
 
-// ─── Badge de status do item ──────────────────────────────────────────────────
-function ItemStatusBadge({ status, pendente }: { status: string; pendente: number }) {
-  if (status === "concluido") return (
-    <Badge variant="outline" className="gap-1 border-green-500 text-green-700 bg-green-50 dark:bg-green-900/20 dark:text-green-400 text-xs">
-      <CheckCircle className="h-3 w-3" />Concluído
-    </Badge>
-  );
-  if (status === "parcial") return (
-    <Badge variant="outline" className="gap-1 border-sky-500 text-sky-700 bg-sky-50 dark:bg-sky-900/20 dark:text-sky-400 text-xs">
-      <Send className="h-3 w-3" />Parcial ({pendente} restante{pendente !== 1 ? "s" : ""})
-    </Badge>
-  );
-  if (status === "em_preparo") return (
-    <Badge variant="outline" className="gap-1 border-orange-500 text-orange-700 bg-orange-50 dark:bg-orange-900/20 dark:text-orange-400 text-xs">
-      <ChefHat className="h-3 w-3" />Em preparo
-    </Badge>
-  );
-  return (
-    <Badge variant="outline" className="gap-1 border-yellow-500 text-yellow-700 bg-yellow-50 dark:bg-yellow-900/20 dark:text-yellow-400 text-xs">
-      <Clock className="h-3 w-3" />Pendente
-    </Badge>
-  );
-}
+
 
 // ─── Modal de envio parcial ────────────────────────────────────────────────────
 type EnvioParcialModalProps = {
@@ -268,21 +247,18 @@ function ComandaCard({ comanda, onEmPreparo, onEnviadoCompleto, onEnviadoParcial
       </CardHeader>
 
       <CardContent className="px-4 pb-4 space-y-3">
-        {/* Lista de itens */}
+        {/* Lista de itens — sem badge de status por item */}
         <div className="space-y-1.5">
           {itens.map((item) => {
             const pendente = quantidadePendente(item);
             return (
-              <div key={item.id} className="flex items-center justify-between gap-2 text-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-bold text-foreground shrink-0">{pendente}x</span>
-                  <span className="text-foreground truncate">{item.nome_produto}</span>
+              <div key={item.id} className="flex items-start gap-2 text-sm">
+                <span className="font-bold text-foreground shrink-0 w-6 text-right">{pendente}x</span>
+                <div className="min-w-0">
+                  <span className="text-foreground">{item.nome_produto}</span>
                   {item.observacao_item && (
-                    <span className="text-xs text-muted-foreground italic truncate">({item.observacao_item})</span>
+                    <span className="text-xs text-muted-foreground italic ml-1">({item.observacao_item})</span>
                   )}
-                </div>
-                <div className="shrink-0">
-                  <ItemStatusBadge status={item.status_item} pendente={pendente} />
                 </div>
               </div>
             );
