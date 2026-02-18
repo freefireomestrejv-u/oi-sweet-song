@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -37,8 +38,12 @@ import {
   RefreshCw,
   History,
   AlertTriangle,
+  Receipt,
+  Percent,
+  DollarSign,
+  CheckCircle2,
 } from "lucide-react";
-import { format, addMonths, subMonths } from "date-fns";
+import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 // ── helpers ────────────────────────────────────────────────
@@ -49,7 +54,6 @@ function fmt(val: number) {
   })}`;
 }
 
-// ── Calcular datas do ciclo atual baseado no dia de fechamento ──
 function calcularCicloAtual(diaFechamento: number): { inicio: Date; fim: Date; label: string } {
   const hoje = new Date();
   const diaHoje = hoje.getDate();
@@ -57,11 +61,9 @@ function calcularCicloAtual(diaFechamento: number): { inicio: Date; fim: Date; l
   let fim: Date;
 
   if (diaHoje >= diaFechamento) {
-    // Ciclo começou este mês no dia de fechamento
     inicio = new Date(hoje.getFullYear(), hoje.getMonth(), diaFechamento);
     fim = new Date(hoje.getFullYear(), hoje.getMonth() + 1, diaFechamento - 1);
   } else {
-    // Ciclo começou no mês passado no dia de fechamento
     inicio = new Date(hoje.getFullYear(), hoje.getMonth() - 1, diaFechamento);
     fim = new Date(hoje.getFullYear(), hoje.getMonth(), diaFechamento - 1);
   }
@@ -91,6 +93,9 @@ type GastoVariavel = {
 type ConfigFinanceira = {
   id: string;
   dia_fechamento: number;
+  tipo_imposto: string | null;
+  percentual_imposto: number;
+  valor_das: number;
 };
 
 // ── Modal de Gasto Fixo ────────────────────────────────────
@@ -311,6 +316,293 @@ function ModalGastoVariavel({
   );
 }
 
+// ── Aba Imposto ────────────────────────────────────────────
+function AbaImposto({
+  config,
+  faturamentoCiclo,
+  onSave,
+}: {
+  config: ConfigFinanceira | null;
+  faturamentoCiclo: number;
+  onSave: () => void;
+}) {
+  const { usuario } = useAuth();
+  const [tipoSelecionado, setTipoSelecionado] = useState<"fixo" | "percentual" | null>(null);
+  const [valorDas, setValorDas] = useState("");
+  const [percentual, setPercentual] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editando, setEditando] = useState(false);
+
+  useEffect(() => {
+    if (config?.tipo_imposto === "fixo") {
+      setTipoSelecionado("fixo");
+      setValorDas(String(config.valor_das ?? ""));
+    } else if (config?.tipo_imposto === "percentual") {
+      setTipoSelecionado("percentual");
+      setPercentual(String(config.percentual_imposto ?? ""));
+    }
+  }, [config]);
+
+  const handleSalvar = async () => {
+    if (!tipoSelecionado) { toast.error("Selecione um tipo de imposto."); return; }
+
+    if (tipoSelecionado === "fixo") {
+      const v = parseFloat(valorDas.replace(",", "."));
+      if (isNaN(v) || v <= 0) { toast.error("Informe um valor válido para o DAS."); return; }
+    } else {
+      const v = parseFloat(percentual.replace(",", "."));
+      if (isNaN(v) || v <= 0 || v > 100) { toast.error("Informe um percentual válido (0-100)."); return; }
+    }
+
+    setSaving(true);
+    try {
+      const updates: any = {
+        tipo_imposto: tipoSelecionado,
+        percentual_imposto: tipoSelecionado === "percentual" ? parseFloat(percentual.replace(",", ".")) : 0,
+        valor_das: tipoSelecionado === "fixo" ? parseFloat(valorDas.replace(",", ".")) : 0,
+      };
+
+      if (config?.id) {
+        const { error } = await supabase
+          .from("configuracoes_financeiras")
+          .update(updates)
+          .eq("id", config.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("configuracoes_financeiras")
+          .insert({ ...updates, estabelecimento_id: usuario!.estabelecimento_id, dia_fechamento: 1 } as any);
+        if (error) throw error;
+      }
+
+      toast.success("Configuração de imposto salva.");
+      setEditando(false);
+      onSave();
+    } catch (err: any) {
+      toast.error(err.message ?? "Erro ao salvar.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const impostoCalculado =
+    config?.tipo_imposto === "percentual"
+      ? faturamentoCiclo * ((config.percentual_imposto ?? 0) / 100)
+      : config?.tipo_imposto === "fixo"
+      ? (config.valor_das ?? 0)
+      : 0;
+
+  // Primeiro acesso: nenhum tipo configurado
+  if (!config?.tipo_imposto && !editando) {
+    return (
+      <div className="space-y-6 py-4">
+        <div className="text-center space-y-2 pb-2">
+          <div className="flex justify-center">
+            <div className="p-3 rounded-full bg-primary/10">
+              <Receipt className="h-6 w-6 text-primary" />
+            </div>
+          </div>
+          <h2 className="text-base font-semibold text-foreground">Qual é o seu tipo de imposto?</h2>
+          <p className="text-sm text-muted-foreground">
+            Configure como o imposto é calculado para o seu estabelecimento.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3">
+          <button
+            onClick={() => { setTipoSelecionado("fixo"); setEditando(true); }}
+            className="w-full rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all p-4 text-left space-y-1.5 group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted group-hover:bg-primary/10 transition-colors">
+                <DollarSign className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Guia DAS (valor fixo mensal)</p>
+                <p className="text-xs text-muted-foreground">Simples Nacional — valor fixo todo mês</p>
+              </div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => { setTipoSelecionado("percentual"); setEditando(true); }}
+            className="w-full rounded-xl border-2 border-border hover:border-primary hover:bg-primary/5 transition-all p-4 text-left space-y-1.5 group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted group-hover:bg-primary/10 transition-colors">
+                <Percent className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Imposto por porcentagem</p>
+                <p className="text-xs text-muted-foreground">Calculado sobre o faturamento do período</p>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Formulário de configuração
+  if (editando || !config?.tipo_imposto) {
+    return (
+      <div className="space-y-5 py-2">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditando(false); setTipoSelecionado(config?.tipo_imposto as any ?? null); }}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <h2 className="text-sm font-semibold text-foreground">
+            {tipoSelecionado === "fixo" ? "Guia DAS (Valor Fixo)" : "Imposto por Porcentagem"}
+          </h2>
+        </div>
+
+        {tipoSelecionado === "fixo" && (
+          <div className="space-y-4">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+              Informe o valor mensal que você paga na Guia DAS. Esse valor será considerado como despesa fixa no cálculo do lucro líquido.
+            </div>
+            <div className="space-y-2">
+              <Label>Valor mensal da Guia DAS (R$) *</Label>
+              <Input
+                value={valorDas}
+                onChange={(e) => setValorDas(e.target.value)}
+                placeholder="Ex: 250,00"
+                inputMode="decimal"
+              />
+            </div>
+          </div>
+        )}
+
+        {tipoSelecionado === "percentual" && (
+          <div className="space-y-4">
+            <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+              Informe o percentual de imposto que você declara sobre o faturamento. O valor será calculado automaticamente com base nas vendas.
+            </div>
+            <div className="space-y-2">
+              <Label>Percentual sobre o faturamento (%) *</Label>
+              <div className="relative">
+                <Input
+                  value={percentual}
+                  onChange={(e) => setPercentual(e.target.value)}
+                  placeholder="Ex: 8"
+                  inputMode="decimal"
+                  className="pr-8"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => { setEditando(false); }} className="flex-1">
+            Cancelar
+          </Button>
+          <Button onClick={handleSalvar} disabled={saving} className="flex-1">
+            {saving ? "Salvando..." : "Salvar configuração"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Exibição normal (já configurado)
+  return (
+    <div className="space-y-4">
+      {/* Card tipo configurado */}
+      <Card>
+        <CardContent className="pt-4 pb-4 px-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                {config.tipo_imposto === "fixo" ? (
+                  <DollarSign className="h-4 w-4 text-primary" />
+                ) : (
+                  <Percent className="h-4 w-4 text-primary" />
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-semibold text-foreground">
+                    {config.tipo_imposto === "fixo" ? "Guia DAS (Valor Fixo)" : "Imposto por Porcentagem"}
+                  </p>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {config.tipo_imposto === "fixo"
+                    ? `${fmt(config.valor_das)} por mês`
+                    : `${config.percentual_imposto}% sobre o faturamento`}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1 h-7 text-xs shrink-0"
+              onClick={() => setEditando(true)}
+            >
+              <Pencil className="h-3 w-3" /> Editar
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Cálculo do período atual */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Receipt className="h-4 w-4 text-primary" />
+            Imposto do Ciclo Atual
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {config.tipo_imposto === "percentual" ? (
+            <>
+              <div className="rounded-lg bg-muted/50 p-3 space-y-2 text-sm">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Faturamento no ciclo</span>
+                  <span className="font-medium text-foreground">{fmt(faturamentoCiclo)}</span>
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Alíquota</span>
+                  <span className="font-medium text-foreground">{config.percentual_imposto}%</span>
+                </div>
+                <div className="border-t pt-2 flex justify-between font-semibold">
+                  <span className="text-foreground">Imposto estimado</span>
+                  <span className="text-destructive">{fmt(impostoCalculado)}</span>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Calculado com base apenas em comandas fechadas no ciclo atual.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="rounded-lg bg-muted/50 p-3 space-y-2 text-sm">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Guia DAS mensal</span>
+                  <span className="font-medium text-destructive">{fmt(config.valor_das)}</span>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Valor fixo mensal que será considerado no cálculo do lucro líquido.
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-amber-200 bg-amber-50/30 dark:border-amber-900 dark:bg-amber-950/20">
+        <CardContent className="pt-3 pb-3 px-4">
+          <p className="text-xs text-muted-foreground">
+            <strong className="text-foreground">Nota:</strong> A alteração do tipo de imposto será aplicada a partir do próximo ciclo mensal. O ciclo atual continuará com a configuração atual.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 // ── Main Component ─────────────────────────────────────────
 export default function GastosFinanceiros() {
   const { usuario, loading } = useAuth();
@@ -319,6 +611,7 @@ export default function GastosFinanceiros() {
   const [fixos, setFixos] = useState<GastoFixo[]>([]);
   const [variaveis, setVariaveis] = useState<GastoVariavel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [faturamentoCiclo, setFaturamentoCiclo] = useState(0);
 
   const [modalFixoOpen, setModalFixoOpen] = useState(false);
   const [editandoFixo, setEditandoFixo] = useState<GastoFixo | null>(null);
@@ -342,7 +635,7 @@ export default function GastosFinanceiros() {
       const [rConfig, rFixos, rVariaveis] = await Promise.all([
         supabase
           .from("configuracoes_financeiras")
-          .select("id, dia_fechamento")
+          .select("id, dia_fechamento, tipo_imposto, percentual_imposto, valor_das")
           .eq("estabelecimento_id", estabId)
           .maybeSingle(),
         supabase
@@ -361,19 +654,26 @@ export default function GastosFinanceiros() {
       if (rFixos.error) throw rFixos.error;
       if (rVariaveis.error) throw rVariaveis.error;
 
-      // Se não existe config financeira, criar com defaults
       let cfgData = rConfig.data as any;
       if (!cfgData) {
         const { data: newCfg, error: insertErr } = await supabase
           .from("configuracoes_financeiras")
           .insert({ estabelecimento_id: estabId, dia_fechamento: 1 } as any)
-          .select("id, dia_fechamento")
+          .select("id, dia_fechamento, tipo_imposto, percentual_imposto, valor_das")
           .single();
         if (insertErr) throw insertErr;
         cfgData = newCfg;
       }
 
-      setConfig({ id: cfgData.id, dia_fechamento: cfgData.dia_fechamento ?? 1 });
+      const cfg: ConfigFinanceira = {
+        id: cfgData.id,
+        dia_fechamento: cfgData.dia_fechamento ?? 1,
+        tipo_imposto: cfgData.tipo_imposto ?? null,
+        percentual_imposto: Number(cfgData.percentual_imposto ?? 0),
+        valor_das: Number(cfgData.valor_das ?? 0),
+      };
+      setConfig(cfg);
+
       setFixos(
         ((rFixos.data as any[]) ?? []).map((f) => ({
           id: f.id,
@@ -393,6 +693,17 @@ export default function GastosFinanceiros() {
           created_at: v.created_at,
         }))
       );
+
+      // Fetch faturamento do ciclo atual
+      const cicloAtual = calcularCicloAtual(cfg.dia_fechamento);
+      const ini = format(cicloAtual.inicio, "yyyy-MM-dd");
+      const fim = format(cicloAtual.fim, "yyyy-MM-dd");
+      const { data: rFat } = await supabase.rpc("get_relatorio_resumo", {
+        p_data_inicio: ini,
+        p_data_fim: fim,
+      });
+      const fatRow = (rFat as any[])?.[0];
+      setFaturamentoCiclo(Number(fatRow?.total_faturado ?? 0));
     } catch (err: any) {
       toast.error(err.message ?? "Erro ao carregar dados.");
     } finally {
@@ -473,7 +784,7 @@ export default function GastosFinanceiros() {
           </Button>
         </Link>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-foreground leading-none">Gestão de Gastos</h1>
+          <h1 className="text-lg font-bold text-foreground leading-none">Gestão Financeira</h1>
           {ciclo && (
             <p className="text-xs text-muted-foreground mt-0.5">Ciclo: {ciclo.label}</p>
           )}
@@ -489,194 +800,217 @@ export default function GastosFinanceiros() {
         </Link>
       </header>
 
-      <div className="max-w-2xl mx-auto p-4 space-y-5">
+      <div className="max-w-2xl mx-auto p-4">
+        <Tabs defaultValue="gastos">
+          <TabsList className="w-full mb-4">
+            <TabsTrigger value="gastos" className="flex-1">Gastos</TabsTrigger>
+            <TabsTrigger value="imposto" className="flex-1">
+              <Receipt className="h-3.5 w-3.5 mr-1.5" />
+              Imposto
+              {!config?.tipo_imposto && (
+                <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-primary inline-block" />
+              )}
+            </TabsTrigger>
+          </TabsList>
 
-        {/* ─── Cards de Resumo ─── */}
-        <div className="grid grid-cols-3 gap-3">
-          <Card>
-            <CardContent className="pt-4 pb-3 px-3 text-center space-y-1">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Fixos</p>
-              <p className="text-base font-bold text-foreground">{fmt(totalFixos)}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4 pb-3 px-3 text-center space-y-1">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Variáveis</p>
-              <p className="text-base font-bold text-foreground">{fmt(totalVariaveis)}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4 pb-3 px-3 text-center space-y-1">
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Geral</p>
-              <p className="text-base font-bold text-destructive">{fmt(totalGeral)}</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* ─── Gastos Fixos ─── */}
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <TrendingDown className="h-4 w-4 text-primary" />
-                Gastos Fixos
-                <span className="text-xs text-muted-foreground font-normal">
-                  ({fixos.filter((f) => f.ativo).length} ativos)
-                </span>
-              </CardTitle>
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-1 h-7 text-xs"
-                onClick={() => { setEditandoFixo(null); setModalFixoOpen(true); }}
-              >
-                <Plus className="h-3 w-3" /> Adicionar
-              </Button>
+          {/* ── Aba Gastos ── */}
+          <TabsContent value="gastos" className="space-y-5">
+            {/* ─── Cards de Resumo ─── */}
+            <div className="grid grid-cols-3 gap-3">
+              <Card>
+                <CardContent className="pt-4 pb-3 px-3 text-center space-y-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Fixos</p>
+                  <p className="text-base font-bold text-foreground">{fmt(totalFixos)}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="pt-4 pb-3 px-3 text-center space-y-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Variáveis</p>
+                  <p className="text-base font-bold text-foreground">{fmt(totalVariaveis)}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="pt-4 pb-3 px-3 text-center space-y-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Geral</p>
+                  <p className="text-base font-bold text-destructive">{fmt(totalGeral)}</p>
+                </CardContent>
+              </Card>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {fixos.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-3">
-                Nenhum gasto fixo cadastrado.
-              </p>
-            ) : (
-              fixos.map((f) => (
-                <div
-                  key={f.id}
-                  className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
-                    !f.ativo ? "opacity-50 bg-muted/30" : ""
-                  }`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground truncate">{f.descricao}</span>
-                      {!f.ativo && (
-                        <Badge variant="secondary" className="text-xs shrink-0">Inativo</Badge>
-                      )}
+
+            {/* ─── Gastos Fixos ─── */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <TrendingDown className="h-4 w-4 text-primary" />
+                    Gastos Fixos
+                    <span className="text-xs text-muted-foreground font-normal">
+                      ({fixos.filter((f) => f.ativo).length} ativos)
+                    </span>
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 h-7 text-xs"
+                    onClick={() => { setEditandoFixo(null); setModalFixoOpen(true); }}
+                  >
+                    <Plus className="h-3 w-3" /> Adicionar
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {fixos.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-3">
+                    Nenhum gasto fixo cadastrado.
+                  </p>
+                ) : (
+                  fixos.map((f) => (
+                    <div
+                      key={f.id}
+                      className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
+                        !f.ativo ? "opacity-50 bg-muted/30" : ""
+                      }`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-foreground truncate">{f.descricao}</span>
+                          {!f.ativo && (
+                            <Badge variant="secondary" className="text-xs shrink-0">Inativo</Badge>
+                          )}
+                        </div>
+                        {f.observacao && (
+                          <p className="text-xs text-muted-foreground truncate">{f.observacao}</p>
+                        )}
+                      </div>
+                      <span className="text-sm font-semibold text-foreground shrink-0">{fmt(f.valor)}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => { setEditandoFixo(f); setModalFixoOpen(true); }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground"
+                          onClick={() => toggleFixoAtivo(f)}
+                        >
+                          {f.ativo ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        </Button>
+                      </div>
                     </div>
-                    {f.observacao && (
-                      <p className="text-xs text-muted-foreground truncate">{f.observacao}</p>
-                    )}
-                  </div>
-                  <span className="text-sm font-semibold text-foreground shrink-0">{fmt(f.valor)}</span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => { setEditandoFixo(f); setModalFixoOpen(true); }}
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            {/* ─── Gastos Variáveis ─── */}
+            <Card>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <TrendingDown className="h-4 w-4 text-primary" />
+                    Gastos Variáveis
+                    <span className="text-xs text-muted-foreground font-normal">
+                      ({variaveis.length})
+                    </span>
+                  </CardTitle>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 h-7 text-xs"
+                    onClick={() => { setEditandoVariavel(null); setModalVariavelOpen(true); }}
+                  >
+                    <Plus className="h-3 w-3" /> Adicionar
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {variaveis.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-3">
+                    Nenhum gasto variável no ciclo atual.
+                  </p>
+                ) : (
+                  variaveis.map((v) => (
+                    <div
+                      key={v.id}
+                      className="flex items-center gap-3 rounded-lg border px-3 py-2.5"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-foreground truncate">{v.descricao}</span>
+                          {v.data_referencia && (
+                            <span className="text-xs text-muted-foreground shrink-0">
+                              {format(new Date(v.data_referencia + "T12:00:00"), "dd/MM", { locale: ptBR })}
+                            </span>
+                          )}
+                        </div>
+                        {v.observacao && (
+                          <p className="text-xs text-muted-foreground truncate">{v.observacao}</p>
+                        )}
+                      </div>
+                      <span className="text-sm font-semibold text-foreground shrink-0">{fmt(v.valor)}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => { setEditandoVariavel(v); setModalVariavelOpen(true); }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive/70 hover:text-destructive"
+                          onClick={() => setDeletandoVariavel(v)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            {/* ─── Fechar Ciclo ─── */}
+            <Card className="border-dashed">
+              <CardContent className="pt-4 pb-4 px-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                  <div className="flex-1 space-y-2">
+                    <p className="text-sm font-medium text-foreground">Fechar ciclo manualmente</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Salva um snapshot de todos os gastos deste ciclo no histórico e limpa os gastos variáveis. Os gastos fixos continuam para o próximo ciclo.
+                    </p>
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground"
-                      onClick={() => toggleFixoAtivo(f)}
+                      variant="outline"
+                      size="sm"
+                      className="gap-1"
+                      onClick={() => setConfirmFechamento(true)}
+                      disabled={fechandoCiclo}
                     >
-                      {f.ativo ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      {fechandoCiclo ? "Fechando..." : "Fechar este ciclo"}
                     </Button>
                   </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-        {/* ─── Gastos Variáveis ─── */}
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <TrendingDown className="h-4 w-4 text-primary" />
-                Gastos Variáveis
-                <span className="text-xs text-muted-foreground font-normal">
-                  ({variaveis.length})
-                </span>
-              </CardTitle>
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-1 h-7 text-xs"
-                onClick={() => { setEditandoVariavel(null); setModalVariavelOpen(true); }}
-              >
-                <Plus className="h-3 w-3" /> Adicionar
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {variaveis.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-3">
-                Nenhum gasto variável no ciclo atual.
-              </p>
-            ) : (
-              variaveis.map((v) => (
-                <div
-                  key={v.id}
-                  className="flex items-center gap-3 rounded-lg border px-3 py-2.5"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-foreground truncate">{v.descricao}</span>
-                      {v.data_referencia && (
-                        <span className="text-xs text-muted-foreground shrink-0">
-                          {format(new Date(v.data_referencia + "T12:00:00"), "dd/MM", { locale: ptBR })}
-                        </span>
-                      )}
-                    </div>
-                    {v.observacao && (
-                      <p className="text-xs text-muted-foreground truncate">{v.observacao}</p>
-                    )}
-                  </div>
-                  <span className="text-sm font-semibold text-foreground shrink-0">{fmt(v.valor)}</span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => { setEditandoVariavel(v); setModalVariavelOpen(true); }}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive/70 hover:text-destructive"
-                      onClick={() => setDeletandoVariavel(v)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        {/* ─── Fechar Ciclo ─── */}
-        <Card className="border-dashed">
-          <CardContent className="pt-4 pb-4 px-4">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
-              <div className="flex-1 space-y-2">
-                <p className="text-sm font-medium text-foreground">Fechar ciclo manualmente</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Salva um snapshot de todos os gastos deste ciclo no histórico e limpa os gastos variáveis. Os gastos fixos continuam para o próximo ciclo.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1"
-                  onClick={() => setConfirmFechamento(true)}
-                  disabled={fechandoCiclo}
-                >
-                  {fechandoCiclo ? "Fechando..." : "Fechar este ciclo"}
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
+          {/* ── Aba Imposto ── */}
+          <TabsContent value="imposto">
+            <AbaImposto
+              config={config}
+              faturamentoCiclo={faturamentoCiclo}
+              onSave={fetchData}
+            />
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* ── Modals ── */}
@@ -695,7 +1029,6 @@ export default function GastosFinanceiros() {
         dataReferencia={dataReferenciaHoje}
       />
 
-      {/* Confirmar exclusão variável */}
       <AlertDialog open={!!deletandoVariavel} onOpenChange={(o) => !o && setDeletandoVariavel(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -713,7 +1046,6 @@ export default function GastosFinanceiros() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Confirmar fechamento de ciclo */}
       <AlertDialog open={confirmFechamento} onOpenChange={(o) => !o && setConfirmFechamento(false)}>
         <AlertDialogContent>
           <AlertDialogHeader>

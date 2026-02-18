@@ -404,9 +404,12 @@ export type Database = {
           dia_fechamento: number
           estabelecimento_id: string
           id: string
+          percentual_imposto: number | null
           regime_tributario: string | null
           taxa_credito_percentual: number
           taxa_debito_percentual: number
+          tipo_imposto: string | null
+          valor_das: number | null
         }
         Insert: {
           aliquota_percentual?: number
@@ -414,9 +417,12 @@ export type Database = {
           dia_fechamento?: number
           estabelecimento_id: string
           id?: string
+          percentual_imposto?: number | null
           regime_tributario?: string | null
           taxa_credito_percentual?: number
           taxa_debito_percentual?: number
+          tipo_imposto?: string | null
+          valor_das?: number | null
         }
         Update: {
           aliquota_percentual?: number
@@ -424,9 +430,12 @@ export type Database = {
           dia_fechamento?: number
           estabelecimento_id?: string
           id?: string
+          percentual_imposto?: number | null
           regime_tributario?: string | null
           taxa_credito_percentual?: number
           taxa_debito_percentual?: number
+          tipo_imposto?: string | null
+          valor_das?: number | null
         }
         Relationships: [
           {
