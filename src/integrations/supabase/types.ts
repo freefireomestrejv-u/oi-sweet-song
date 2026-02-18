@@ -991,6 +991,48 @@ export type Database = {
           },
         ]
       }
+      metas_financeiras: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          data_fim: string
+          data_inicio: string
+          descricao: string | null
+          estabelecimento_id: string
+          id: string
+          periodo: string
+          tipo: string
+          updated_at: string
+          valor_meta: number
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          data_fim: string
+          data_inicio: string
+          descricao?: string | null
+          estabelecimento_id: string
+          id?: string
+          periodo?: string
+          tipo: string
+          updated_at?: string
+          valor_meta?: number
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          data_fim?: string
+          data_inicio?: string
+          descricao?: string | null
+          estabelecimento_id?: string
+          id?: string
+          periodo?: string
+          tipo?: string
+          updated_at?: string
+          valor_meta?: number
+        }
+        Relationships: []
+      }
       movimentacoes_estoque: {
         Row: {
           created_at: string

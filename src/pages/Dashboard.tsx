@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   BookOpen, ClipboardList, LogOut, Settings, Wallet,
-  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat, LayoutDashboard, Receipt, Building2, Globe,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat, LayoutDashboard, Receipt, Building2, Globe, Target,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -210,6 +210,23 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Metas & Projeção */}
+        {isAdmin && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors border-primary/20 bg-primary/5" onClick={() => navigate("/metas")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <Target className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-foreground">Metas & Projeção</span>
+                  <Badge variant="outline" className="text-xs">Novo</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">Defina metas, acompanhe projeções e simule cenários</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </CardContent>
           </Card>
         )}
