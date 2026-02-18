@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Pencil, Trash2, ChevronDown, ChevronRight,
-  FlaskConical, AlertCircle, Package,
+  FlaskConical, AlertCircle, Package, Play, AlertTriangle,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -24,6 +24,8 @@ type Insumo = {
   nome: string;
   unidade_medida: string;
   custo_unitario_atual: number;
+  estoque_atual: number;
+  controla_estoque: boolean;
 };
 
 type PreparoItem = {
@@ -40,10 +42,27 @@ type Preparo = {
   unidade_medida: string;
   custo_total_calculado: number;
   custo_unitario_calculado: number;
+  estoque_atual: number;
   criado_em: string;
 };
 
 const UNIDADES = ["g", "kg", "ml", "litro", "unidade", "porção"];
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function getUnidadesInput(unidadeBase: string): string[] {
+  if (unidadeBase === "kg")    return ["kg", "g"];
+  if (unidadeBase === "litro") return ["litro", "ml"];
+  if (unidadeBase === "g")     return ["g"];
+  if (unidadeBase === "ml")    return ["ml"];
+  return [unidadeBase];
+}
+
+function converterParaBase(qtd: number, unidadeBase: string, unidadeUsada: string): number {
+  if (unidadeBase === "kg"    && unidadeUsada === "g")  return qtd / 1000;
+  if (unidadeBase === "litro" && unidadeUsada === "ml") return qtd / 1000;
+  return qtd;
+}
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -54,36 +73,28 @@ export default function Preparos() {
   // ── List expand ──
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // ── Dialog state ──
+  // ── Dialog: Criar / Editar ──
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [isEditingRecipe, setIsEditingRecipe] = useState(false); // editar receita de preparo existente
 
   // ── Form fields ──
   const [nome, setNome] = useState("");
   const [rendimento, setRendimento] = useState("");
   const [unidade, setUnidade] = useState("unidade");
+  const [qtdProducaoInicial, setQtdProducaoInicial] = useState(""); // para novo preparo
 
   // ── Ingredients ──
   const [itens, setItens] = useState<PreparoItem[]>([]);
   const [insumoSel, setInsumoSel] = useState("");
   const [qtdUsada, setQtdUsada] = useState("");
-  const [unidadeInput, setUnidadeInput] = useState(""); // unidade escolhida ao adicionar
+  const [unidadeInput, setUnidadeInput] = useState("");
 
-  // Retorna as unidades disponíveis para input dado a unidade base do insumo
-  const getUnidadesInput = (unidadeBase: string): string[] => {
-    if (unidadeBase === "kg")    return ["kg", "g"];
-    if (unidadeBase === "litro") return ["litro", "ml"];
-    if (unidadeBase === "g")     return ["g"];
-    if (unidadeBase === "ml")    return ["ml"];
-    return [unidadeBase];
-  };
-
-  // Converte quantidade da unidade de input para a unidade base do insumo
-  const converterParaBase = (qtd: number, unidadeBase: string, unidadeUsada: string): number => {
-    if (unidadeBase === "kg" && unidadeUsada === "g")     return qtd / 1000;
-    if (unidadeBase === "litro" && unidadeUsada === "ml") return qtd / 1000;
-    return qtd;
-  };
+  // ── Dialog: Produzir Mais ──
+  const [produzirOpen, setProduzirOpen] = useState(false);
+  const [produzirPreparoId, setProduzirPreparoId] = useState<string | null>(null);
+  const [produzirPreparo, setProduzirPreparo] = useState<Preparo | null>(null);
+  const [qtdProduzir, setQtdProduzir] = useState("");
 
   // ── Queries ──
   const { data: preparos = [], isLoading } = useQuery({
@@ -106,7 +117,7 @@ export default function Preparos() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("insumos")
-        .select("id, nome, unidade_medida, custo_unitario_atual")
+        .select("id, nome, unidade_medida, custo_unitario_atual, estoque_atual, controla_estoque")
         .eq("estabelecimento_id", usuario!.estabelecimento_id)
         .order("nome");
       if (error) throw error;
@@ -114,11 +125,11 @@ export default function Preparos() {
     },
   });
 
-  // Load items when editing a preparo
+  // Load items when editing
   const loadItens = async (preparoId: string) => {
     const { data, error } = await supabase
       .from("preparo_itens")
-      .select("id, insumo_id, quantidade_usada, insumos(id, nome, unidade_medida, custo_unitario_atual)")
+      .select("id, insumo_id, quantidade_usada, insumos(id, nome, unidade_medida, custo_unitario_atual, estoque_atual, controla_estoque)")
       .eq("preparo_id", preparoId);
     if (error) throw error;
     return (data ?? []).map((d: any) => ({
@@ -129,16 +140,22 @@ export default function Preparos() {
     })) as PreparoItem[];
   };
 
-  // ── Save mutation ──
+  // ── Save mutation (criar novo preparo COM produção inicial) ──
   const saveMutation = useMutation({
     mutationFn: async () => {
       const rend = parseFloat(rendimento);
-      if (!nome.trim()) throw new Error("Informe o nome do preparo");
-      if (!rend || rend <= 0) throw new Error("Rendimento deve ser maior que zero");
-      if (itens.length === 0) throw new Error("Adicione pelo menos um insumo");
+      const qtdInicial = parseFloat(qtdProducaoInicial);
 
-      if (editId) {
-        // Update base
+      if (!nome.trim()) throw new Error("Informe o nome do preparo");
+      if (!rend || rend <= 0) throw new Error("Rendimento base deve ser maior que zero");
+      if (itens.length === 0) throw new Error("Adicione pelo menos um insumo");
+      if (!editId) {
+        // Novo preparo: produção inicial obrigatória
+        if (!qtdInicial || qtdInicial <= 0) throw new Error("Informe a quantidade a produzir");
+      }
+
+      if (editId && isEditingRecipe) {
+        // ── Editar somente a receita (não afeta produções passadas) ──
         const { error } = await supabase.from("preparos").update({
           nome: nome.trim(),
           rendimento_total: rend,
@@ -146,18 +163,13 @@ export default function Preparos() {
         }).eq("id", editId);
         if (error) throw error;
 
-        // Replace items
         await supabase.from("preparo_itens").delete().eq("preparo_id", editId);
         const { error: errItems } = await supabase.from("preparo_itens").insert(
-          itens.map(it => ({
-            preparo_id: editId,
-            insumo_id: it.insumo_id,
-            quantidade_usada: it.quantidade_usada,
-          }))
+          itens.map(it => ({ preparo_id: editId, insumo_id: it.insumo_id, quantidade_usada: it.quantidade_usada }))
         );
         if (errItems) throw errItems;
       } else {
-        // Create
+        // ── Criar novo preparo ──
         const { data: preparo, error: errPrep } = await supabase.from("preparos").insert({
           estabelecimento_id: usuario!.estabelecimento_id,
           nome: nome.trim(),
@@ -167,19 +179,49 @@ export default function Preparos() {
         if (errPrep) throw errPrep;
 
         const { error: errItems } = await supabase.from("preparo_itens").insert(
-          itens.map(it => ({
-            preparo_id: preparo.id,
-            insumo_id: it.insumo_id,
-            quantidade_usada: it.quantidade_usada,
-          }))
+          itens.map(it => ({ preparo_id: preparo.id, insumo_id: it.insumo_id, quantidade_usada: it.quantidade_usada }))
         );
         if (errItems) throw errItems;
+
+        // Executar produção inicial atomicamente
+        const { data: result, error: errProd } = await supabase
+          .rpc("executar_producao_preparo", {
+            p_preparo_id: preparo.id,
+            p_quantidade: qtdInicial,
+            p_usuario_id: usuario!.id,
+          } as any);
+        if (errProd) {
+          // Rollback manual: deletar o preparo criado
+          await supabase.from("preparos").delete().eq("id", preparo.id);
+          throw new Error(errProd.message);
+        }
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["preparos"] });
-      toast.success(editId ? "Preparo atualizado" : "Preparo criado");
+      queryClient.invalidateQueries({ queryKey: ["insumos"] });
+      toast.success(editId && isEditingRecipe ? "Receita atualizada" : "Preparo criado com produção registrada!");
       resetForm();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // ── Produzir Mais mutation ──
+  const produzirMaisMutation = useMutation({
+    mutationFn: async ({ preparoId, quantidade, usuarioId }: { preparoId: string; quantidade: number; usuarioId: string }) => {
+      const { error } = await supabase.rpc("executar_producao_preparo", {
+        p_preparo_id: preparoId,
+        p_quantidade: quantidade,
+        p_usuario_id: usuarioId,
+      } as any);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["preparos"] });
+      queryClient.invalidateQueries({ queryKey: ["insumos"] });
+      toast.success("Produção registrada com sucesso!");
+      setProduzirOpen(false);
+      setQtdProduzir("");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -201,9 +243,11 @@ export default function Preparos() {
   const resetForm = () => {
     setDialogOpen(false);
     setEditId(null);
+    setIsEditingRecipe(false);
     setNome("");
     setRendimento("");
     setUnidade("unidade");
+    setQtdProducaoInicial("");
     setItens([]);
     setInsumoSel("");
     setQtdUsada("");
@@ -215,16 +259,25 @@ export default function Preparos() {
     setDialogOpen(true);
   };
 
-  const openEdit = async (prep: Preparo) => {
+  const openEditRecipe = async (prep: Preparo) => {
     setEditId(prep.id);
+    setIsEditingRecipe(true);
     setNome(prep.nome);
     setRendimento(String(prep.rendimento_total));
     setUnidade(prep.unidade_medida);
+    setQtdProducaoInicial("");
     setInsumoSel("");
     setQtdUsada("");
     const loaded = await loadItens(prep.id);
     setItens(loaded);
     setDialogOpen(true);
+  };
+
+  const openProduzirMais = (prep: Preparo) => {
+    setProduzirPreparoId(prep.id);
+    setProduzirPreparo(prep);
+    setQtdProduzir("");
+    setProduzirOpen(true);
   };
 
   const addItem = () => {
@@ -242,15 +295,26 @@ export default function Preparos() {
     setUnidadeInput("");
   };
 
-  const removeItem = (insumo_id: string) => {
-    setItens(prev => prev.filter(i => i.insumo_id !== insumo_id));
-  };
+  const removeItem = (insumo_id: string) => setItens(prev => prev.filter(i => i.insumo_id !== insumo_id));
 
   const updateItemQtd = (insumo_id: string, val: string) => {
     const v = parseFloat(val);
     setItens(prev => prev.map(i =>
       i.insumo_id === insumo_id ? { ...i, quantidade_usada: isNaN(v) ? 0 : v } : i
     ));
+  };
+
+  // ── Preview: what can be produced with current stock ──
+  const calcMaxProducao = (items: PreparoItem[], rend: number): number => {
+    if (!items.length || rend <= 0) return 0;
+    let maxFactor = Infinity;
+    for (const it of items) {
+      const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
+      if (!ins || !ins.controla_estoque) continue;
+      const qtdPorRend = it.quantidade_usada / rend;
+      if (qtdPorRend > 0) maxFactor = Math.min(maxFactor, ins.estoque_atual / qtdPorRend);
+    }
+    return maxFactor === Infinity ? Infinity : maxFactor;
   };
 
   // ── Guards ──
@@ -262,16 +326,22 @@ export default function Preparos() {
   if (!usuario) return <Navigate to="/login" replace />;
   if (usuario.tipo !== "admin") return <Navigate to="/" replace />;
 
-  // ── Derived values for the form ──
+  // ── Derived values for form ──
   const custoTotalForm = itens.reduce((acc, it) => {
     const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
-    if (!ins) return acc;
-    return acc + ins.custo_unitario_atual * it.quantidade_usada;
+    return acc + (ins?.custo_unitario_atual ?? 0) * it.quantidade_usada;
   }, 0);
-
   const rendNum = parseFloat(rendimento) || 0;
   const custoUnitForm = rendNum > 0 ? custoTotalForm / rendNum : 0;
   const selectedInsumo = insumos.find(i => i.id === insumoSel);
+
+  // Preview for "Produzir Mais"
+  const qtdProdNum = parseFloat(qtdProduzir) || 0;
+  const fatorProd = produzirPreparo && produzirPreparo.rendimento_total > 0
+    ? qtdProdNum / produzirPreparo.rendimento_total : 0;
+
+  // Preview: insumos necessários para a produção solicitada
+  const insumosNecessarios = produzirPreparoId ? [] : [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -299,9 +369,7 @@ export default function Preparos() {
                 Cadastre pelo menos um insumo antes de criar um preparo.
               </p>
               <Link to="/configuracoes">
-                <Button size="sm" variant="outline">
-                  Ir para Configurações → Insumos
-                </Button>
+                <Button size="sm" variant="outline">Ir para Configurações → Insumos</Button>
               </Link>
             </CardContent>
           </Card>
@@ -332,6 +400,8 @@ export default function Preparos() {
                 <div className="space-y-1">
                   {preparos.map((prep, i) => {
                     const expanded = expandedId === prep.id;
+                    const estoqueAtual = Number(prep.estoque_atual ?? 0);
+                    const estoqueAlerta = estoqueAtual < prep.rendimento_total * 0.5;
                     return (
                       <div key={prep.id}>
                         {i > 0 && <Separator className="my-1" />}
@@ -343,15 +413,20 @@ export default function Preparos() {
                             <FlaskConical className="h-4 w-4 shrink-0 text-primary" />
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-foreground">{prep.nome}</p>
-                              <p className="text-xs text-muted-foreground">
-                                Rendimento: {prep.rendimento_total} {prep.unidade_medida}
-                                {" · "}
-                                Custo unitário: R$ {prep.custo_unitario_calculado.toFixed(2)}/{prep.unidade_medida}
-                              </p>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="text-xs text-muted-foreground">
+                                  Estoque: {estoqueAtual.toFixed(3)} {prep.unidade_medida}
+                                </p>
+                                {estoqueAlerta && (
+                                  <span className="text-xs text-destructive flex items-center gap-0.5">
+                                    <AlertTriangle className="h-3 w-3" /> baixo
+                                  </span>
+                                )}
+                              </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className="text-xs font-semibold text-foreground bg-secondary rounded px-2 py-0.5">
-                              R$ {prep.custo_total_calculado.toFixed(2)}
+                                R$ {Number(prep.custo_unitario_calculado).toFixed(2)}/{prep.unidade_medida}
                               </span>
                               {expanded
                                 ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -365,22 +440,28 @@ export default function Preparos() {
                           <div className="ml-7 mb-2 space-y-2 pb-1">
                             <div className="grid grid-cols-2 gap-2 text-xs bg-muted rounded-md p-2">
                               <div><span className="text-muted-foreground">Unidade:</span> <span className="font-medium">{prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Rendimento:</span> <span className="font-medium">{prep.rendimento_total} {prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Custo total:</span> <span className="font-medium">R$ {prep.custo_total_calculado.toFixed(2)}</span></div>
-                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {prep.custo_unitario_calculado.toFixed(2)}/{prep.unidade_medida}</span></div>
+                              <div><span className="text-muted-foreground">Rendimento base:</span> <span className="font-medium">{prep.rendimento_total} {prep.unidade_medida}</span></div>
+                              <div><span className="text-muted-foreground">Estoque atual:</span> <span className={`font-medium ${estoqueAlerta ? "text-destructive" : ""}`}>{estoqueAtual.toFixed(3)} {prep.unidade_medida}</span></div>
+                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {Number(prep.custo_unitario_calculado).toFixed(2)}/{prep.unidade_medida}</span></div>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 flex-wrap">
+                              <Button
+                                size="sm" variant="default" className="h-7 text-xs"
+                                onClick={(e) => { e.stopPropagation(); openProduzirMais(prep); }}
+                              >
+                                <Play className="h-3 w-3 mr-1" /> Produzir Mais
+                              </Button>
                               <Button
                                 size="sm" variant="outline" className="h-7 text-xs"
-                                onClick={(e) => { e.stopPropagation(); openEdit(prep); }}
+                                onClick={(e) => { e.stopPropagation(); openEditRecipe(prep); }}
                               >
-                                <Pencil className="h-3 w-3 mr-1" /> Editar
+                                <Pencil className="h-3 w-3 mr-1" /> Editar Receita
                               </Button>
                               <Button
                                 size="sm" variant="destructive" className="h-7 text-xs"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  if (confirm(`Excluir "${prep.nome}"?`)) deleteMutation.mutate(prep.id);
+                                  if (confirm(`Excluir "${prep.nome}"? Esta ação não pode ser desfeita.`)) deleteMutation.mutate(prep.id);
                                 }}
                                 disabled={deleteMutation.isPending}
                               >
@@ -399,20 +480,24 @@ export default function Preparos() {
         )}
       </div>
 
-      {/* ═════════════════ Dialog: Criar / Editar Preparo ═════════════════ */}
+      {/* ═══════════════════ Dialog: Criar / Editar Receita ═══════════════════ */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) resetForm(); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-primary" />
-              {editId ? "Editar Preparo" : "Novo Preparo"}
+              {isEditingRecipe ? "Editar Receita do Preparo" : "Novo Preparo"}
             </DialogTitle>
           </DialogHeader>
 
-          <form
-            onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }}
-            className="space-y-5"
-          >
+          {isEditingRecipe && (
+            <div className="flex items-start gap-2 bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2 text-xs text-destructive">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <p>Alterações na receita afetarão apenas produções futuras. Produções já realizadas não serão alteradas.</p>
+            </div>
+          )}
+
+          <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-5">
             {/* Nome */}
             <div className="space-y-2">
               <Label>Nome do preparo</Label>
@@ -420,30 +505,25 @@ export default function Preparos() {
                 value={nome}
                 onChange={e => setNome(e.target.value)}
                 placeholder="Ex: Recheio de Frango"
-                required
-                maxLength={120}
+                required maxLength={120}
               />
             </div>
 
-            {/* Unidade + Rendimento (unidade primeiro) */}
+            {/* Unidade + Rendimento */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>Unidade de rendimento</Label>
                 <Select value={unidade} onValueChange={setUnidade}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {UNIDADES.map(u => (
-                      <SelectItem key={u} value={u}>{u}</SelectItem>
-                    ))}
+                    {UNIDADES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Rendimento total ({unidade})</Label>
+                <Label>Rendimento base ({unidade})</Label>
                 <Input
-                  type="number"
-                  step="0.001"
-                  min="0.001"
+                  type="number" step="0.001" min="0.001"
                   value={rendimento}
                   onChange={e => setRendimento(e.target.value)}
                   placeholder={`Ex: 5 ${unidade}`}
@@ -451,6 +531,42 @@ export default function Preparos() {
                 />
               </div>
             </div>
+
+            {/* Produção inicial (somente ao criar) */}
+            {!isEditingRecipe && (
+              <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
+                <Label className="text-sm font-semibold text-primary">
+                  Produção inicial ({unidade})
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Informe a quantidade que você já produziu. Os insumos serão debitados automaticamente.
+                </p>
+                <Input
+                  type="number" step="0.001" min="0.001"
+                  value={qtdProducaoInicial}
+                  onChange={e => setQtdProducaoInicial(e.target.value)}
+                  placeholder={`Ex: 5 ${unidade}`}
+                  required
+                />
+                {itens.length > 0 && rendNum > 0 && qtdProducaoInicial && (
+                  <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                    <p className="font-medium">Insumos que serão debitados:</p>
+                    {itens.map(it => {
+                      const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
+                      const fator = (parseFloat(qtdProducaoInicial) || 0) / rendNum;
+                      const qtdNec = it.quantidade_usada * fator;
+                      const semEstoque = ins?.controla_estoque && (ins?.estoque_atual ?? 0) < qtdNec;
+                      return (
+                        <p key={it.insumo_id} className={semEstoque ? "text-destructive" : ""}>
+                          • {ins?.nome ?? "?"}: {qtdNec.toFixed(3)} {ins?.unidade_medida}
+                          {semEstoque && ` (disponível: ${ins?.estoque_atual?.toFixed(3)})`}
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             <Separator />
 
@@ -460,29 +576,25 @@ export default function Preparos() {
               <div className="space-y-2">
                 <Label className="text-xs">Insumo</Label>
                 <Select value={insumoSel} onValueChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o insumo" />
-                  </SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Selecione o insumo" /></SelectTrigger>
                   <SelectContent>
                     {insumos
                       .filter(i => !itens.some(it => it.insumo_id === i.id))
                       .map(i => (
                         <SelectItem key={i.id} value={i.id}>
                           {i.nome} · R$ {i.custo_unitario_atual.toFixed(2)}/{i.unidade_medida}
+                          {i.controla_estoque ? ` (est: ${Number(i.estoque_atual).toFixed(2)})` : ""}
                         </SelectItem>
                       ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Quantidade + unidade de entrada */}
               <div className="flex gap-2">
                 <div className="flex-1 space-y-2">
                   <Label className="text-xs">Quantidade</Label>
                   <Input
-                    type="number"
-                    step="0.001"
-                    min="0.001"
+                    type="number" step="0.001" min="0.001"
                     value={qtdUsada}
                     onChange={e => setQtdUsada(e.target.value)}
                     placeholder="Ex: 150"
@@ -490,7 +602,6 @@ export default function Preparos() {
                   />
                 </div>
 
-                {/* Seletor de unidade (só aparece se houver mais de uma opção) */}
                 {selectedInsumo && (() => {
                   const opts = getUnidadesInput(selectedInsumo.unidade_medida);
                   const currentUnit = unidadeInput || opts[0];
@@ -498,9 +609,7 @@ export default function Preparos() {
                     return (
                       <div className="space-y-2">
                         <Label className="text-xs">Unidade</Label>
-                        <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">
-                          {opts[0]}
-                        </div>
+                        <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">{opts[0]}</div>
                       </div>
                     );
                   }
@@ -508,9 +617,7 @@ export default function Preparos() {
                     <div className="space-y-2">
                       <Label className="text-xs">Unidade</Label>
                       <Select value={currentUnit} onValueChange={setUnidadeInput}>
-                        <SelectTrigger className="w-24">
-                          <SelectValue />
-                        </SelectTrigger>
+                        <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {opts.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
                         </SelectContent>
@@ -519,11 +626,10 @@ export default function Preparos() {
                   );
                 })()}
 
-                {/* Custo parcial — sempre na unidade base */}
                 {insumoSel && qtdUsada && selectedInsumo && (
                   <div className="space-y-2">
                     <Label className="text-xs">Custo parcial</Label>
-                    <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm font-medium">
+                    <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm font-medium whitespace-nowrap">
                       R$ {(selectedInsumo.custo_unitario_atual * converterParaBase(parseFloat(qtdUsada) || 0, selectedInsumo.unidade_medida, unidadeInput || getUnidadesInput(selectedInsumo.unidade_medida)[0])).toFixed(2)}
                     </div>
                   </div>
@@ -531,12 +637,8 @@ export default function Preparos() {
               </div>
 
               <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="w-full"
-                onClick={addItem}
-                disabled={!insumoSel || !qtdUsada}
+                type="button" size="sm" variant="outline" className="w-full"
+                onClick={addItem} disabled={!insumoSel || !qtdUsada}
               >
                 <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
               </Button>
@@ -548,7 +650,7 @@ export default function Preparos() {
                 <p className="text-sm font-medium text-foreground">Insumos do preparo</p>
                 {itens.map((it) => {
                   const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
-                  const custoP = ins ? ins.custo_unitario_atual * it.quantidade_usada : 0;
+                  const custoP = (ins?.custo_unitario_atual ?? 0) * it.quantidade_usada;
                   return (
                     <div key={it.insumo_id} className="flex items-center gap-2 text-sm">
                       <div className="flex-1 min-w-0">
@@ -556,23 +658,13 @@ export default function Preparos() {
                         <p className="text-xs text-muted-foreground">R$ {custoP.toFixed(2)}</p>
                       </div>
                       <Input
-                        type="number"
-                        step="0.001"
-                        min="0.001"
+                        type="number" step="0.001" min="0.001"
                         value={String(it.quantidade_usada)}
                         onChange={e => updateItemQtd(it.insumo_id, e.target.value)}
                         className="w-24 h-8 text-sm"
                       />
-                      <span className="text-xs text-muted-foreground w-10 shrink-0">
-                        {ins?.unidade_medida}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 shrink-0"
-                        onClick={() => removeItem(it.insumo_id)}
-                      >
+                      <span className="text-xs text-muted-foreground w-10 shrink-0">{ins?.unidade_medida}</span>
+                      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => removeItem(it.insumo_id)}>
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                       </Button>
                     </div>
@@ -587,18 +679,16 @@ export default function Preparos() {
                 <Separator />
                 <div className="bg-muted rounded-md p-3 space-y-1 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Custo total do preparo</span>
+                    <span className="text-muted-foreground">Custo total (receita base)</span>
                     <span className="font-semibold text-foreground">R$ {custoTotalForm.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Rendimento</span>
-                    <span className="font-semibold text-foreground">
-                      {rendNum > 0 ? `${rendNum} ${unidade}` : "—"}
-                    </span>
+                    <span className="text-muted-foreground">Rendimento base</span>
+                    <span className="font-semibold text-foreground">{rendNum > 0 ? `${rendNum} ${unidade}` : "—"}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground font-medium">Custo por {unidade}</span>
+                    <span className="text-muted-foreground font-medium">Custo por {unidade || "un"}</span>
                     <span className="font-bold text-foreground">
                       {rendNum > 0 ? `R$ ${custoUnitForm.toFixed(2)}` : "—"}
                     </span>
@@ -607,16 +697,122 @@ export default function Preparos() {
               </>
             )}
 
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={saveMutation.isPending}
-            >
-              {saveMutation.isPending ? "Salvando..." : editId ? "Salvar alterações" : "Criar Preparo"}
+            <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
+              {saveMutation.isPending
+                ? "Salvando..."
+                : isEditingRecipe
+                  ? "Salvar alterações na receita"
+                  : "Salvar e Produzir"}
             </Button>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* ═══════════════════ Dialog: Produzir Mais ════════════════════════════ */}
+      <Dialog open={produzirOpen} onOpenChange={(o) => { if (!o) { setProduzirOpen(false); setQtdProduzir(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Play className="h-4 w-4 text-primary" />
+              Produzir Mais: {produzirPreparo?.nome}
+            </DialogTitle>
+          </DialogHeader>
+
+          {produzirPreparo && (
+            <div className="space-y-4">
+              <div className="bg-muted rounded-md p-3 text-xs space-y-1">
+                <p><span className="text-muted-foreground">Estoque atual:</span> <span className="font-semibold">{Number(produzirPreparo.estoque_atual).toFixed(3)} {produzirPreparo.unidade_medida}</span></p>
+                <p><span className="text-muted-foreground">Rendimento base da receita:</span> <span className="font-semibold">{produzirPreparo.rendimento_total} {produzirPreparo.unidade_medida}</span></p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Quantidade a produzir ({produzirPreparo.unidade_medida})</Label>
+                <Input
+                  type="number" step="0.001" min="0.001"
+                  value={qtdProduzir}
+                  onChange={e => setQtdProduzir(e.target.value)}
+                  placeholder={`Ex: ${produzirPreparo.rendimento_total}`}
+                  autoFocus
+                />
+              </div>
+
+              {/* Preview dos insumos necessários */}
+              {qtdProdNum > 0 && produzirPreparo.rendimento_total > 0 && (
+                <div className="rounded-md border p-3 space-y-1.5 text-xs">
+                  <p className="font-medium text-foreground">Insumos necessários:</p>
+                  <InsumoPreview
+                    preparoId={produzirPreparoId!}
+                    qtdProduzir={qtdProdNum}
+                    rendimentoBase={produzirPreparo.rendimento_total}
+                    insumos={insumos}
+                  />
+                </div>
+              )}
+
+              <Button
+                className="w-full"
+                onClick={() => {
+                  if (!qtdProdNum || qtdProdNum <= 0) { toast.error("Informe uma quantidade válida"); return; }
+                  produzirMaisMutation.mutate({
+                    preparoId: produzirPreparoId!,
+                    quantidade: qtdProdNum,
+                    usuarioId: usuario!.id,
+                  });
+                }}
+                disabled={produzirMaisMutation.isPending || !qtdProduzir}
+              >
+                {produzirMaisMutation.isPending ? "Produzindo..." : "Confirmar Produção"}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+// ─── Sub-component: Preview dos insumos para produção ────────────────────────
+
+function InsumoPreview({
+  preparoId, qtdProduzir, rendimentoBase, insumos
+}: {
+  preparoId: string;
+  qtdProduzir: number;
+  rendimentoBase: number;
+  insumos: Insumo[];
+}) {
+  const fator = qtdProduzir / rendimentoBase;
+
+  const { data: items = [] } = useQuery({
+    queryKey: ["preparo-itens-preview", preparoId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("preparo_itens")
+        .select("insumo_id, quantidade_usada")
+        .eq("preparo_id", preparoId);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  if (!items.length) return <p className="text-muted-foreground">Nenhum insumo carregado.</p>;
+
+  return (
+    <>
+      {items.map((it) => {
+        const ins = insumos.find(i => i.id === it.insumo_id);
+        const qtdNec = it.quantidade_usada * fator;
+        const semEstoque = ins?.controla_estoque && (ins?.estoque_atual ?? 0) < qtdNec;
+        return (
+          <div key={it.insumo_id} className={`flex justify-between ${semEstoque ? "text-destructive" : "text-foreground"}`}>
+            <span>{ins?.nome ?? it.insumo_id}</span>
+            <span className="font-medium">
+              {qtdNec.toFixed(3)} {ins?.unidade_medida}
+              {semEstoque && ` ⚠ (disp: ${ins?.estoque_atual?.toFixed(3)})`}
+            </span>
+          </div>
+        );
+      })}
+    </>
   );
 }
