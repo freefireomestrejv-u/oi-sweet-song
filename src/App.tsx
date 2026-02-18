@@ -27,6 +27,7 @@ import DashboardConsolidado from "./pages/DashboardConsolidado";
 import GastosFinanceiros from "./pages/GastosFinanceiros";
 import HistoricoFinanceiro from "./pages/HistoricoFinanceiro";
 import ProjecaoEstoque from "./pages/ProjecaoEstoque";
+import Metas from "./pages/Metas";
 import SelecionarUnidade from "./pages/SelecionarUnidade";
 import NotFound from "./pages/NotFound";
 
@@ -78,6 +79,7 @@ const App = () => (
                 <Route path="/gastos-financeiros" element={<ProtectedRoute><GastosFinanceiros /></ProtectedRoute>} />
                 <Route path="/historico-financeiro" element={<ProtectedRoute><HistoricoFinanceiro /></ProtectedRoute>} />
                 <Route path="/projecao-estoque" element={<ProtectedRoute><ProjecaoEstoque /></ProtectedRoute>} />
+                <Route path="/metas" element={<ProtectedRoute><Metas /></ProtectedRoute>} />
                 <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
