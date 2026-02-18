@@ -1268,7 +1268,7 @@ export type Database = {
           motivo: string | null
           observacao: string | null
           preparo_id: string | null
-          produto_id: string
+          produto_id: string | null
           quantidade: number
           responsavel: string | null
           tipo_perda: string
@@ -1285,7 +1285,7 @@ export type Database = {
           motivo?: string | null
           observacao?: string | null
           preparo_id?: string | null
-          produto_id: string
+          produto_id?: string | null
           quantidade: number
           responsavel?: string | null
           tipo_perda?: string
@@ -1302,7 +1302,7 @@ export type Database = {
           motivo?: string | null
           observacao?: string | null
           preparo_id?: string | null
-          produto_id?: string
+          produto_id?: string | null
           quantidade?: number
           responsavel?: string | null
           tipo_perda?: string
