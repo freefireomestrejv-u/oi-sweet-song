@@ -29,6 +29,7 @@ type ItemProducao = {
 type ComandaProducao = {
   id: string;
   numero: number;
+  numero_diario: number;
   nome_cliente: string | null;
   numero_mesa: string | null;
   status_producao: "pendente" | "em_preparo" | "parcial" | "concluido";
@@ -51,7 +52,7 @@ function quantidadePendente(item: ItemProducao) {
 async function fetchComandasProducao(estabelecimentoId: string): Promise<ComandaProducao[]> {
   const { data: comandas, error } = await supabase
     .from("comandas")
-    .select("id, numero, nome_cliente, numero_mesa, status_producao, created_at")
+    .select("id, numero, numero_diario, nome_cliente, numero_mesa, status_producao, created_at")
     .eq("estabelecimento_id", estabelecimentoId)
     .eq("status", "aberta")
     .neq("status_producao", "concluido")
@@ -242,7 +243,11 @@ function ComandaCard({ comanda, onEmPreparo, onEnviadoCompleto, onEnviadoParcial
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="font-bold text-foreground text-base">{comandaLabel(comanda)}</span>
-            <span className="text-xs text-muted-foreground font-mono">#{comanda.numero}</span>
+            {comanda.numero_diario > 0 && (
+              <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                #{comanda.numero_diario}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {isPendente && (

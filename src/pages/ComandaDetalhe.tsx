@@ -497,6 +497,7 @@ export default function ComandaDetalhe() {
     : comanda.numero_mesa
       ? `Mesa ${comanda.numero_mesa}`
       : `Comanda #${comanda.numero}`;
+  const numeroDiario = (comanda as any).numero_diario as number | undefined;
 
   // Adicionais preenchidos (para resumo)
   const adicionaisPreenchidos = adicionaisConfig.filter((a) => {
@@ -644,8 +645,13 @@ export default function ComandaDetalhe() {
         <Link to="/comandas">
           <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
         </Link>
-        <div className="flex-1">
-          <h1 className="text-xl font-bold text-foreground">{comandaTitle}</h1>
+        <div className="flex-1 flex items-center gap-2 min-w-0">
+          <h1 className="text-xl font-bold text-foreground truncate">{comandaTitle}</h1>
+          {numeroDiario > 0 && (
+            <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
+              #{numeroDiario}
+            </span>
+          )}
         </div>
         <Badge variant={isAberta ? "default" : "secondary"}>{comanda.status}</Badge>
       </header>
