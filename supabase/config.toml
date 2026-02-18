@@ -2,3 +2,10 @@ project_id = "thvyqjljhhpzkuytgznl"
 
 [functions.create-atendente]
 verify_jwt = false
+
+[functions.create-funcionario]
+verify_jwt = false
+
+[functions.update-funcionario]
+verify_jwt = false
+
