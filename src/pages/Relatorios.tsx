@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, BarChart3, Users, ShoppingBag, CreditCard, Wallet,
   Lock, TrendingUp, TrendingDown, CheckCircle2, ChevronDown, ChevronRight,
+  Package,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -316,6 +317,27 @@ export default function Relatorios() {
       </header>
 
       <div className="max-w-2xl mx-auto p-4 space-y-6">
+
+        {/* ─── Projeção por Estoque (acesso rápido) ─── */}
+        <Link to="/projecao-estoque" className="block">
+          <Card className="hover:bg-muted/30 transition-colors cursor-pointer border-primary/20">
+            <CardContent className="pt-4 pb-4 px-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-primary/10 shrink-0">
+                  <Package className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">Projeção por Estoque</p>
+                  <p className="text-xs text-muted-foreground">
+                    Veja quanto pode faturar com o estoque atual de insumos
+                  </p>
+                </div>
+                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+
         {/* ─── Filtro de período ─── */}
         <Card>
           <CardHeader className="pb-3">
