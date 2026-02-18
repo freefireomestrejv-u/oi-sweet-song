@@ -47,6 +47,7 @@ type ProdutoProjecao = {
   faturamento_potencial: number;
   custo_total: number;
   lucro_bruto: number;
+  tipo: "ficha_tecnica" | "estoque_fixo";
 };
 
 type TotaisProjecao = {
@@ -232,6 +233,7 @@ export default function ProjecaoEstoque() {
           faturamento_potencial: Number(p.faturamento_potencial ?? 0),
           custo_total: Number(p.custo_total ?? 0),
           lucro_bruto: Number(p.lucro_bruto ?? 0),
+          tipo: (p.tipo === "estoque_fixo" ? "estoque_fixo" : "ficha_tecnica") as "ficha_tecnica" | "estoque_fixo",
         }))
         .sort((a, b) => b.faturamento_potencial - a.faturamento_potencial);
 
@@ -407,10 +409,20 @@ export default function ProjecaoEstoque() {
             ) : (
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
+                  <CardTitle className="text-base flex items-center gap-2 flex-wrap">
                     <BarChart3 className="h-4 w-4 text-primary" />
                     Projeção por Produto
                     <Badge variant="secondary" className="ml-1">{produtos.length}</Badge>
+                    <div className="flex items-center gap-2 ml-auto text-xs font-normal">
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        <span className="inline-block w-2 h-2 rounded-full bg-primary/50"></span>
+                        Ficha técnica
+                      </span>
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        <span className="inline-block w-2 h-2 rounded-full bg-muted-foreground/40"></span>
+                        Preço fixo
+                      </span>
+                    </div>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-0 pb-0">
@@ -419,7 +431,7 @@ export default function ProjecaoEstoque() {
                       <TableHeader>
                         <TableRow>
                           <TableHead className="pl-6">Produto</TableHead>
-                          <TableHead>Insumo limitante</TableHead>
+                          <TableHead>Limitante / Estoque</TableHead>
                           <TableHead className="text-right">Qtd. máx.</TableHead>
                           <TableHead className="text-right">Faturamento</TableHead>
                           <TableHead className="text-right">Custo</TableHead>
@@ -430,21 +442,34 @@ export default function ProjecaoEstoque() {
                         {produtos.map((p) => (
                           <TableRow key={p.produto_id}>
                             <TableCell className="pl-6">
-                              <div>
-                                <p className="font-medium text-foreground text-sm">{p.nome}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  Venda: {fmt(p.preco_venda)} · Custo unit.: {fmt(p.preco_custo)}
-                                </p>
+                              <div className="flex items-start gap-2">
+                                <span
+                                  className={`mt-1.5 inline-block w-2 h-2 rounded-full shrink-0 ${
+                                    p.tipo === "ficha_tecnica"
+                                      ? "bg-primary/50"
+                                      : "bg-muted-foreground/40"
+                                  }`}
+                                />
+                                <div>
+                                  <p className="font-medium text-foreground text-sm">{p.nome}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    Venda: {fmt(p.preco_venda)} · Custo unit.: {fmt(p.preco_custo)}
+                                  </p>
+                                </div>
                               </div>
                             </TableCell>
                             <TableCell>
-                              {p.insumo_limitante ? (
-                                <div className="flex items-center gap-1.5">
-                                  <AlertTriangle className="h-3 w-3 text-[hsl(38,92%,50%)] shrink-0" />
-                                  <span className="text-xs text-muted-foreground">{p.insumo_limitante}</span>
-                                </div>
+                              {p.tipo === "ficha_tecnica" ? (
+                                p.insumo_limitante ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <AlertTriangle className="h-3 w-3 text-[hsl(38,92%,50%)] shrink-0" />
+                                    <span className="text-xs text-muted-foreground">{p.insumo_limitante}</span>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">—</span>
+                                )
                               ) : (
-                                <span className="text-xs text-muted-foreground">—</span>
+                                <span className="text-xs text-muted-foreground italic">Estoque disponível</span>
                               )}
                             </TableCell>
                             <TableCell className="text-right">
