@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useUnidades } from "@/hooks/useUnidades";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   BookOpen, ClipboardList, LogOut, Settings, Wallet,
-  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat, LayoutDashboard, Receipt,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat, LayoutDashboard, Receipt, Building2, Globe,
 } from "lucide-react";
 
 export default function Dashboard() {
   const { usuario, loading, signOut } = useAuth();
+  const { unidades, unidadeAtiva, isGrupo } = useUnidades();
   const navigate = useNavigate();
   const [producaoOpen, setProducaoOpen] = useState(false);
 
@@ -29,9 +32,20 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b px-4 py-3 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground">Painel</h1>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">{usuario.nome}</span>
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Painel</h1>
+          {isGrupo && unidadeAtiva && (
+            <p className="text-xs text-muted-foreground">{unidadeAtiva.nome}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {isGrupo && (
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => navigate("/selecionar-unidade")}>
+              <Building2 className="h-3.5 w-3.5" />
+              Trocar
+            </Button>
+          )}
+          <span className="text-sm text-muted-foreground hidden sm:block">{usuario.nome}</span>
           <Button variant="ghost" size="icon" onClick={signOut}>
             <LogOut className="h-4 w-4" />
           </Button>
@@ -40,7 +54,23 @@ export default function Dashboard() {
 
       <div className="max-w-2xl mx-auto p-4 space-y-3">
 
-        {/* Comandas — apenas admin e atendente */}
+        {/* Dashboard Consolidado — apenas quando tem múltiplas unidades */}
+        {isAdmin && isGrupo && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors border-primary/30" onClick={() => navigate("/dashboard-consolidado")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <Globe className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-foreground">Visão Consolidada</span>
+                  <Badge variant="outline" className="text-xs">Grupo</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">Métricas de todas as unidades</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
+
         {!isBalconista && (
           <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/comandas")}>
             <CardContent className="flex items-center gap-4 py-4 px-4">
