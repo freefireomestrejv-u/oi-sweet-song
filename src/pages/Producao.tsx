@@ -57,23 +57,29 @@ async function fetchComandasProducao(estabelecimentoId: string): Promise<Comanda
     .neq("status_producao", "concluido")
     .order("created_at", { ascending: true });
 
-  if (error || !comandas) return [];
+  if (error || !comandas || comandas.length === 0) return [];
 
-  // For each comanda, fetch its pending/in-progress items
+  const comandaIds = (comandas as any[]).map((c) => c.id);
+
+  // Single batch query for all items instead of N+1
+  const { data: todosItens } = await supabase
+    .from("comanda_itens")
+    .select("id, comanda_id, produto_id, nome_produto, quantidade, quantidade_pedida, quantidade_enviada, status_item, ordem_chegada, observacao_item, modo")
+    .in("comanda_id", comandaIds)
+    .neq("status_item", "concluido")
+    .order("ordem_chegada", { ascending: true });
+
+  const itensPorComanda: Record<string, ItemProducao[]> = {};
+  for (const item of (todosItens ?? []) as ItemProducao[]) {
+    if (!itensPorComanda[item.comanda_id]) itensPorComanda[item.comanda_id] = [];
+    itensPorComanda[item.comanda_id].push(item);
+  }
+
   const result: ComandaProducao[] = [];
   for (const c of comandas as any[]) {
-    const { data: itens } = await supabase
-      .from("comanda_itens")
-      .select("id, comanda_id, produto_id, nome_produto, quantidade, quantidade_pedida, quantidade_enviada, status_item, ordem_chegada, observacao_item, modo")
-      .eq("comanda_id", c.id)
-      .neq("status_item", "concluido")
-      .order("ordem_chegada", { ascending: true });
-
-    if (itens && itens.length > 0) {
-      result.push({
-        ...c,
-        itens: itens as ItemProducao[],
-      });
+    const itens = itensPorComanda[c.id] ?? [];
+    if (itens.length > 0) {
+      result.push({ ...c, itens });
     }
   }
 
@@ -264,7 +270,7 @@ function ComandaCard({ comanda, onEmPreparo, onEnviadoCompleto, onEnviadoParcial
             return (
               <div key={item.id} className="flex items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-bold text-foreground shrink-0">{item.quantidade_pedida}x</span>
+                  <span className="font-bold text-foreground shrink-0">{pendente}x</span>
                   <span className="text-foreground truncate">{item.nome_produto}</span>
                   {item.observacao_item && (
                     <span className="text-xs text-muted-foreground italic truncate">({item.observacao_item})</span>
