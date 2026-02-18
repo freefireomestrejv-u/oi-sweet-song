@@ -206,18 +206,30 @@ export default function UsuariosConfig() {
     setSaving(true);
     try {
       if (editingUser) {
-        // Update existing user
-        const updateData: any = {
-          nome: nome.trim(),
-          cargo_id: cargoId || null,
-        };
-        if (senha.trim()) updateData.senha = senha.trim(); // handled via edge function if needed
-
+        // Update name and cargo
         const { error } = await supabase
           .from("usuarios")
-          .update(updateData)
+          .update({ nome: nome.trim(), cargo_id: cargoId || null })
           .eq("id", editingUser.id);
         if (error) throw error;
+
+        // Update password via edge function if provided
+        if (senha.trim()) {
+          const { data: { session } } = await supabase.auth.getSession();
+          const res = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/update-funcionario`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${session?.access_token}`,
+              },
+              body: JSON.stringify({ usuario_id: editingUser.id, senha: senha.trim() }),
+            }
+          );
+          const result = await res.json();
+          if (!res.ok) throw new Error(result.error ?? "Erro ao atualizar senha");
+        }
 
         // Update sobrescritas
         await supabase.from("permissoes_usuario").delete().eq("usuario_id", editingUser.id);
