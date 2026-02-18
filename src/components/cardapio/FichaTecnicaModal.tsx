@@ -156,13 +156,25 @@ export default function FichaTecnicaModal({
     },
   });
 
+  // Load saved ficha when editing an existing product
   useEffect(() => {
     if (produtoId && (fichaInsumos.length > 0 || fichaPreparos.length > 0)) {
       setIngredientes([...fichaInsumos, ...fichaPreparos]);
-    } else if (!produtoId) {
-      setIngredientes(ingredientesIniciais);
     }
   }, [fichaInsumos, fichaPreparos, produtoId]);
+
+  // Sync back from parent only when the modal first opens for a new product
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      initializedRef.current = false;
+      return;
+    }
+    if (!produtoId && !initializedRef.current) {
+      initializedRef.current = true;
+      setIngredientes(ingredientesIniciais);
+    }
+  }, [open]);
 
   // Recalculate cost — use refs to avoid stale closure loops
   const onCustoChangeRef = useRef(onCustoChange);
