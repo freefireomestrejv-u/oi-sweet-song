@@ -92,8 +92,8 @@ export default function ComandaDetalhe() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  // UI state
-  const [modoEdicao, setModoEdicao] = useState(false);
+  // UI state — começa em modo edição para abrir direto no cardápio
+  const [modoEdicao, setModoEdicao] = useState(true);
   const [categoriaSel, setCategoriaSel] = useState<string | null>(null);
   const [modoItem, setModoItem] = useState<"aqui" | "viagem">("aqui");
   const [pagamentoOpen, setPagamentoOpen] = useState(false);
@@ -280,7 +280,7 @@ export default function ComandaDetalhe() {
     itens.find((i) => i.produto_id === produtoId && i.modo === modo);
 
   // ─── Mutations ─────────────────────────────────────────────────────────────
-  // Adicionar/incrementar item - SEM enviar para balcão (só vai ao salvar/fechar)
+  // Adicionar/incrementar item com optimistic update para resposta imediata
   const addOrIncrementMutation = useMutation({
     mutationFn: async ({ produto, modo }: {
       produto: { id: string; nome: string; preco_venda: number; setor?: string };
@@ -292,7 +292,7 @@ export default function ComandaDetalhe() {
         const { error } = await supabase.from("comanda_itens").update({ quantidade: newQty }).eq("id", existing.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("comanda_itens").insert({
+        const { data: novoItem, error } = await supabase.from("comanda_itens").insert({
           comanda_id: id!,
           produto_id: produto.id,
           nome_produto: produto.nome,
@@ -300,12 +300,64 @@ export default function ComandaDetalhe() {
           quantidade: 1,
           subtotal: produto.preco_venda,
           modo,
-        });
+        }).select().single();
         if (error) throw error;
+        // Atualiza o cache com o item real retornado do banco
+        if (novoItem) {
+          queryClient.setQueryData(["comanda-itens", id], (old: ComandaItem[] = []) => {
+            // Remove o optimistic e adiciona o real
+            return [...old.filter((i) => i.produto_id !== produto.id || i.modo !== modo), novoItem as ComandaItem];
+          });
+        }
       }
     },
-    onError: () => toast.error("Erro ao adicionar item"),
-    onSettled: invalidate,
+    onMutate: async ({ produto, modo }) => {
+      // Cancela refetch pendente
+      await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
+      const previousItens = queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]);
+
+      // Optimistic update imediato
+      queryClient.setQueryData(["comanda-itens", id], (old: ComandaItem[] = []) => {
+        const existing = old.find((i) => i.produto_id === produto.id && i.modo === modo);
+        if (existing) {
+          return old.map((i) =>
+            i.produto_id === produto.id && i.modo === modo
+              ? { ...i, quantidade: i.quantidade + 1, subtotal: i.preco_unitario * (i.quantidade + 1) }
+              : i
+          );
+        }
+        // Novo item temporário
+        return [
+          ...old,
+          {
+            id: `temp-${produto.id}-${modo}`,
+            comanda_id: id!,
+            produto_id: produto.id,
+            nome_produto: produto.nome,
+            preco_unitario: produto.preco_venda,
+            quantidade: 1,
+            subtotal: produto.preco_venda,
+            modo,
+            observacao_item: null,
+            created_at: new Date().toISOString(),
+          } as ComandaItem,
+        ];
+      });
+
+      return { previousItens };
+    },
+    onError: (_err, _vars, context) => {
+      // Reverte em caso de erro
+      if (context?.previousItens) {
+        queryClient.setQueryData(["comanda-itens", id], context.previousItens);
+      }
+      toast.error("Erro ao adicionar item");
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
+      queryClient.invalidateQueries({ queryKey: ["comanda", id] });
+      queryClient.invalidateQueries({ queryKey: ["comandas"] });
+    },
   });
 
   const updateQtdMutation = useMutation({
@@ -318,8 +370,28 @@ export default function ComandaDetalhe() {
         if (error) throw error;
       }
     },
-    onError: () => toast.error("Erro ao atualizar item"),
-    onSettled: invalidate,
+    onMutate: async ({ itemId, qtd }) => {
+      await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
+      const previousItens = queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]);
+      queryClient.setQueryData(["comanda-itens", id], (old: ComandaItem[] = []) => {
+        if (qtd < 1) return old.filter((i) => i.id !== itemId);
+        return old.map((i) =>
+          i.id === itemId ? { ...i, quantidade: qtd, subtotal: i.preco_unitario * qtd } : i
+        );
+      });
+      return { previousItens };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previousItens) {
+        queryClient.setQueryData(["comanda-itens", id], context.previousItens);
+      }
+      toast.error("Erro ao atualizar item");
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
+      queryClient.invalidateQueries({ queryKey: ["comanda", id] });
+      queryClient.invalidateQueries({ queryKey: ["comandas"] });
+    },
   });
 
   // Salvar adicionais no banco
