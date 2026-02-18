@@ -33,6 +33,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const [controlaEstoque, setControlaEstoque] = useState(false);
   const [estoqueMinimo, setEstoqueMinimo] = useState("0");
   const [modoCusto, setModoCusto] = useState<"manual" | "insumos">("manual");
+  const [setor, setSetor] = useState<string>("cozinha");
   const [custoInsumos, setCustoInsumos] = useState(0);
   const [fichaOpen, setFichaOpen] = useState(false);
   const [ingredientesPendentes, setIngredientesPendentes] = useState<Ingrediente[]>([]);
@@ -102,7 +103,8 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
           controla_estoque: controlaEstoque,
           estoque_minimo: estoqueMin,
           modo_custo: modoCusto,
-        }).eq("id", editId);
+          setor,
+        } as any).eq("id", editId);
         if (error) throw error;
       } else {
         const { data: novoProduto, error } = await supabase.from("produtos").insert({
@@ -114,7 +116,8 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
           estoque_minimo: estoqueMin,
           estabelecimento_id: estabelecimentoId,
           modo_custo: modoCusto,
-        }).select().single();
+          setor,
+        } as any).select().single();
         if (error) throw error;
 
         // Save ficha técnica for new product with insumos mode
@@ -183,6 +186,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setControlaEstoque(false);
     setEstoqueMinimo("0");
     setModoCusto("manual");
+    setSetor("cozinha");
     setCustoInsumos(0);
     setIngredientesPendentes([]);
   };
@@ -196,6 +200,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setControlaEstoque((p as any).controla_estoque ?? false);
     setEstoqueMinimo(String((p as any).estoque_minimo ?? 0));
     setModoCusto((p as any).modo_custo ?? "manual");
+    setSetor((p as any).setor ?? "cozinha");
     setCustoInsumos(custosInsumos[p.id] ?? 0);
     setDialogOpen(true);
   };
@@ -253,6 +258,18 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Setor de Impressão</Label>
+                  <Select value={setor} onValueChange={setSetor}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cozinha">Cozinha</SelectItem>
+                      <SelectItem value="bar">Bar</SelectItem>
+                      <SelectItem value="geral">Geral</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Para qual setor os pedidos deste produto serão impressos</p>
                 </div>
 
                 <Separator />

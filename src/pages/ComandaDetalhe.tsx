@@ -10,8 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, Minus, Plus, Save } from "lucide-react";
+import { ArrowLeft, Lock, Minus, Plus, Save, Clock, CheckCircle, XCircle, Printer } from "lucide-react";
 
 type ComandaItem = {
   id: string;
@@ -74,7 +75,46 @@ export default function ComandaDetalhe() {
     },
   });
 
+  // Fila de impressão dos itens desta comanda
+  const { data: filaStatus = [] } = useQuery({
+    queryKey: ["fila-status", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data } = await (supabase as any)
+        .from("fila_impressao")
+        .select("item_id, status")
+        .eq("comanda_id", id!);
+      return (data ?? []) as { item_id: string; status: string }[];
+    },
+  });
+
   const { data: cardapio = [] } = useCardapioAtivo();
+
+  // Helper: get print status for an item
+  const getItemPrintStatus = (itemId: string): string | null => {
+    const entry = filaStatus.find((f) => f.item_id === itemId);
+    return entry?.status ?? null;
+  };
+
+  // Helper: enqueue item in fila_impressao (idempotent for first time)
+  const enqueueImpressao = useCallback(async (itemId: string, produto: { setor?: string }) => {
+    if (!id || !usuario) return;
+    // Check if already queued
+    const { data: existing } = await (supabase as any)
+      .from("fila_impressao")
+      .select("id")
+      .eq("item_id", itemId)
+      .single();
+    if (existing) return; // already queued, skip
+    await (supabase as any).from("fila_impressao").insert({
+      comanda_id: id,
+      item_id: itemId,
+      estabelecimento_id: usuario.estabelecimento_id,
+      setor: (produto as any).setor ?? "cozinha",
+      status: "pendente",
+    });
+    queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
+  }, [id, usuario, queryClient]);
 
   if (!categoriaSel && cardapio.length > 0) {
     setCategoriaSel(cardapio[0].id);
@@ -202,6 +242,7 @@ export default function ComandaDetalhe() {
     queryClient.invalidateQueries({ queryKey: ["comanda", id] });
     queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
     queryClient.invalidateQueries({ queryKey: ["comandas"] });
+    queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
   };
 
   // Realtime subscription
@@ -216,6 +257,9 @@ export default function ComandaDetalhe() {
       .on("postgres_changes", { event: "*", schema: "public", table: "comandas", filter: `id=eq.${id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ["comanda", id] });
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "fila_impressao" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
+      })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
@@ -223,16 +267,28 @@ export default function ComandaDetalhe() {
 
   // --- Mutations ---
   const addOrIncrementMutation = useMutation({
-    mutationFn: async ({ produto, existingId, newQty }: { produto: { id: string; nome: string; preco_venda: number }; existingId?: string; newQty: number }) => {
+    mutationFn: async ({ produto, existingId, newQty, isNew }: { produto: { id: string; nome: string; preco_venda: number; setor?: string }; existingId?: string; newQty: number; isNew: boolean }) => {
       if (existingId) {
         const { error } = await supabase.from("comanda_itens").update({ quantidade: newQty }).eq("id", existingId);
         if (error) throw error;
+        // On quantity increase, enqueue reprint for existing item
+        if (isNew === false) {
+          await (supabase as any)
+            .from("fila_impressao")
+            .update({ status: "pendente" })
+            .eq("item_id", existingId);
+          queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
+        }
       } else {
-        const { error } = await supabase.from("comanda_itens").insert({
+        const { data: novoItem, error } = await supabase.from("comanda_itens").insert({
           comanda_id: id!, produto_id: produto.id, nome_produto: produto.nome,
           preco_unitario: produto.preco_venda, quantidade: 1, subtotal: produto.preco_venda,
-        });
+        }).select().single();
         if (error) throw error;
+        // Enqueue new item in fila_impressao
+        if (novoItem) {
+          await enqueueImpressao(novoItem.id, produto);
+        }
       }
     },
     onMutate: async ({ produto }) => {
@@ -399,7 +455,7 @@ export default function ComandaDetalhe() {
                         <span className="text-xs text-muted-foreground">R$ {Number(p.preco_venda).toFixed(2)}</span>
                       </div>
                       {qty === 0 ? (
-                        <Button size="sm" variant="outline" onClick={() => { const ei = getItem(p.id); addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1 }); }}>
+                        <Button size="sm" variant="outline" onClick={() => { const ei = getItem(p.id); addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1, isNew: !ei }); }}>
                           <Plus className="h-4 w-4" />
                         </Button>
                       ) : (
@@ -408,7 +464,7 @@ export default function ComandaDetalhe() {
                             <Minus className="h-3 w-3" />
                           </Button>
                           <span className="w-6 text-center text-sm font-bold text-foreground">{qty}</span>
-                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => { const ei = getItem(p.id); addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1 }); }}>
+                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => { const ei = getItem(p.id); addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1, isNew: false }); }}>
                             <Plus className="h-3 w-3" />
                           </Button>
                         </div>
@@ -424,15 +480,65 @@ export default function ComandaDetalhe() {
 
         {itens.length > 0 && (
           <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-foreground">Resumo da comanda</h2>
-            {itens.map((item) => (
-              <div key={item.id} className="flex items-center justify-between text-sm py-1 border-b border-border last:border-0">
-                <span className="text-foreground">
-                  {item.nome_produto} <span className="text-muted-foreground">×{item.quantidade}</span>
-                </span>
-                <span className="font-medium text-foreground">R$ {(Number(item.preco_unitario) * item.quantidade).toFixed(2)}</span>
-              </div>
-            ))}
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">Resumo da comanda</h2>
+              {/* Badge: todos impressos */}
+              {itens.length > 0 && itens.every((item) => {
+                const s = getItemPrintStatus(item.id);
+                return s === "impresso";
+              }) && (
+                <Badge variant="outline" className="gap-1 text-xs border-green-500 text-green-700 bg-green-50 dark:bg-green-900/20 dark:text-green-400">
+                  <CheckCircle className="h-3 w-3" /> Enviado à Cozinha
+                </Badge>
+              )}
+            </div>
+            {itens.map((item) => {
+              const printStatus = getItemPrintStatus(item.id);
+              const printIcon = printStatus === "impresso"
+                ? <CheckCircle className="h-3.5 w-3.5 text-green-600 shrink-0" />
+                : printStatus === "erro"
+                  ? <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
+                  : printStatus === "pendente"
+                    ? <Clock className="h-3.5 w-3.5 text-yellow-600 shrink-0" />
+                    : null;
+
+              const handleReimprimir = async () => {
+                await (supabase as any)
+                  .from("fila_impressao")
+                  .update({ status: "pendente" })
+                  .eq("item_id", item.id);
+                queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
+                toast.info("Item enviado para reimpressão");
+              };
+
+              return (
+                <div key={item.id} className="flex items-center justify-between text-sm py-1 border-b border-border last:border-0 gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    {printIcon && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="cursor-default">{printIcon}</span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {printStatus === "impresso" ? "Impresso" : printStatus === "erro" ? "Erro na impressão" : "Aguardando impressão"}
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                    <span className="text-foreground truncate">
+                      {item.nome_produto} <span className="text-muted-foreground">×{item.quantidade}</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="font-medium text-foreground">R$ {(Number(item.preco_unitario) * item.quantidade).toFixed(2)}</span>
+                    {canEdit && printStatus === "erro" && (
+                      <Button size="icon" variant="ghost" className="h-6 w-6" title="Reimprimir" onClick={handleReimprimir}>
+                        <Printer className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
