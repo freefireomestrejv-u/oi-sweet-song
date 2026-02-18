@@ -17,6 +17,8 @@ import {
   BarChart2,
   RefreshCw,
   CalendarDays,
+  Receipt,
+  Minus,
 } from "lucide-react";
 import {
   BarChart,
@@ -71,6 +73,12 @@ type Resumo = {
   total_aberto: number;
   ticket_medio: number;
   qtd_comandas: number;
+};
+
+type ConfigImposto = {
+  tipo_imposto: string | null;
+  percentual_imposto: number;
+  valor_das: number;
 };
 
 type ProdutoRow = {
@@ -183,6 +191,8 @@ export default function DashboardGerencial() {
   const [horasPico, setHorasPico] = useState<HoraPicoRow[]>([]);
   const [cancelamentos, setCancelamentos] = useState<CancelamentoData | null>(null);
   const [caixas, setCaixas] = useState<CaixaRow[]>([]);
+  const [configImposto, setConfigImposto] = useState<ConfigImposto | null>(null);
+  const [gastosTotal, setGastosTotal] = useState(0);
 
   // Derive dates from period selection
   useEffect(() => {
@@ -220,6 +230,9 @@ export default function DashboardGerencial() {
         rCancelados,
         rHoras,
         rAberto,
+        rCfgImposto,
+        rGastosFixos,
+        rGastosVariaveis,
       ] = await Promise.all([
         // Resumo: comandas fechadas
         supabase.rpc("get_relatorio_resumo", { p_data_inicio: ini, p_data_fim: fim }),
@@ -263,6 +276,25 @@ export default function DashboardGerencial() {
           .from("comandas")
           .select("valor_total, valor_pago")
           .eq("status", "aberta"),
+
+        // Config de imposto
+        supabase
+          .from("configuracoes_financeiras")
+          .select("tipo_imposto, percentual_imposto, valor_das")
+          .maybeSingle(),
+
+        // Gastos fixos ativos (para cálculo de lucro)
+        supabase
+          .from("gastos_fixos")
+          .select("valor")
+          .eq("ativo", true),
+
+        // Gastos variáveis do período
+        supabase
+          .from("gastos_variaveis")
+          .select("valor")
+          .gte("created_at", ini + "T00:00:00")
+          .lte("created_at", fim + "T23:59:59"),
       ]);
 
       // ── Resumo ──
@@ -349,6 +381,27 @@ export default function DashboardGerencial() {
         produto_mais_cancelado: maisCanc,
         percentual: percCanc,
       });
+
+      // ── Config Imposto ──
+      const cfgImp = rCfgImposto.data as any;
+      if (cfgImp) {
+        setConfigImposto({
+          tipo_imposto: cfgImp.tipo_imposto ?? null,
+          percentual_imposto: Number(cfgImp.percentual_imposto ?? 0),
+          valor_das: Number(cfgImp.valor_das ?? 0),
+        });
+      } else {
+        setConfigImposto(null);
+      }
+
+      // ── Gastos total ──
+      const totalFixosGastos = ((rGastosFixos.data as any[]) ?? []).reduce(
+        (a: number, g: any) => a + Number(g.valor ?? 0), 0
+      );
+      const totalVariaveisGastos = ((rGastosVariaveis.data as any[]) ?? []).reduce(
+        (a: number, g: any) => a + Number(g.valor ?? 0), 0
+      );
+      setGastosTotal(totalFixosGastos + totalVariaveisGastos);
 
       // ── Caixas ──
       // Enrich with user names
@@ -513,7 +566,51 @@ export default function DashboardGerencial() {
           </div>
         </section>
 
-        {/* ─── 2 & 3. Gráficos lado a lado ─── */}
+        {/* ─── Lucro e Imposto ─── */}
+        {(() => {
+          const faturamento = resumo?.total_vendido ?? 0;
+          const impostoEstimado = configImposto?.tipo_imposto === "percentual"
+            ? faturamento * ((configImposto.percentual_imposto) / 100)
+            : configImposto?.tipo_imposto === "fixo"
+            ? configImposto.valor_das
+            : 0;
+          const lucroBruto = faturamento - gastosTotal;
+          const lucroLiquido = lucroBruto - impostoEstimado;
+
+          return (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Resultado financeiro</h2>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                <SummaryCard
+                  icon={Receipt}
+                  label="Imposto Estimado"
+                  value={configImposto?.tipo_imposto ? fmt(impostoEstimado) : "Não configurado"}
+                  sub={configImposto?.tipo_imposto === "percentual"
+                    ? `${configImposto.percentual_imposto}% do faturamento`
+                    : configImposto?.tipo_imposto === "fixo"
+                    ? "DAS fixo mensal"
+                    : "Configure em Gastos → Imposto"}
+                  color={configImposto?.tipo_imposto ? "text-destructive" : "text-muted-foreground"}
+                />
+                <SummaryCard
+                  icon={TrendingUp}
+                  label="Lucro Bruto"
+                  value={resumo ? fmt(lucroBruto) : "—"}
+                  sub="Faturamento – Gastos"
+                  color={lucroBruto >= 0 ? "text-foreground" : "text-destructive"}
+                />
+                <SummaryCard
+                  icon={Minus}
+                  label="Lucro Líquido"
+                  value={resumo ? fmt(lucroLiquido) : "—"}
+                  sub="Lucro Bruto – Imposto"
+                  color={lucroLiquido >= 0 ? "text-foreground" : "text-destructive"}
+                />
+              </div>
+            </section>
+          );
+        })()}
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
           {/* Horário de pico */}
