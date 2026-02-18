@@ -17,8 +17,9 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   ArrowLeft, Lock, Minus, Plus, Save, Clock, CheckCircle, XCircle,
-  Printer, Pencil, ShoppingBag, UtensilsCrossed,
+  Printer, Pencil, ShoppingBag, UtensilsCrossed, Scissors,
 } from "lucide-react";
+import { DividirFechamentoModal } from "@/components/comandas/DividirFechamentoModal";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 type ComandaItem = {
@@ -97,6 +98,7 @@ export default function ComandaDetalhe() {
   const [categoriaSel, setCategoriaSel] = useState<string | null>(null);
   const [modoItem, setModoItem] = useState<"aqui" | "viagem">("aqui");
   const [pagamentoOpen, setPagamentoOpen] = useState(false);
+  const [dividirOpen, setDividirOpen] = useState(false);
   const [formaPagamento, setFormaPagamento] = useState<string | null>(null);
   const [lockOwnerName, setLockOwnerName] = useState<string | null>(null);
   const [hasLock, setHasLock] = useState(false);
@@ -155,6 +157,20 @@ export default function ComandaDetalhe() {
         .select("item_id, status")
         .eq("comanda_id", id!);
       return (data ?? []) as { item_id: string; status: string }[];
+    },
+  });
+
+  const { data: pagamentosComanda = [] } = useQuery({
+    queryKey: ["pagamentos-comanda", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("pagamentos")
+        .select("id, valor, metodo, criado_em")
+        .eq("comanda_id", id!)
+        .order("criado_em", { ascending: true });
+      if (error) throw error;
+      return data as { id: string; valor: number; metodo: string; criado_em: string }[];
     },
   });
 
@@ -269,6 +285,7 @@ export default function ComandaDetalhe() {
     queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
     queryClient.invalidateQueries({ queryKey: ["comandas"] });
     queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
+    queryClient.invalidateQueries({ queryKey: ["pagamentos-comanda", id] });
   };
 
   const getItemPrintStatus = (itemId: string) => {
@@ -783,6 +800,14 @@ export default function ComandaDetalhe() {
                 <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
               )}
               <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setDividirOpen(true)}
+                disabled={displayTotal === 0 || !caixaAtivo || fecharMutation.isPending}
+              >
+                <Scissors className="h-4 w-4 mr-2" /> Dividir Fechamento
+              </Button>
+              <Button
                 className="w-full"
                 onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
                 disabled={displayTotal === 0 || !caixaAtivo || fecharMutation.isPending}
@@ -868,6 +893,14 @@ export default function ComandaDetalhe() {
                   <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
                 )}
                 <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setDividirOpen(true)}
+                  disabled={displayTotal === 0 || !caixaAtivo || fecharMutation.isPending}
+                >
+                  <Scissors className="h-4 w-4 mr-2" /> Dividir Fechamento
+                </Button>
+                <Button
                   className="w-full"
                   onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
                   disabled={displayTotal === 0 || !caixaAtivo || fecharMutation.isPending}
@@ -932,6 +965,25 @@ export default function ComandaDetalhe() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Modal dividir fechamento */}
+      <DividirFechamentoModal
+        open={dividirOpen}
+        onOpenChange={setDividirOpen}
+        comanda={{
+          id: comanda.id,
+          estabelecimento_id: comanda.estabelecimento_id,
+          valor_total: Number(comanda.valor_total),
+          valor_pago: Number((comanda as any).valor_pago ?? 0),
+          status_pagamento: (comanda as any).status_pagamento ?? "pendente",
+          caixa_id: caixaAtivo?.id ?? null,
+        }}
+        itens={itens as any}
+        pagamentos={pagamentosComanda}
+        usuarioId={usuario!.id}
+        caixaId={caixaAtivo?.id ?? null}
+        onSuccess={invalidate}
+      />
     </div>
   );
 }
