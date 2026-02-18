@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft, Settings } from "lucide-react";
+import AdicionaisConfig from "@/components/configuracoes/AdicionaisConfig";
 
 export default function Configuracoes() {
   const { usuario, loading } = useAuth();
@@ -94,6 +95,13 @@ export default function Configuracoes() {
             </CardContent>
           </Card>
         )}
+
+        {/* Adicionais configuráveis */}
+        <Card>
+          <CardContent className="py-4 px-4">
+            <AdicionaisConfig />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
