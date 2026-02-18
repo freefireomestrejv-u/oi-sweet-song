@@ -139,6 +139,7 @@ export type Database = {
           produto_id: string
           quantidade: number
           quantidade_enviada: number
+          quantidade_ja_paga: number
           quantidade_pedida: number
           status_item: string
           subtotal: number
@@ -156,6 +157,7 @@ export type Database = {
           produto_id: string
           quantidade?: number
           quantidade_enviada?: number
+          quantidade_ja_paga?: number
           quantidade_pedida?: number
           status_item?: string
           subtotal: number
@@ -173,6 +175,7 @@ export type Database = {
           produto_id?: string
           quantidade?: number
           quantidade_enviada?: number
+          quantidade_ja_paga?: number
           quantidade_pedida?: number
           status_item?: string
           subtotal?: number
@@ -212,7 +215,9 @@ export type Database = {
           numero_mesa: string | null
           observacoes: string | null
           status: string
+          status_pagamento: string
           status_producao: string
+          valor_pago: number
           valor_total: number
         }
         Insert: {
@@ -232,7 +237,9 @@ export type Database = {
           numero_mesa?: string | null
           observacoes?: string | null
           status?: string
+          status_pagamento?: string
           status_producao?: string
+          valor_pago?: number
           valor_total?: number
         }
         Update: {
@@ -252,7 +259,9 @@ export type Database = {
           numero_mesa?: string | null
           observacoes?: string | null
           status?: string
+          status_pagamento?: string
           status_producao?: string
+          valor_pago?: number
           valor_total?: number
         }
         Relationships: [
@@ -746,6 +755,100 @@ export type Database = {
             columns: ["preparo_id"]
             isOneToOne: false
             referencedRelation: "preparos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pagamento_itens: {
+        Row: {
+          comanda_item_id: string
+          id: string
+          pagamento_id: string
+          quantidade: number
+          subtotal: number
+          valor_unitario: number
+        }
+        Insert: {
+          comanda_item_id: string
+          id?: string
+          pagamento_id: string
+          quantidade?: number
+          subtotal: number
+          valor_unitario: number
+        }
+        Update: {
+          comanda_item_id?: string
+          id?: string
+          pagamento_id?: string
+          quantidade?: number
+          subtotal?: number
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamento_itens_comanda_item_fkey"
+            columns: ["comanda_item_id"]
+            isOneToOne: false
+            referencedRelation: "comanda_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamento_itens_pagamento_fkey"
+            columns: ["pagamento_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pagamentos: {
+        Row: {
+          comanda_id: string
+          criado_em: string
+          estabelecimento_id: string
+          id: string
+          metodo: string
+          registrado_por: string
+          valor: number
+        }
+        Insert: {
+          comanda_id: string
+          criado_em?: string
+          estabelecimento_id: string
+          id?: string
+          metodo?: string
+          registrado_por: string
+          valor: number
+        }
+        Update: {
+          comanda_id?: string
+          criado_em?: string
+          estabelecimento_id?: string
+          id?: string
+          metodo?: string
+          registrado_por?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_comanda_fkey"
+            columns: ["comanda_id"]
+            isOneToOne: false
+            referencedRelation: "comandas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_estabelecimento_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagamentos_usuario_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
             referencedColumns: ["id"]
           },
         ]
@@ -1351,6 +1454,17 @@ export type Database = {
       is_atendente: { Args: never; Returns: boolean }
       is_balconista: { Args: never; Returns: boolean }
       recalcular_custo_preparo: { Args: { pid: string }; Returns: undefined }
+      registrar_pagamento_comanda: {
+        Args: {
+          p_comanda_id: string
+          p_estabelecimento_id: string
+          p_itens?: Json
+          p_metodo: string
+          p_registrado_por: string
+          p_valor: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
