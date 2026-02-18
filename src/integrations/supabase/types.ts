@@ -402,6 +402,42 @@ export type Database = {
           },
         ]
       }
+      fila_impressao: {
+        Row: {
+          comanda_id: string
+          criado_em: string
+          estabelecimento_id: string
+          id: string
+          impresso_em: string | null
+          item_id: string
+          setor: string
+          status: string
+          tentativas: number
+        }
+        Insert: {
+          comanda_id: string
+          criado_em?: string
+          estabelecimento_id: string
+          id?: string
+          impresso_em?: string | null
+          item_id: string
+          setor?: string
+          status?: string
+          tentativas?: number
+        }
+        Update: {
+          comanda_id?: string
+          criado_em?: string
+          estabelecimento_id?: string
+          id?: string
+          impresso_em?: string | null
+          item_id?: string
+          setor?: string
+          status?: string
+          tentativas?: number
+        }
+        Relationships: []
+      }
       gastos_fixos: {
         Row: {
           created_at: string
@@ -925,6 +961,7 @@ export type Database = {
           ordem_exibicao: number
           preco_custo: number
           preco_venda: number
+          setor: string
         }
         Insert: {
           ativo?: boolean
@@ -939,6 +976,7 @@ export type Database = {
           ordem_exibicao?: number
           preco_custo?: number
           preco_venda?: number
+          setor?: string
         }
         Update: {
           ativo?: boolean
@@ -953,6 +991,7 @@ export type Database = {
           ordem_exibicao?: number
           preco_custo?: number
           preco_venda?: number
+          setor?: string
         }
         Relationships: [
           {
