@@ -19,6 +19,7 @@ import Configuracoes from "./pages/Configuracoes";
 import Preparos from "./pages/Preparos";
 import Cozinha from "./pages/Cozinha";
 import CentralBalcao from "./pages/CentralBalcao";
+import Producao from "./pages/Producao";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -134,6 +135,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <CentralBalcao />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/producao"
+              element={
+                <ProtectedRoute>
+                  <Producao />
                 </ProtectedRoute>
               }
             />

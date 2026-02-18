@@ -134,9 +134,13 @@ export type Database = {
           modo: string
           nome_produto: string
           observacao_item: string | null
+          ordem_chegada: string
           preco_unitario: number
           produto_id: string
           quantidade: number
+          quantidade_enviada: number
+          quantidade_pedida: number
+          status_item: string
           subtotal: number
         }
         Insert: {
@@ -147,9 +151,13 @@ export type Database = {
           modo?: string
           nome_produto: string
           observacao_item?: string | null
+          ordem_chegada?: string
           preco_unitario: number
           produto_id: string
           quantidade?: number
+          quantidade_enviada?: number
+          quantidade_pedida?: number
+          status_item?: string
           subtotal: number
         }
         Update: {
@@ -160,9 +168,13 @@ export type Database = {
           modo?: string
           nome_produto?: string
           observacao_item?: string | null
+          ordem_chegada?: string
           preco_unitario?: number
           produto_id?: string
           quantidade?: number
+          quantidade_enviada?: number
+          quantidade_pedida?: number
+          status_item?: string
           subtotal?: number
         }
         Relationships: [
@@ -199,6 +211,7 @@ export type Database = {
           numero_mesa: string | null
           observacoes: string | null
           status: string
+          status_producao: string
           valor_total: number
         }
         Insert: {
@@ -217,6 +230,7 @@ export type Database = {
           numero_mesa?: string | null
           observacoes?: string | null
           status?: string
+          status_producao?: string
           valor_total?: number
         }
         Update: {
@@ -235,6 +249,7 @@ export type Database = {
           numero_mesa?: string | null
           observacoes?: string | null
           status?: string
+          status_producao?: string
           valor_total?: number
         }
         Relationships: [

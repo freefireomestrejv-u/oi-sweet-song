@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   BookOpen, ClipboardList, LogOut, Settings, Wallet,
-  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -76,6 +76,20 @@ export default function Dashboard() {
               <div className="flex-1">
                 <span className="font-semibold text-foreground">Cozinha / Bar</span>
                 <p className="text-sm text-muted-foreground">Fila de impressão dos pedidos por setor</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Painel de Produção — admin e atendente */}
+        {!isBalconista && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/producao")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <ChefHat className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Painel de Produção</span>
+                <p className="text-sm text-muted-foreground">Controle de preparo e envio por item (cozinha/bar)</p>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </CardContent>
