@@ -374,19 +374,19 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                 const margemP = custoP > 0 ? ((lucroP / custoP) * 100) : 0;
                 return (
                   <Card key={p.id}>
-                    <CardContent className="flex items-center justify-between py-3 px-4">
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-foreground">{p.nome}</span>
+                    <CardContent className="flex items-center gap-2 py-3 px-4">
+                      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-medium text-foreground break-words">{p.nome}</span>
                           {isAdmin && modoP === "insumos" && (
-                            <Badge variant="outline" className="text-xs h-4 px-1 text-primary border-primary/30">
+                            <Badge variant="outline" className="text-xs h-4 px-1 text-primary border-primary/30 shrink-0">
                               <FlaskConical className="h-2.5 w-2.5 mr-0.5" />Insumos
                             </Badge>
                           )}
                         </div>
                         {isAdmin && (
-                          <span className="text-xs text-muted-foreground flex items-center gap-1">
-                            <TrendingUp className="h-3 w-3" />
+                          <span className="text-xs text-muted-foreground flex items-center gap-1 flex-wrap">
+                            <TrendingUp className="h-3 w-3 shrink-0" />
                             C: R${Number(custoP).toFixed(2)} · V: R${Number(p.preco_venda).toFixed(2)} · Lucro: R${lucroP.toFixed(2)} ({margemP.toFixed(1)}%)
                           </span>
                         )}
@@ -395,7 +395,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                         )}
                       </div>
                       {isAdmin && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <Button variant="ghost" size="icon" disabled={idx === 0 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, -1)}>
                             <ArrowUp className="h-4 w-4" />
                           </Button>
