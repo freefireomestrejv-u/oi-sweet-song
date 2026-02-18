@@ -325,8 +325,6 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
 
 // ── Exported component ─────────────────────────────────────
 export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
-  const [collapsed, setCollapsed] = useState(false);
-
   return (
     <>
       {/* Mobile overlay */}
@@ -342,21 +340,9 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean;
         <SidebarContent collapsed={false} onNavigate={onMobileClose} />
       </aside>
 
-      {/* Desktop sidebar */}
-      <aside className={cn(
-        "hidden md:flex flex-col h-screen sticky top-0 bg-card border-r border-border transition-all duration-200 shrink-0",
-        collapsed ? "w-16" : "w-64"
-      )}>
-        <div className="absolute -right-3 top-[72px] z-10">
-          <button
-            onClick={() => setCollapsed(c => !c)}
-            className="h-6 w-6 rounded-full bg-background border border-border shadow-sm flex items-center justify-center hover:bg-muted transition-colors"
-            title={collapsed ? "Expandir menu" : "Recolher menu"}
-          >
-            <ChevronRight className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform duration-200", collapsed ? "" : "rotate-180")} />
-          </button>
-        </div>
-        <SidebarContent collapsed={collapsed} />
+      {/* Desktop sidebar — always open, never collapsible */}
+      <aside className="hidden md:flex flex-col h-screen sticky top-0 bg-card border-r border-border w-64 shrink-0">
+        <SidebarContent collapsed={false} />
       </aside>
     </>
   );
