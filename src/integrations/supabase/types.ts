@@ -127,30 +127,39 @@ export type Database = {
       }
       comanda_itens: {
         Row: {
+          atualizado_em: string
           comanda_id: string
           created_at: string
           id: string
+          modo: string
           nome_produto: string
+          observacao_item: string | null
           preco_unitario: number
           produto_id: string
           quantidade: number
           subtotal: number
         }
         Insert: {
+          atualizado_em?: string
           comanda_id: string
           created_at?: string
           id?: string
+          modo?: string
           nome_produto: string
+          observacao_item?: string | null
           preco_unitario: number
           produto_id: string
           quantidade?: number
           subtotal: number
         }
         Update: {
+          atualizado_em?: string
           comanda_id?: string
           created_at?: string
           id?: string
+          modo?: string
           nome_produto?: string
+          observacao_item?: string | null
           preco_unitario?: number
           produto_id?: string
           quantidade?: number
@@ -175,6 +184,7 @@ export type Database = {
       }
       comandas: {
         Row: {
+          adicionais: Json | null
           caixa_id: string | null
           closed_at: string | null
           created_at: string
@@ -187,10 +197,12 @@ export type Database = {
           nome_cliente: string | null
           numero: number
           numero_mesa: string | null
+          observacoes: string | null
           status: string
           valor_total: number
         }
         Insert: {
+          adicionais?: Json | null
           caixa_id?: string | null
           closed_at?: string | null
           created_at?: string
@@ -203,10 +215,12 @@ export type Database = {
           nome_cliente?: string | null
           numero: number
           numero_mesa?: string | null
+          observacoes?: string | null
           status?: string
           valor_total?: number
         }
         Update: {
+          adicionais?: Json | null
           caixa_id?: string | null
           closed_at?: string | null
           created_at?: string
@@ -219,6 +233,7 @@ export type Database = {
           nome_cliente?: string | null
           numero?: number
           numero_mesa?: string | null
+          observacoes?: string | null
           status?: string
           valor_total?: number
         }
@@ -310,6 +325,47 @@ export type Database = {
             columns: ["usuario_id"]
             isOneToOne: false
             referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      configuracoes_adicionais_comanda: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          estabelecimento_id: string
+          id: string
+          nome: string
+          opcoes: Json | null
+          ordem: number
+          tipo: string
+        }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          estabelecimento_id: string
+          id?: string
+          nome: string
+          opcoes?: Json | null
+          ordem?: number
+          tipo?: string
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          estabelecimento_id?: string
+          id?: string
+          nome?: string
+          opcoes?: Json | null
+          ordem?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_adicionais_estabelecimento"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
             referencedColumns: ["id"]
           },
         ]
@@ -413,6 +469,7 @@ export type Database = {
           setor: string
           status: string
           tentativas: number
+          tipo_evento: string
         }
         Insert: {
           comanda_id: string
@@ -424,6 +481,7 @@ export type Database = {
           setor?: string
           status?: string
           tentativas?: number
+          tipo_evento?: string
         }
         Update: {
           comanda_id?: string
@@ -435,6 +493,7 @@ export type Database = {
           setor?: string
           status?: string
           tentativas?: number
+          tipo_evento?: string
         }
         Relationships: []
       }

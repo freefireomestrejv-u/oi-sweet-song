@@ -11,9 +11,16 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, Minus, Plus, Save, Clock, CheckCircle, XCircle, Printer } from "lucide-react";
+import {
+  ArrowLeft, Lock, Minus, Plus, Save, Clock, CheckCircle, XCircle,
+  Printer, Pencil, ShoppingBag, UtensilsCrossed,
+} from "lucide-react";
 
+// ─── Types ──────────────────────────────────────────────────────────────────
 type ComandaItem = {
   id: string;
   comanda_id: string;
@@ -22,31 +29,101 @@ type ComandaItem = {
   preco_unitario: number;
   quantidade: number;
   subtotal: number;
+  modo: "aqui" | "viagem";
+  observacao_item: string | null;
   created_at: string;
 };
 
-const LOCK_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
-const LOCK_REFRESH_MS = 2 * 60 * 1000; // 2 minutes
+type Adicional = {
+  id: string;
+  nome: string;
+  tipo: "boolean" | "selecao_unica" | "multipla";
+  opcoes: string[] | null;
+  ativo: boolean;
+  ordem: number;
+};
+
+// ─── Constants ──────────────────────────────────────────────────────────────
+const LOCK_TIMEOUT_MS = 5 * 60 * 1000;
+const LOCK_REFRESH_MS = 2 * 60 * 1000;
 
 function isLockExpired(em_edicao_em: string | null): boolean {
   if (!em_edicao_em) return true;
   return Date.now() - new Date(em_edicao_em).getTime() > LOCK_TIMEOUT_MS;
 }
 
+// ─── Helper: enqueue fila_impressao ─────────────────────────────────────────
+async function enqueueItem(
+  itemId: string,
+  comandaId: string,
+  estabelecimentoId: string,
+  setor: string,
+  tipoEvento: string = "novo_item"
+) {
+  // Check if already queued for this item (idempotent)
+  const { data: existing } = await (supabase as any)
+    .from("fila_impressao")
+    .select("id")
+    .eq("item_id", itemId)
+    .single();
+  if (existing) {
+    // Reset to pending for reprints
+    await (supabase as any)
+      .from("fila_impressao")
+      .update({ status: "pendente", tipo_evento: tipoEvento })
+      .eq("item_id", itemId);
+  } else {
+    await (supabase as any).from("fila_impressao").insert({
+      comanda_id: comandaId,
+      item_id: itemId,
+      estabelecimento_id: estabelecimentoId,
+      setor,
+      status: "pendente",
+      tipo_evento: tipoEvento,
+    });
+  }
+}
+
+async function enqueueComandaUpdate(
+  comandaId: string,
+  estabelecimentoId: string,
+  tipoEvento: string = "atualizacao_comanda"
+) {
+  await (supabase as any).from("fila_impressao").insert({
+    comanda_id: comandaId,
+    item_id: comandaId, // use comanda id as placeholder for non-item events
+    estabelecimento_id: estabelecimentoId,
+    setor: "geral",
+    status: "pendente",
+    tipo_evento: tipoEvento,
+  });
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
 export default function ComandaDetalhe() {
   const { id } = useParams<{ id: string }>();
   const { usuario, loading } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  // UI state
+  const [modoEdicao, setModoEdicao] = useState(false);
   const [categoriaSel, setCategoriaSel] = useState<string | null>(null);
+  const [modoItem, setModoItem] = useState<"aqui" | "viagem">("aqui");
   const [pagamentoOpen, setPagamentoOpen] = useState(false);
   const [formaPagamento, setFormaPagamento] = useState<string | null>(null);
   const [lockOwnerName, setLockOwnerName] = useState<string | null>(null);
   const [hasLock, setHasLock] = useState(false);
+
+  // Adicionais & observações (local state synced from DB)
+  const [adicionaisValues, setAdicionaisValues] = useState<Record<string, unknown>>({});
+  const [observacoes, setObservacoes] = useState<string>("");
+  const observacoesDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lockRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { data: caixaAtivo } = useCaixaAtivo();
 
+  // ─── Queries ───────────────────────────────────────────────────────────────
   const { data: comanda, isLoading: loadingComanda } = useQuery({
     queryKey: ["comanda", id],
     enabled: !!id,
@@ -60,6 +137,14 @@ export default function ComandaDetalhe() {
       return data;
     },
   });
+
+  // Sync adicionais & observações from comanda
+  useEffect(() => {
+    if (!comanda) return;
+    const cmd = comanda as any;
+    if (cmd.adicionais) setAdicionaisValues(cmd.adicionais);
+    if (cmd.observacoes !== undefined && cmd.observacoes !== null) setObservacoes(cmd.observacoes);
+  }, [comanda?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: itens = [], isLoading: loadingItens } = useQuery({
     queryKey: ["comanda-itens", id],
@@ -75,7 +160,6 @@ export default function ComandaDetalhe() {
     },
   });
 
-  // Fila de impressão dos itens desta comanda
   const { data: filaStatus = [] } = useQuery({
     queryKey: ["fila-status", id],
     enabled: !!id,
@@ -88,167 +172,93 @@ export default function ComandaDetalhe() {
     },
   });
 
+  const { data: adicionaisConfig = [] } = useQuery({
+    queryKey: ["adicionais-config", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("configuracoes_adicionais_comanda")
+        .select("*")
+        .eq("estabelecimento_id", usuario!.estabelecimento_id)
+        .eq("ativo", true)
+        .order("ordem", { ascending: true });
+      if (error) throw error;
+      return data as Adicional[];
+    },
+  });
+
   const { data: cardapio = [] } = useCardapioAtivo();
-
-  // Helper: get print status for an item
-  const getItemPrintStatus = (itemId: string): string | null => {
-    const entry = filaStatus.find((f) => f.item_id === itemId);
-    return entry?.status ?? null;
-  };
-
-  // Helper: enqueue item in fila_impressao (idempotent for first time)
-  const enqueueImpressao = useCallback(async (itemId: string, produto: { setor?: string }) => {
-    if (!id || !usuario) return;
-    // Check if already queued
-    const { data: existing } = await (supabase as any)
-      .from("fila_impressao")
-      .select("id")
-      .eq("item_id", itemId)
-      .single();
-    if (existing) return; // already queued, skip
-    await (supabase as any).from("fila_impressao").insert({
-      comanda_id: id,
-      item_id: itemId,
-      estabelecimento_id: usuario.estabelecimento_id,
-      setor: (produto as any).setor ?? "cozinha",
-      status: "pendente",
-    });
-    queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
-  }, [id, usuario, queryClient]);
 
   if (!categoriaSel && cardapio.length > 0) {
     setCategoriaSel(cardapio[0].id);
   }
 
-  // --- Lock management ---
+  // ─── Lock management ───────────────────────────────────────────────────────
   const acquireLock = useCallback(async () => {
     if (!id || !usuario) return;
-
-    // Fetch current lock state
     const { data: current } = await supabase
       .from("comandas")
       .select("em_edicao_por, em_edicao_em, status")
       .eq("id", id)
       .single();
-
-    if (!current || current.status !== "aberta") {
-      setHasLock(false);
-      return;
-    }
-
+    if (!current || current.status !== "aberta") { setHasLock(false); return; }
     const lockedByMe = current.em_edicao_por === usuario.id;
     const lockFree = !current.em_edicao_por || isLockExpired(current.em_edicao_em);
-
     if (lockedByMe || lockFree) {
-      // Acquire / refresh lock
       const { error } = await supabase
         .from("comandas")
         .update({ em_edicao_por: usuario.id, em_edicao_em: new Date().toISOString() })
         .eq("id", id);
-      if (!error) {
-        setHasLock(true);
-        setLockOwnerName(null);
-      }
+      if (!error) { setHasLock(true); setLockOwnerName(null); }
     } else {
-      // Locked by someone else
       setHasLock(false);
       const { data: lockUser } = await supabase
-        .from("usuarios")
-        .select("nome")
-        .eq("id", current.em_edicao_por!)
-        .single();
+        .from("usuarios").select("nome").eq("id", current.em_edicao_por!).single();
       setLockOwnerName(lockUser?.nome ?? "outro usuário");
     }
   }, [id, usuario]);
 
   const releaseLock = useCallback(async () => {
     if (!id || !usuario) return;
-    await supabase
-      .from("comandas")
+    await supabase.from("comandas")
       .update({ em_edicao_por: null, em_edicao_em: null })
-      .eq("id", id)
-      .eq("em_edicao_por", usuario.id); // only release own lock
+      .eq("id", id).eq("em_edicao_por", usuario.id);
   }, [id, usuario]);
 
-  // Acquire lock on mount, release on unmount
   useEffect(() => {
     if (!id || !usuario || loading) return;
-
     acquireLock();
-
-    // Refresh lock periodically
     lockRefreshRef.current = setInterval(() => {
       if (hasLock) {
-        supabase
-          .from("comandas")
+        supabase.from("comandas")
           .update({ em_edicao_em: new Date().toISOString() })
-          .eq("id", id)
-          .eq("em_edicao_por", usuario.id);
+          .eq("id", id).eq("em_edicao_por", usuario.id);
       }
     }, LOCK_REFRESH_MS);
-
     return () => {
       if (lockRefreshRef.current) clearInterval(lockRefreshRef.current);
       releaseLock();
     };
-  }, [id, usuario?.id, loading]);
+  }, [id, usuario?.id, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Re-evaluate lock when comanda changes (realtime)
   useEffect(() => {
     if (!comanda || !usuario) return;
-    
-    if (comanda.status !== "aberta") {
-      setHasLock(false);
-      return;
-    }
-
+    if (comanda.status !== "aberta") { setHasLock(false); return; }
     const lockedByMe = (comanda as any).em_edicao_por === usuario.id;
     const lockFree = !(comanda as any).em_edicao_por || isLockExpired((comanda as any).em_edicao_em);
-
-    if (lockedByMe) {
-      setHasLock(true);
-      setLockOwnerName(null);
-    } else if (!lockFree) {
+    if (lockedByMe) { setHasLock(true); setLockOwnerName(null); }
+    else if (!lockFree) {
       setHasLock(false);
-      // Fetch name if not already set
       if (!lockOwnerName) {
-        supabase
-          .from("usuarios")
-          .select("nome")
-          .eq("id", (comanda as any).em_edicao_por)
-          .single()
+        supabase.from("usuarios").select("nome").eq("id", (comanda as any).em_edicao_por).single()
           .then(({ data }) => setLockOwnerName(data?.nome ?? "outro usuário"));
       }
     }
-  }, [comanda, usuario]);
+  }, [comanda, usuario]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // --- Helpers ---
-  const setOptimisticItens = (updater: (prev: ComandaItem[]) => ComandaItem[]) => {
-    queryClient.setQueryData<ComandaItem[]>(["comanda-itens", id], (old) =>
-      updater(old ?? [])
-    );
-  };
-
-  const setOptimisticTotal = (newTotal: number) => {
-    queryClient.setQueryData(["comanda", id], (old: any) =>
-      old ? { ...old, valor_total: newTotal } : old
-    );
-  };
-
-  const calcTotal = (items: ComandaItem[]) =>
-    items.reduce((sum, i) => sum + Number(i.preco_unitario) * i.quantidade, 0);
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["comanda", id] });
-    queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
-    queryClient.invalidateQueries({ queryKey: ["comandas"] });
-    queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
-  };
-
-  // Realtime subscription
+  // ─── Realtime ──────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!id) return;
-
     const channel = supabase
       .channel(`comanda-detalhe-${id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "comanda_itens", filter: `comanda_id=eq.${id}` }, () => {
@@ -261,99 +271,123 @@ export default function ComandaDetalhe() {
         queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
       })
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [id, queryClient]);
 
-  // --- Mutations ---
+  // ─── Helpers ───────────────────────────────────────────────────────────────
+  const calcTotal = (items: ComandaItem[]) =>
+    items.reduce((sum, i) => sum + Number(i.preco_unitario) * i.quantidade, 0);
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["comanda", id] });
+    queryClient.invalidateQueries({ queryKey: ["comanda-itens", id] });
+    queryClient.invalidateQueries({ queryKey: ["comandas"] });
+    queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
+  };
+
+  const getItemPrintStatus = (itemId: string) => {
+    const entry = filaStatus.find((f) => f.item_id === itemId);
+    return entry?.status ?? null;
+  };
+
+  const getItem = (produtoId: string, modo: "aqui" | "viagem") =>
+    itens.find((i) => i.produto_id === produtoId && i.modo === modo);
+
+  // ─── Mutations ─────────────────────────────────────────────────────────────
   const addOrIncrementMutation = useMutation({
-    mutationFn: async ({ produto, existingId, newQty, isNew }: { produto: { id: string; nome: string; preco_venda: number; setor?: string }; existingId?: string; newQty: number; isNew: boolean }) => {
-      if (existingId) {
-        const { error } = await supabase.from("comanda_itens").update({ quantidade: newQty }).eq("id", existingId);
+    mutationFn: async ({ produto, modo }: {
+      produto: { id: string; nome: string; preco_venda: number; setor?: string };
+      modo: "aqui" | "viagem";
+    }) => {
+      const existing = getItem(produto.id, modo);
+      if (existing) {
+        const newQty = existing.quantidade + 1;
+        const { error } = await supabase.from("comanda_itens").update({ quantidade: newQty }).eq("id", existing.id);
         if (error) throw error;
-        // On quantity increase, enqueue reprint for existing item
-        if (isNew === false) {
-          await (supabase as any)
-            .from("fila_impressao")
-            .update({ status: "pendente" })
-            .eq("item_id", existingId);
-          queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
-        }
+        // Reset fila to pending (atualização de quantidade)
+        await enqueueItem(existing.id, id!, usuario!.estabelecimento_id, (produto as any).setor ?? "cozinha", "atualizacao_item");
       } else {
         const { data: novoItem, error } = await supabase.from("comanda_itens").insert({
-          comanda_id: id!, produto_id: produto.id, nome_produto: produto.nome,
-          preco_unitario: produto.preco_venda, quantidade: 1, subtotal: produto.preco_venda,
+          comanda_id: id!,
+          produto_id: produto.id,
+          nome_produto: produto.nome,
+          preco_unitario: produto.preco_venda,
+          quantidade: 1,
+          subtotal: produto.preco_venda,
+          modo,
         }).select().single();
         if (error) throw error;
-        // Enqueue new item in fila_impressao
         if (novoItem) {
-          await enqueueImpressao(novoItem.id, produto);
+          await enqueueItem(novoItem.id, id!, usuario!.estabelecimento_id, (produto as any).setor ?? "cozinha", "novo_item");
         }
       }
     },
-    onMutate: async ({ produto }) => {
-      await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
-      await queryClient.cancelQueries({ queryKey: ["comanda", id] });
-      const prevItens = queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]) ?? [];
-      const prevComanda = queryClient.getQueryData(["comanda", id]);
-      const existing = prevItens.find((i) => i.produto_id === produto.id);
-      let newItens: ComandaItem[];
-      if (existing) {
-        newItens = prevItens.map((i) => i.id === existing.id ? { ...i, quantidade: i.quantidade + 1, subtotal: Number(i.preco_unitario) * (i.quantidade + 1) } : i);
-      } else {
-        newItens = [...prevItens, { id: `temp-${Date.now()}`, comanda_id: id!, produto_id: produto.id, nome_produto: produto.nome, preco_unitario: produto.preco_venda, quantidade: 1, subtotal: produto.preco_venda, created_at: new Date().toISOString() }];
-      }
-      setOptimisticItens(() => newItens);
-      setOptimisticTotal(calcTotal(newItens));
-      return { prevItens, prevComanda };
-    },
-    onError: (_err, _vars, context) => {
-      if (context) { queryClient.setQueryData(["comanda-itens", id], context.prevItens); queryClient.setQueryData(["comanda", id], context.prevComanda); }
-      toast.error("Erro ao adicionar item");
-    },
+    onError: () => toast.error("Erro ao adicionar item"),
     onSettled: invalidate,
   });
 
   const updateQtdMutation = useMutation({
-    mutationFn: async ({ itemId, qtd }: { itemId: string; qtd: number }) => {
+    mutationFn: async ({ itemId, qtd, setor }: { itemId: string; qtd: number; setor?: string }) => {
       if (qtd < 1) {
         const { error } = await supabase.from("comanda_itens").delete().eq("id", itemId);
         if (error) throw error;
+        // Register removal in fila
+        await (supabase as any).from("fila_impressao").insert({
+          comanda_id: id,
+          item_id: itemId,
+          estabelecimento_id: usuario!.estabelecimento_id,
+          setor: setor ?? "cozinha",
+          status: "pendente",
+          tipo_evento: "remocao_item",
+        });
       } else {
         const { error } = await supabase.from("comanda_itens").update({ quantidade: qtd }).eq("id", itemId);
         if (error) throw error;
+        await enqueueItem(itemId, id!, usuario!.estabelecimento_id, setor ?? "cozinha", "atualizacao_item");
       }
     },
-    onMutate: async ({ itemId, qtd }) => {
-      await queryClient.cancelQueries({ queryKey: ["comanda-itens", id] });
-      await queryClient.cancelQueries({ queryKey: ["comanda", id] });
-      const prevItens = queryClient.getQueryData<ComandaItem[]>(["comanda-itens", id]) ?? [];
-      const prevComanda = queryClient.getQueryData(["comanda", id]);
-      const newItens = qtd < 1 ? prevItens.filter((i) => i.id !== itemId) : prevItens.map((i) => i.id === itemId ? { ...i, quantidade: qtd, subtotal: Number(i.preco_unitario) * qtd } : i);
-      setOptimisticItens(() => newItens);
-      setOptimisticTotal(calcTotal(newItens));
-      return { prevItens, prevComanda };
-    },
-    onError: (_err, _vars, context) => {
-      if (context) { queryClient.setQueryData(["comanda-itens", id], context.prevItens); queryClient.setQueryData(["comanda", id], context.prevComanda); }
-      toast.error("Erro ao atualizar item");
-    },
+    onError: () => toast.error("Erro ao atualizar item"),
     onSettled: invalidate,
   });
 
+  // Salvar adicionais no banco
+  const salvarAdicionais = useCallback(async (vals: Record<string, unknown>) => {
+    if (!id || !usuario) return;
+    const { error } = await supabase.from("comandas").update({ adicionais: vals } as any).eq("id", id!);
+    if (!error) {
+      await enqueueComandaUpdate(id!, usuario.estabelecimento_id, "atualizacao_comanda");
+    }
+  }, [id, usuario]);
+
+  const handleAdicionalChange = (adicional: Adicional, value: unknown) => {
+    const newVals = { ...adicionaisValues, [adicional.nome]: value };
+    setAdicionaisValues(newVals);
+    salvarAdicionais(newVals);
+  };
+
+  // Salvar observações com debounce
+  const handleObservacoesChange = (val: string) => {
+    setObservacoes(val);
+    if (observacoesDebounceRef.current) clearTimeout(observacoesDebounceRef.current);
+    observacoesDebounceRef.current = setTimeout(async () => {
+      if (!id || !usuario) return;
+      const { error } = await supabase.from("comandas").update({ observacoes: val } as any).eq("id", id!);
+      if (!error) {
+        await enqueueComandaUpdate(id!, usuario.estabelecimento_id, "atualizacao_comanda");
+      }
+    }, 800);
+  };
+
   const fecharMutation = useMutation({
     mutationFn: async (forma: string) => {
-      const { error } = await supabase
-        .from("comandas")
-        .update({
-          status: "fechada",
-          closed_at: new Date().toISOString(),
-          forma_pagamento: forma,
-          em_edicao_por: null,
-          em_edicao_em: null,
-          caixa_id: caixaAtivo?.id ?? null,
-        } as any)
-        .eq("id", id!);
+      const { error } = await supabase.from("comandas").update({
+        status: "fechada",
+        closed_at: new Date().toISOString(),
+        forma_pagamento: forma,
+        em_edicao_por: null,
+        em_edicao_em: null,
+        caixa_id: caixaAtivo?.id ?? null,
+      } as any).eq("id", id!);
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast.success("Comanda fechada!"); navigate("/comandas"); },
@@ -362,11 +396,7 @@ export default function ComandaDetalhe() {
 
   const handleConfirmarPagamento = () => {
     if (!formaPagamento) { toast.error("Selecione a forma de pagamento"); return; }
-    if (!caixaAtivo) {
-      toast.error("É necessário abrir o caixa antes de fechar comandas.");
-      setPagamentoOpen(false);
-      return;
-    }
+    if (!caixaAtivo) { toast.error("Abra o caixa antes de fechar comandas."); setPagamentoOpen(false); return; }
     setPagamentoOpen(false);
     fecharMutation.mutate(formaPagamento);
   };
@@ -376,25 +406,20 @@ export default function ComandaDetalhe() {
     navigate("/comandas");
   };
 
-  // --- Render ---
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Carregando...</p></div>;
-  }
+  // ─── Render guards ─────────────────────────────────────────────────────────
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Carregando...</p></div>;
   if (!usuario) return <Navigate to="/login" replace />;
-  if (loadingComanda || loadingItens) {
-    return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Carregando comanda...</p></div>;
-  }
-  if (!comanda) {
-    return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-destructive">Comanda não encontrada.</p></div>;
-  }
+  if (loadingComanda || loadingItens) return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Carregando comanda...</p></div>;
+  if (!comanda) return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-destructive">Comanda não encontrada.</p></div>;
 
   const isAberta = comanda.status === "aberta";
   const canEdit = isAberta && hasLock;
   const isLockedByOther = isAberta && !hasLock && lockOwnerName;
   const categoriaProdutos = cardapio.find((c) => c.id === categoriaSel)?.produtos ?? [];
-  const optimisticTotal = calcTotal(itens);
-  const displayTotal = optimisticTotal || Number(comanda.valor_total);
-  const getItem = (produtoId: string) => itens.find((i) => i.produto_id === produtoId);
+  const displayTotal = calcTotal(itens) || Number(comanda.valor_total);
+
+  const itensAqui = itens.filter((i) => i.modo === "aqui");
+  const itensViagem = itens.filter((i) => i.modo === "viagem");
 
   const comandaTitle = comanda.nome_cliente
     ? `Cliente: ${comanda.nome_cliente}`
@@ -402,8 +427,148 @@ export default function ComandaDetalhe() {
       ? `Mesa ${comanda.numero_mesa}`
       : `Comanda #${comanda.numero}`;
 
+  // Adicionais preenchidos (para resumo)
+  const adicionaisPreenchidos = adicionaisConfig.filter((a) => {
+    const val = adicionaisValues[a.nome];
+    if (val === undefined || val === null || val === "" || val === false) return false;
+    if (Array.isArray(val) && val.length === 0) return false;
+    return true;
+  });
+
+  // ─── Render helpers ────────────────────────────────────────────────────────
+  const printBadge = (itemId: string) => {
+    const s = getItemPrintStatus(itemId);
+    if (s === "impresso") return <CheckCircle className="h-3.5 w-3.5 text-primary shrink-0" />;
+    if (s === "erro") return <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />;
+    if (s === "pendente") return <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />;
+    return null;
+  };
+
+  const renderItemResumo = (item: ComandaItem) => {
+    const icon = printBadge(item.id);
+    return (
+      <div key={item.id} className="flex items-center justify-between text-sm py-1.5 border-b border-border last:border-0 gap-2">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          {icon && (
+            <Tooltip>
+              <TooltipTrigger asChild><span className="cursor-default">{icon}</span></TooltipTrigger>
+              <TooltipContent>
+                {getItemPrintStatus(item.id) === "impresso" ? "Impresso" : getItemPrintStatus(item.id) === "erro" ? "Erro" : "Pendente"}
+              </TooltipContent>
+            </Tooltip>
+          )}
+          <span className="text-foreground truncate">
+            {item.nome_produto} <span className="text-muted-foreground">×{item.quantidade}</span>
+          </span>
+          {item.observacao_item && (
+            <span className="text-xs text-muted-foreground italic truncate">({item.observacao_item})</span>
+          )}
+        </div>
+        <span className="font-medium text-foreground shrink-0">
+          R$ {(Number(item.preco_unitario) * item.quantidade).toFixed(2)}
+        </span>
+      </div>
+    );
+  };
+
+  const renderAdicionaisEditor = () => (
+    <div className="space-y-3">
+      {adicionaisConfig.map((a) => {
+        const val = adicionaisValues[a.nome];
+        if (a.tipo === "boolean") {
+          return (
+            <div key={a.id} className="flex items-center justify-between">
+              <Label className="text-sm font-normal">{a.nome}</Label>
+              <Switch
+                checked={!!val}
+                onCheckedChange={(v) => handleAdicionalChange(a, v)}
+                disabled={!canEdit}
+              />
+            </div>
+          );
+        }
+        if (a.tipo === "selecao_unica") {
+          return (
+            <div key={a.id} className="space-y-1.5">
+              <Label className="text-sm font-normal">{a.nome}</Label>
+              <div className="flex flex-wrap gap-2">
+                {(a.opcoes ?? []).map((op) => (
+                  <Button
+                    key={op}
+                    size="sm"
+                    variant={val === op ? "default" : "outline"}
+                    onClick={() => canEdit && handleAdicionalChange(a, val === op ? null : op)}
+                    disabled={!canEdit}
+                    className="h-8"
+                  >
+                    {op}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        if (a.tipo === "multipla") {
+          const selected: string[] = Array.isArray(val) ? (val as string[]) : [];
+          return (
+            <div key={a.id} className="space-y-1.5">
+              <Label className="text-sm font-normal">{a.nome}</Label>
+              <div className="flex flex-wrap gap-2">
+                {(a.opcoes ?? []).map((op) => {
+                  const isActive = selected.includes(op);
+                  return (
+                    <Button
+                      key={op}
+                      size="sm"
+                      variant={isActive ? "default" : "outline"}
+                      onClick={() => {
+                        if (!canEdit) return;
+                        const next = isActive
+                          ? selected.filter((s) => s !== op)
+                          : [...selected, op];
+                        handleAdicionalChange(a, next);
+                      }}
+                      disabled={!canEdit}
+                      className="h-8"
+                    >
+                      {op}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+
+  const renderAdicionaisResumo = () => {
+    if (adicionaisPreenchidos.length === 0) return <p className="text-sm text-muted-foreground">Nenhum.</p>;
+    return (
+      <div className="space-y-1">
+        {adicionaisPreenchidos.map((a) => {
+          const val = adicionaisValues[a.nome];
+          let display = "";
+          if (a.tipo === "boolean") display = val ? "Sim" : "Não";
+          else if (Array.isArray(val)) display = val.join(", ");
+          else display = String(val);
+          return (
+            <div key={a.id} className="flex items-center justify-between text-sm py-1 border-b border-border last:border-0">
+              <span className="text-muted-foreground">{a.nome}</span>
+              <span className="font-medium text-foreground">{display}</span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // ─── Main render ───────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Header */}
       <header className="border-b px-4 py-3 flex items-center gap-3">
         <Link to="/comandas">
           <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
@@ -414,13 +579,10 @@ export default function ComandaDetalhe() {
         <Badge variant={isAberta ? "default" : "secondary"}>{comanda.status}</Badge>
       </header>
 
-      {/* Lock warning banner */}
       {isLockedByOther && (
         <div className="bg-destructive/10 border-b border-destructive/20 px-4 py-2 flex items-center gap-2">
           <Lock className="h-4 w-4 text-destructive" />
-          <span className="text-sm text-destructive font-medium">
-            Comanda em edição por {lockOwnerName}
-          </span>
+          <span className="text-sm text-destructive font-medium">Comanda em edição por {lockOwnerName}</span>
         </div>
       )}
 
@@ -430,12 +592,42 @@ export default function ComandaDetalhe() {
       </div>
 
       <div className="flex-1 overflow-auto p-4 max-w-4xl mx-auto w-full space-y-4">
-        {canEdit && (
-          <div className="space-y-3">
+
+        {/* ── MODO EDIÇÃO ────────────────────────────────────────── */}
+        {canEdit && modoEdicao && (
+          <div className="space-y-4">
+            {/* Modo aqui/viagem toggle */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-muted-foreground">Modo do item:</span>
+              <Button
+                size="sm"
+                variant={modoItem === "aqui" ? "default" : "outline"}
+                onClick={() => setModoItem("aqui")}
+                className="gap-1"
+              >
+                <UtensilsCrossed className="h-3.5 w-3.5" /> Comer Aqui
+              </Button>
+              <Button
+                size="sm"
+                variant={modoItem === "viagem" ? "default" : "outline"}
+                onClick={() => setModoItem("viagem")}
+                className="gap-1"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" /> Viagem
+              </Button>
+            </div>
+
+            {/* Categorias */}
             <ScrollArea className="w-full whitespace-nowrap">
               <div className="flex gap-2 pb-2">
                 {cardapio.map((cat) => (
-                  <Button key={cat.id} variant={categoriaSel === cat.id ? "default" : "outline"} size="sm" onClick={() => setCategoriaSel(cat.id)} className="shrink-0">
+                  <Button
+                    key={cat.id}
+                    variant={categoriaSel === cat.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setCategoriaSel(cat.id)}
+                    className="shrink-0"
+                  >
                     {cat.nome}
                   </Button>
                 ))}
@@ -443,28 +635,31 @@ export default function ComandaDetalhe() {
               <ScrollBar orientation="horizontal" />
             </ScrollArea>
 
+            {/* Produtos */}
             <div className="space-y-2">
               {categoriaProdutos.map((p) => {
-                const item = getItem(p.id);
+                const item = getItem(p.id, modoItem);
                 const qty = item?.quantidade ?? 0;
                 return (
-                  <Card key={p.id}>
+                  <Card key={`${p.id}-${modoItem}`}>
                     <CardContent className="flex items-center justify-between py-3 px-4">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-foreground">{p.nome}</span>
+                      <div className="flex flex-col min-w-0 flex-1">
+                        <span className="text-sm font-medium text-foreground truncate">{p.nome}</span>
                         <span className="text-xs text-muted-foreground">R$ {Number(p.preco_venda).toFixed(2)}</span>
                       </div>
                       {qty === 0 ? (
-                        <Button size="sm" variant="outline" onClick={() => { const ei = getItem(p.id); addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1, isNew: !ei }); }}>
+                        <Button size="sm" variant="outline" onClick={() => addOrIncrementMutation.mutate({ produto: p, modo: modoItem })}>
                           <Plus className="h-4 w-4" />
                         </Button>
                       ) : (
-                        <div className="flex items-center gap-1">
-                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQtdMutation.mutate({ itemId: item!.id, qtd: qty - 1 })}>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button variant="outline" size="icon" className="h-7 w-7"
+                            onClick={() => updateQtdMutation.mutate({ itemId: item!.id, qtd: qty - 1, setor: (p as any).setor })}>
                             <Minus className="h-3 w-3" />
                           </Button>
                           <span className="w-6 text-center text-sm font-bold text-foreground">{qty}</span>
-                          <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => { const ei = getItem(p.id); addOrIncrementMutation.mutate({ produto: p, existingId: ei?.id, newQty: (ei?.quantidade ?? 0) + 1, isNew: false }); }}>
+                          <Button variant="outline" size="icon" className="h-7 w-7"
+                            onClick={() => addOrIncrementMutation.mutate({ produto: p, modo: modoItem })}>
                             <Plus className="h-3 w-3" />
                           </Button>
                         </div>
@@ -475,120 +670,193 @@ export default function ComandaDetalhe() {
               })}
               {categoriaProdutos.length === 0 && <p className="text-xs text-muted-foreground">Sem produtos nesta categoria.</p>}
             </div>
+
+            {/* Adicionais em modo edição */}
+            {adicionaisConfig.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-foreground">Adicionais</h3>
+                <Card>
+                  <CardContent className="py-3 px-4">
+                    {renderAdicionaisEditor()}
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* Observações em modo edição */}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">Observações</h3>
+              <Textarea
+                value={observacoes}
+                onChange={(e) => handleObservacoesChange(e.target.value)}
+                placeholder="Observações gerais da comanda..."
+                rows={3}
+              />
+            </div>
+
+            {/* Ações de edição */}
+            <div className="space-y-2 pt-2">
+              <Button variant="outline" className="w-full" onClick={() => setModoEdicao(false)}>
+                Voltar ao Resumo
+              </Button>
+              <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
+                <Save className="h-4 w-4 mr-2" /> Salvar e Voltar
+              </Button>
+              {!caixaAtivo && (
+                <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
+              )}
+              <Button
+                className="w-full"
+                onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
+                disabled={displayTotal === 0 || !caixaAtivo}
+              >
+                Fechar Comanda
+              </Button>
+            </div>
           </div>
         )}
 
-        {itens.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">Resumo da comanda</h2>
-              {/* Badge: todos impressos */}
-              {itens.length > 0 && itens.every((item) => {
-                const s = getItemPrintStatus(item.id);
-                return s === "impresso";
-              }) && (
-                <Badge variant="outline" className="gap-1 text-xs border-green-500 text-green-700 bg-green-50 dark:bg-green-900/20 dark:text-green-400">
+        {/* ── MODO VISUALIZAÇÃO / RESUMO ─────────────────────────── */}
+        {(!modoEdicao || !canEdit) && (
+          <div className="space-y-4">
+            {/* SEÇÃO: Comer Aqui */}
+            {itensAqui.length > 0 && (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <UtensilsCrossed className="h-4 w-4 text-primary" />
+                  <h2 className="text-sm font-semibold text-foreground">Comer Aqui</h2>
+                  <span className="text-xs text-muted-foreground ml-auto">
+                    R$ {itensAqui.reduce((s, i) => s + Number(i.preco_unitario) * i.quantidade, 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="space-y-0">{itensAqui.map(renderItemResumo)}</div>
+              </div>
+            )}
+
+            {/* SEÇÃO: Viagem */}
+            {itensViagem.length > 0 && (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="h-4 w-4 text-primary" />
+                  <h2 className="text-sm font-semibold text-foreground">Viagem</h2>
+                  <span className="text-xs text-muted-foreground ml-auto">
+                    R$ {itensViagem.reduce((s, i) => s + Number(i.preco_unitario) * i.quantidade, 0).toFixed(2)}
+                  </span>
+                </div>
+                <div className="space-y-0">{itensViagem.map(renderItemResumo)}</div>
+              </div>
+            )}
+
+            {itens.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-4">Nenhum item adicionado ainda.</p>
+            )}
+
+            {/* Badge: todos impressos */}
+            {itens.length > 0 && itens.every((i) => getItemPrintStatus(i.id) === "impresso") && (
+              <div className="flex justify-center">
+                <Badge variant="outline" className="gap-1 text-xs border-primary/60 text-primary bg-primary/5">
                   <CheckCircle className="h-3 w-3" /> Enviado à Cozinha
                 </Badge>
+              </div>
+            )}
+
+            {/* SEÇÃO: Adicionais */}
+            {adicionaisConfig.length > 0 && (
+              <div className="space-y-2">
+                <h2 className="text-sm font-semibold text-foreground">Adicionais</h2>
+                {canEdit ? renderAdicionaisEditor() : renderAdicionaisResumo()}
+              </div>
+            )}
+
+            {/* SEÇÃO: Observações */}
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold text-foreground">Observações</h2>
+              {canEdit ? (
+                <Textarea
+                  value={observacoes}
+                  onChange={(e) => handleObservacoesChange(e.target.value)}
+                  placeholder="Observações gerais da comanda..."
+                  rows={2}
+                />
+              ) : (
+                <p className="text-sm text-foreground">
+                  {observacoes || <span className="text-muted-foreground">Nenhuma observação.</span>}
+                </p>
               )}
             </div>
-            {itens.map((item) => {
-              const printStatus = getItemPrintStatus(item.id);
-              const printIcon = printStatus === "impresso"
-                ? <CheckCircle className="h-3.5 w-3.5 text-green-600 shrink-0" />
-                : printStatus === "erro"
-                  ? <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
-                  : printStatus === "pendente"
-                    ? <Clock className="h-3.5 w-3.5 text-yellow-600 shrink-0" />
-                    : null;
 
-              const handleReimprimir = async () => {
-                await (supabase as any)
-                  .from("fila_impressao")
-                  .update({ status: "pendente" })
-                  .eq("item_id", item.id);
-                queryClient.invalidateQueries({ queryKey: ["fila-status", id] });
-                toast.info("Item enviado para reimpressão");
-              };
-
-              return (
-                <div key={item.id} className="flex items-center justify-between text-sm py-1 border-b border-border last:border-0 gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    {printIcon && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="cursor-default">{printIcon}</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {printStatus === "impresso" ? "Impresso" : printStatus === "erro" ? "Erro na impressão" : "Aguardando impressão"}
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                    <span className="text-foreground truncate">
-                      {item.nome_produto} <span className="text-muted-foreground">×{item.quantidade}</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="font-medium text-foreground">R$ {(Number(item.preco_unitario) * item.quantidade).toFixed(2)}</span>
-                    {canEdit && printStatus === "erro" && (
-                      <Button size="icon" variant="ghost" className="h-6 w-6" title="Reimprimir" onClick={handleReimprimir}>
-                        <Printer className="h-3 w-3" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {canEdit && itens.length > 0 && (
-          <div className="space-y-2">
-            <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
-              <Save className="h-4 w-4 mr-2" /> Salvar Comanda
-            </Button>
-            {!caixaAtivo && (
-              <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
+            {/* Ações */}
+            {canEdit && (
+              <div className="space-y-2 pt-2">
+                <Button variant="outline" className="w-full" onClick={() => setModoEdicao(true)}>
+                  <Pencil className="h-4 w-4 mr-2" /> Editar Comanda
+                </Button>
+                <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
+                  <Save className="h-4 w-4 mr-2" /> Salvar e Voltar
+                </Button>
+                {!caixaAtivo && (
+                  <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
+                )}
+                <Button
+                  className="w-full"
+                  onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
+                  disabled={displayTotal === 0 || !caixaAtivo}
+                >
+                  Fechar Comanda
+                </Button>
+              </div>
             )}
-            <Button className="w-full" onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }} disabled={displayTotal === 0 || !caixaAtivo}>
-              Fechar Comanda
-            </Button>
+
+            {!isAberta && (
+              <p className="text-sm text-muted-foreground text-center">Esta comanda está {comanda.status}.</p>
+            )}
+
+            {isLockedByOther && (
+              <div className="text-center space-y-2">
+                <p className="text-sm text-muted-foreground">Você pode visualizar mas não editar esta comanda.</p>
+                <Button variant="outline" onClick={() => navigate("/comandas")}>
+                  <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+                </Button>
+              </div>
+            )}
+
+            {isAberta && !hasLock && !isLockedByOther && (
+              <Button variant="outline" className="w-full" onClick={() => navigate("/comandas")}>
+                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+              </Button>
+            )}
           </div>
-        )}
-
-        {canEdit && itens.length === 0 && (
-          <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
-            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
-          </Button>
-        )}
-
-        {isLockedByOther && (
-          <div className="text-center space-y-2">
-            <p className="text-sm text-muted-foreground">Você pode visualizar mas não editar esta comanda.</p>
-            <Button variant="outline" onClick={() => navigate("/comandas")}>
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
-            </Button>
-          </div>
-        )}
-
-        {!isAberta && (
-          <p className="text-sm text-muted-foreground text-center">Esta comanda está {comanda.status}. Não é possível editar.</p>
         )}
       </div>
 
+      {/* Dialog pagamento */}
       <Dialog open={pagamentoOpen} onOpenChange={setPagamentoOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Forma de Pagamento</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="text-center text-lg font-bold text-foreground">Total: R$ {displayTotal.toFixed(2)}</div>
             <div className="grid grid-cols-2 gap-2">
-              {[{ value: "dinheiro", label: "Dinheiro" }, { value: "credito", label: "Cartão Crédito" }, { value: "debito", label: "Cartão Débito" }, { value: "pix", label: "PIX" }].map((f) => (
-                <Button key={f.value} variant={formaPagamento === f.value ? "default" : "outline"} className="h-12" onClick={() => setFormaPagamento(f.value)}>
+              {[
+                { value: "dinheiro", label: "Dinheiro" },
+                { value: "credito", label: "Cartão Crédito" },
+                { value: "debito", label: "Cartão Débito" },
+                { value: "pix", label: "PIX" },
+              ].map((f) => (
+                <Button
+                  key={f.value}
+                  variant={formaPagamento === f.value ? "default" : "outline"}
+                  className="h-12"
+                  onClick={() => setFormaPagamento(f.value)}
+                >
                   {f.label}
                 </Button>
               ))}
             </div>
-            <Button className="w-full" onClick={handleConfirmarPagamento} disabled={!formaPagamento || fecharMutation.isPending}>
+            <Button
+              className="w-full"
+              onClick={handleConfirmarPagamento}
+              disabled={!formaPagamento || fecharMutation.isPending}
+            >
               {fecharMutation.isPending ? "Fechando..." : "Confirmar Pagamento"}
             </Button>
           </div>
