@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { PermissoesProvider } from "@/hooks/usePermissoes";
 import { UnidadesProvider } from "@/hooks/useUnidades";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AppLayout } from "@/components/AppLayout";
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
 import Cardapio from "./pages/Cardapio";
@@ -35,19 +36,19 @@ const queryClient = new QueryClient();
 
 function HomeRedirect() {
   const { usuario, loading } = useAuth();
-  
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-full flex items-center justify-center">
         <p className="text-muted-foreground">Carregando...</p>
       </div>
     );
   }
-
   if (!usuario) return <Navigate to="/login" replace />;
-
   return <Dashboard />;
 }
+
+// Wrapper: pages that DON'T use the sidebar layout
+const NO_SIDEBAR_PATHS = ["/login", "/cadastro", "/selecionar-unidade", "/cozinha", "/central-balcao"];
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -59,28 +60,31 @@ const App = () => (
           <PermissoesProvider>
             <UnidadesProvider>
               <Routes>
+                {/* ── Pages without sidebar ── */}
                 <Route path="/login" element={<Login />} />
                 <Route path="/cadastro" element={<Cadastro />} />
                 <Route path="/selecionar-unidade" element={<ProtectedRoute><SelecionarUnidade /></ProtectedRoute>} />
-                <Route path="/dashboard-consolidado" element={<ProtectedRoute><DashboardConsolidado /></ProtectedRoute>} />
-                <Route path="/cardapio" element={<ProtectedRoute><Cardapio /></ProtectedRoute>} />
-                <Route path="/comandas" element={<ProtectedRoute><Comandas /></ProtectedRoute>} />
-                <Route path="/comandas/:id" element={<ProtectedRoute><ComandaDetalhe /></ProtectedRoute>} />
-                <Route path="/caixa" element={<ProtectedRoute><Caixa /></ProtectedRoute>} />
-                <Route path="/relatorios" element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
-                <Route path="/estoque" element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                <Route path="/insumos" element={<ProtectedRoute><Insumos /></ProtectedRoute>} />
-                <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
-                <Route path="/preparos" element={<ProtectedRoute><Preparos /></ProtectedRoute>} />
                 <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
                 <Route path="/central-balcao" element={<ProtectedRoute><CentralBalcao /></ProtectedRoute>} />
-                <Route path="/producao" element={<ProtectedRoute><Producao /></ProtectedRoute>} />
-                <Route path="/dashboard-gerencial" element={<ProtectedRoute><DashboardGerencial /></ProtectedRoute>} />
-                <Route path="/gastos-financeiros" element={<ProtectedRoute><GastosFinanceiros /></ProtectedRoute>} />
-                <Route path="/historico-financeiro" element={<ProtectedRoute><HistoricoFinanceiro /></ProtectedRoute>} />
-                <Route path="/projecao-estoque" element={<ProtectedRoute><ProjecaoEstoque /></ProtectedRoute>} />
-                <Route path="/metas" element={<ProtectedRoute><Metas /></ProtectedRoute>} />
-                <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
+
+                {/* ── Pages with sidebar ── */}
+                <Route path="/" element={<ProtectedRoute><AppLayout><HomeRedirect /></AppLayout></ProtectedRoute>} />
+                <Route path="/dashboard-consolidado" element={<ProtectedRoute><AppLayout><DashboardConsolidado /></AppLayout></ProtectedRoute>} />
+                <Route path="/cardapio" element={<ProtectedRoute><AppLayout><Cardapio /></AppLayout></ProtectedRoute>} />
+                <Route path="/comandas" element={<ProtectedRoute><AppLayout><Comandas /></AppLayout></ProtectedRoute>} />
+                <Route path="/comandas/:id" element={<ProtectedRoute><AppLayout><ComandaDetalhe /></AppLayout></ProtectedRoute>} />
+                <Route path="/caixa" element={<ProtectedRoute><AppLayout><Caixa /></AppLayout></ProtectedRoute>} />
+                <Route path="/relatorios" element={<ProtectedRoute><AppLayout><Relatorios /></AppLayout></ProtectedRoute>} />
+                <Route path="/estoque" element={<ProtectedRoute><AppLayout><Estoque /></AppLayout></ProtectedRoute>} />
+                <Route path="/insumos" element={<ProtectedRoute><AppLayout><Insumos /></AppLayout></ProtectedRoute>} />
+                <Route path="/configuracoes" element={<ProtectedRoute><AppLayout><Configuracoes /></AppLayout></ProtectedRoute>} />
+                <Route path="/preparos" element={<ProtectedRoute><AppLayout><Preparos /></AppLayout></ProtectedRoute>} />
+                <Route path="/producao" element={<ProtectedRoute><AppLayout><Producao /></AppLayout></ProtectedRoute>} />
+                <Route path="/dashboard-gerencial" element={<ProtectedRoute><AppLayout><DashboardGerencial /></AppLayout></ProtectedRoute>} />
+                <Route path="/gastos-financeiros" element={<ProtectedRoute><AppLayout><GastosFinanceiros /></AppLayout></ProtectedRoute>} />
+                <Route path="/historico-financeiro" element={<ProtectedRoute><AppLayout><HistoricoFinanceiro /></AppLayout></ProtectedRoute>} />
+                <Route path="/projecao-estoque" element={<ProtectedRoute><AppLayout><ProjecaoEstoque /></AppLayout></ProtectedRoute>} />
+                <Route path="/metas" element={<ProtectedRoute><AppLayout><Metas /></AppLayout></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </UnidadesProvider>
@@ -92,4 +96,3 @@ const App = () => (
 );
 
 export default App;
-
