@@ -110,6 +110,8 @@ export default function Insumos() {
   const [repQtdPorEmb, setRepQtdPorEmb] = useState("");
   const [repNumEmb, setRepNumEmb] = useState("");
   const [repValorTotal, setRepValorTotal] = useState("");
+  const [repValidade, setRepValidade] = useState("");
+  const [repLote, setRepLote] = useState("");
 
   // --- State: Expand / Delete ---
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -248,13 +250,31 @@ export default function Insumos() {
         usuario_id: usuario!.id,
       });
       if (errComp) throw errComp;
+
+      // Registrar lote com validade (se informado)
+      if (repValidade) {
+        const custoUnitLote = qtdTotalBase > 0 ? valor / qtdTotalBase : novoCusto;
+        const { error: errLote } = await supabase.from("lotes_insumos").insert({
+          insumo_id: reposicaoInsumo.id,
+          estabelecimento_id: usuario!.estabelecimento_id,
+          quantidade: qtdTotalBase,
+          custo_unitario: custoUnitLote,
+          data_validade: repValidade,
+          lote: repLote || null,
+          usuario_id: usuario!.id,
+        });
+        if (errLote) throw errLote;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["insumos"] });
       queryClient.invalidateQueries({ queryKey: ["produtos"] });
       queryClient.invalidateQueries({ queryKey: ["custos-insumos-produtos"] });
+      queryClient.invalidateQueries({ queryKey: ["alertas-validade"] });
       toast.success("Estoque reposto · Custo dos produtos recalculado");
       setReposicaoOpen(false);
+      setRepValidade("");
+      setRepLote("");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -312,6 +332,8 @@ export default function Insumos() {
     setRepQtdPorEmb("");
     setRepNumEmb("");
     setRepValorTotal("");
+    setRepValidade("");
+    setRepLote("");
     setReposicaoOpen(true);
   };
 
@@ -665,6 +687,33 @@ export default function Insumos() {
                   placeholder="Ex: 55.00"
                 />
               </div>
+
+              <Separator />
+              <p className="text-xs font-medium text-foreground">Controle de validade <span className="font-normal text-muted-foreground">(opcional)</span></p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Data de validade</Label>
+                  <input
+                    type="date"
+                    value={repValidade}
+                    onChange={(e) => setRepValidade(e.target.value)}
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Nº do lote</Label>
+                  <Input
+                    value={repLote}
+                    onChange={(e) => setRepLote(e.target.value)}
+                    placeholder="Ex: L2025-01"
+                  />
+                </div>
+              </div>
+              {repValidade && (
+                <p className="text-xs text-primary">
+                  ✓ Alerta de validade será criado para este lote no dashboard.
+                </p>
+              )}
 
               {repMediaPonderada !== null && (() => {
                 const custoNorm = normalizarCusto(repMediaPonderada, reposicaoInsumo.unidade_medida);

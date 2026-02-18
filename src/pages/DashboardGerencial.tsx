@@ -20,6 +20,7 @@ import {
   CalendarDays,
   Receipt,
   Minus,
+  AlertTriangle,
 } from "lucide-react";
 import {
   BarChart,
@@ -194,6 +195,7 @@ export default function DashboardGerencial() {
   const [caixas, setCaixas] = useState<CaixaRow[]>([]);
   const [configImposto, setConfigImposto] = useState<ConfigImposto | null>(null);
   const [gastosTotal, setGastosTotal] = useState(0);
+  const [totalPerdasPeriodo, setTotalPerdasPeriodo] = useState(0);
 
   // Derive dates from period selection
   useEffect(() => {
@@ -234,6 +236,7 @@ export default function DashboardGerencial() {
         rCfgImposto,
         rGastosFixos,
         rGastosVariaveis,
+        rPerdas,
       ] = await Promise.all([
         // Resumo: comandas fechadas
         supabase.rpc("get_relatorio_resumo", { p_data_inicio: ini, p_data_fim: fim }),
@@ -294,6 +297,13 @@ export default function DashboardGerencial() {
         supabase
           .from("gastos_variaveis")
           .select("valor")
+          .gte("created_at", ini + "T00:00:00")
+          .lte("created_at", fim + "T23:59:59"),
+
+        // Perdas do período
+        supabase
+          .from("perdas")
+          .select("valor_total_custo")
           .gte("created_at", ini + "T00:00:00")
           .lte("created_at", fim + "T23:59:59"),
       ]);
@@ -402,7 +412,11 @@ export default function DashboardGerencial() {
       const totalVariaveisGastos = ((rGastosVariaveis.data as any[]) ?? []).reduce(
         (a: number, g: any) => a + Number(g.valor ?? 0), 0
       );
-      setGastosTotal(totalFixosGastos + totalVariaveisGastos);
+      const totalPerdas = ((rPerdas.data as any[]) ?? []).reduce(
+        (a: number, p: any) => a + Number(p.valor_total_custo ?? 0), 0
+      );
+      setGastosTotal(totalFixosGastos + totalVariaveisGastos + totalPerdas);
+      setTotalPerdasPeriodo(totalPerdas);
 
       // ── Caixas ──
       // Enrich with user names
@@ -581,11 +595,11 @@ export default function DashboardGerencial() {
           return (
             <section className="space-y-3">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Resultado financeiro</h2>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <SummaryCard
                   icon={Receipt}
                   label="Imposto Estimado"
-                  value={configImposto?.tipo_imposto ? fmt(impostoEstimado) : "Não configurado"}
+                  value={configImposto?.tipo_imposto ? fmt(impostoEstimado) : "Não config."}
                   sub={configImposto?.tipo_imposto === "percentual"
                     ? `${configImposto.percentual_imposto}% do faturamento`
                     : configImposto?.tipo_imposto === "fixo"
@@ -594,10 +608,17 @@ export default function DashboardGerencial() {
                   color={configImposto?.tipo_imposto ? "text-destructive" : "text-muted-foreground"}
                 />
                 <SummaryCard
+                  icon={AlertTriangle}
+                  label="Custo de Perdas"
+                  value={fmt(totalPerdasPeriodo)}
+                  sub={totalPerdasPeriodo > 0 ? "Registradas no período" : "Sem perdas no período"}
+                  color={totalPerdasPeriodo > 0 ? "text-destructive" : "text-muted-foreground"}
+                />
+                <SummaryCard
                   icon={TrendingUp}
                   label="Lucro Bruto"
                   value={resumo ? fmt(lucroBruto) : "—"}
-                  sub="Faturamento – Gastos"
+                  sub="Faturamento – Gastos – Perdas"
                   color={lucroBruto >= 0 ? "text-foreground" : "text-destructive"}
                 />
                 <SummaryCard
