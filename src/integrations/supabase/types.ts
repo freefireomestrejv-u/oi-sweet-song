@@ -90,6 +90,41 @@ export type Database = {
           },
         ]
       }
+      cargos: {
+        Row: {
+          atualizado_em: string
+          criado_em: string
+          descricao: string | null
+          estabelecimento_id: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          atualizado_em?: string
+          criado_em?: string
+          descricao?: string | null
+          estabelecimento_id: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          atualizado_em?: string
+          criado_em?: string
+          descricao?: string | null
+          estabelecimento_id?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categorias: {
         Row: {
           ativo: boolean
@@ -1142,6 +1177,76 @@ export type Database = {
           },
         ]
       }
+      permissoes_cargo: {
+        Row: {
+          cargo_id: string
+          concedida: boolean
+          criado_em: string
+          id: string
+          modulo: string
+          permissao: string
+        }
+        Insert: {
+          cargo_id: string
+          concedida?: boolean
+          criado_em?: string
+          id?: string
+          modulo: string
+          permissao: string
+        }
+        Update: {
+          cargo_id?: string
+          concedida?: boolean
+          criado_em?: string
+          id?: string
+          modulo?: string
+          permissao?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "permissoes_cargo_cargo_id_fkey"
+            columns: ["cargo_id"]
+            isOneToOne: false
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      permissoes_usuario: {
+        Row: {
+          concedida: boolean
+          criado_em: string
+          id: string
+          modulo: string
+          permissao: string
+          usuario_id: string
+        }
+        Insert: {
+          concedida?: boolean
+          criado_em?: string
+          id?: string
+          modulo: string
+          permissao: string
+          usuario_id: string
+        }
+        Update: {
+          concedida?: boolean
+          criado_em?: string
+          id?: string
+          modulo?: string
+          permissao?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "permissoes_usuario_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       preparo_itens: {
         Row: {
           criado_em: string
@@ -1425,34 +1530,47 @@ export type Database = {
         Row: {
           ativo: boolean
           auth_user_id: string
+          cargo_id: string | null
           created_at: string
           email: string
           estabelecimento_id: string
           id: string
           nome: string
           tipo: string
+          tipo_conta: string
         }
         Insert: {
           ativo?: boolean
           auth_user_id: string
+          cargo_id?: string | null
           created_at?: string
           email: string
           estabelecimento_id: string
           id?: string
           nome: string
           tipo?: string
+          tipo_conta?: string
         }
         Update: {
           ativo?: boolean
           auth_user_id?: string
+          cargo_id?: string | null
           created_at?: string
           email?: string
           estabelecimento_id?: string
           id?: string
           nome?: string
           tipo?: string
+          tipo_conta?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "usuarios_cargo_id_fkey"
+            columns: ["cargo_id"]
+            isOneToOne: false
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "usuarios_estabelecimento_id_fkey"
             columns: ["estabelecimento_id"]
@@ -1490,6 +1608,14 @@ export type Database = {
       get_next_numero_diario: {
         Args: { p_estabelecimento_id: string }
         Returns: number
+      }
+      get_permissoes_usuario: {
+        Args: { p_usuario_id: string }
+        Returns: {
+          concedida: boolean
+          modulo: string
+          permissao: string
+        }[]
       }
       get_projecao_por_estoque: { Args: never; Returns: Json }
       get_relatorio_atendentes:
