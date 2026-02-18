@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { PermissoesProvider } from "@/hooks/usePermissoes";
+import { UnidadesProvider } from "@/hooks/useUnidades";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
@@ -22,9 +23,11 @@ import Cozinha from "./pages/Cozinha";
 import CentralBalcao from "./pages/CentralBalcao";
 import Producao from "./pages/Producao";
 import DashboardGerencial from "./pages/DashboardGerencial";
+import DashboardConsolidado from "./pages/DashboardConsolidado";
 import GastosFinanceiros from "./pages/GastosFinanceiros";
 import HistoricoFinanceiro from "./pages/HistoricoFinanceiro";
 import ProjecaoEstoque from "./pages/ProjecaoEstoque";
+import SelecionarUnidade from "./pages/SelecionarUnidade";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,28 +56,32 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <PermissoesProvider>
-            <Routes>
-              <Route path="/login" element={<Login />} />
-              <Route path="/cadastro" element={<Cadastro />} />
-              <Route path="/cardapio" element={<ProtectedRoute><Cardapio /></ProtectedRoute>} />
-              <Route path="/comandas" element={<ProtectedRoute><Comandas /></ProtectedRoute>} />
-              <Route path="/comandas/:id" element={<ProtectedRoute><ComandaDetalhe /></ProtectedRoute>} />
-              <Route path="/caixa" element={<ProtectedRoute><Caixa /></ProtectedRoute>} />
-              <Route path="/relatorios" element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
-              <Route path="/estoque" element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-              <Route path="/insumos" element={<ProtectedRoute><Insumos /></ProtectedRoute>} />
-              <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
-              <Route path="/preparos" element={<ProtectedRoute><Preparos /></ProtectedRoute>} />
-              <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
-              <Route path="/central-balcao" element={<ProtectedRoute><CentralBalcao /></ProtectedRoute>} />
-              <Route path="/producao" element={<ProtectedRoute><Producao /></ProtectedRoute>} />
-              <Route path="/dashboard-gerencial" element={<ProtectedRoute><DashboardGerencial /></ProtectedRoute>} />
-              <Route path="/gastos-financeiros" element={<ProtectedRoute><GastosFinanceiros /></ProtectedRoute>} />
-              <Route path="/historico-financeiro" element={<ProtectedRoute><HistoricoFinanceiro /></ProtectedRoute>} />
-              <Route path="/projecao-estoque" element={<ProtectedRoute><ProjecaoEstoque /></ProtectedRoute>} />
-              <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <UnidadesProvider>
+              <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route path="/cadastro" element={<Cadastro />} />
+                <Route path="/selecionar-unidade" element={<ProtectedRoute><SelecionarUnidade /></ProtectedRoute>} />
+                <Route path="/dashboard-consolidado" element={<ProtectedRoute><DashboardConsolidado /></ProtectedRoute>} />
+                <Route path="/cardapio" element={<ProtectedRoute><Cardapio /></ProtectedRoute>} />
+                <Route path="/comandas" element={<ProtectedRoute><Comandas /></ProtectedRoute>} />
+                <Route path="/comandas/:id" element={<ProtectedRoute><ComandaDetalhe /></ProtectedRoute>} />
+                <Route path="/caixa" element={<ProtectedRoute><Caixa /></ProtectedRoute>} />
+                <Route path="/relatorios" element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
+                <Route path="/estoque" element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                <Route path="/insumos" element={<ProtectedRoute><Insumos /></ProtectedRoute>} />
+                <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
+                <Route path="/preparos" element={<ProtectedRoute><Preparos /></ProtectedRoute>} />
+                <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
+                <Route path="/central-balcao" element={<ProtectedRoute><CentralBalcao /></ProtectedRoute>} />
+                <Route path="/producao" element={<ProtectedRoute><Producao /></ProtectedRoute>} />
+                <Route path="/dashboard-gerencial" element={<ProtectedRoute><DashboardGerencial /></ProtectedRoute>} />
+                <Route path="/gastos-financeiros" element={<ProtectedRoute><GastosFinanceiros /></ProtectedRoute>} />
+                <Route path="/historico-financeiro" element={<ProtectedRoute><HistoricoFinanceiro /></ProtectedRoute>} />
+                <Route path="/projecao-estoque" element={<ProtectedRoute><ProjecaoEstoque /></ProtectedRoute>} />
+                <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </UnidadesProvider>
           </PermissoesProvider>
         </AuthProvider>
       </BrowserRouter>
@@ -83,3 +90,4 @@ const App = () => (
 );
 
 export default App;
+

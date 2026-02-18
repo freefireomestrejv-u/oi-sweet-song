@@ -488,20 +488,31 @@ export type Database = {
           estilo_comanda: string
           id: string
           nome: string
+          parent_id: string | null
         }
         Insert: {
           created_at?: string
           estilo_comanda?: string
           id?: string
           nome: string
+          parent_id?: string | null
         }
         Update: {
           created_at?: string
           estilo_comanda?: string
           id?: string
           nome?: string
+          parent_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "estabelecimentos_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       estoque: {
         Row: {
@@ -1589,6 +1600,10 @@ export type Database = {
         Args: { estab_id: string }
         Returns: boolean
       }
+      criar_unidade_filha: {
+        Args: { p_nome: string; p_parent_id: string }
+        Returns: string
+      }
       executar_producao_preparo: {
         Args: {
           p_preparo_id: string
@@ -1604,6 +1619,10 @@ export type Database = {
           p_estabelecimento_id: string
         }
         Returns: Json
+      }
+      get_grupo_estabelecimentos: {
+        Args: { p_user_id?: string }
+        Returns: string[]
       }
       get_next_numero_diario: {
         Args: { p_estabelecimento_id: string }
