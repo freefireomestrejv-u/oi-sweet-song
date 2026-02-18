@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   BookOpen, ClipboardList, LogOut, Settings, Wallet,
-  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -24,6 +24,7 @@ export default function Dashboard() {
   if (!usuario) return <Navigate to="/login" replace />;
 
   const isAdmin = usuario.tipo === "admin";
+  const isBalconista = usuario.tipo === "balconista";
 
   return (
     <div className="min-h-screen bg-background">
@@ -39,17 +40,19 @@ export default function Dashboard() {
 
       <div className="max-w-2xl mx-auto p-4 space-y-3">
 
-        {/* Comandas */}
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/comandas")}>
-          <CardContent className="flex items-center gap-4 py-4 px-4">
-            <ClipboardList className="h-6 w-6 text-primary shrink-0" />
-            <div className="flex-1">
-              <span className="font-semibold text-foreground">Comandas</span>
-              <p className="text-sm text-muted-foreground">Abrir, gerenciar e fechar comandas</p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </CardContent>
-        </Card>
+        {/* Comandas — apenas admin e atendente */}
+        {!isBalconista && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/comandas")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <ClipboardList className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Comandas</span>
+                <p className="text-sm text-muted-foreground">Abrir, gerenciar e fechar comandas</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Cardápio */}
         {isAdmin && (
@@ -65,17 +68,33 @@ export default function Dashboard() {
           </Card>
         )}
 
-        {/* Cozinha / Impressão */}
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/cozinha")}>
-          <CardContent className="flex items-center gap-4 py-4 px-4">
-            <UtensilsCrossed className="h-6 w-6 text-primary shrink-0" />
-            <div className="flex-1">
-              <span className="font-semibold text-foreground">Cozinha / Bar</span>
-              <p className="text-sm text-muted-foreground">Fila de impressão dos pedidos por setor</p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </CardContent>
-        </Card>
+        {/* Cozinha / Impressão — admin e atendente */}
+        {!isBalconista && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/cozinha")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <UtensilsCrossed className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Cozinha / Bar</span>
+                <p className="text-sm text-muted-foreground">Fila de impressão dos pedidos por setor</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Central do Balcão — admin e balconista */}
+        {(isAdmin || isBalconista) && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/central-balcao")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <ConciergeBell className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Central do Balcão</span>
+                <p className="text-sm text-muted-foreground">Recebimento em tempo real e impressão manual</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Caixa */}
         <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/caixa")}>

@@ -732,6 +732,99 @@ export type Database = {
           },
         ]
       }
+      pedidos_balcao: {
+        Row: {
+          comanda_id: string
+          criado_em: string
+          criado_por: string
+          estabelecimento_id: string
+          id: string
+          impresso_em: string | null
+          status: string
+          visualizado_em: string | null
+        }
+        Insert: {
+          comanda_id: string
+          criado_em?: string
+          criado_por: string
+          estabelecimento_id: string
+          id?: string
+          impresso_em?: string | null
+          status?: string
+          visualizado_em?: string | null
+        }
+        Update: {
+          comanda_id?: string
+          criado_em?: string
+          criado_por?: string
+          estabelecimento_id?: string
+          id?: string
+          impresso_em?: string | null
+          status?: string
+          visualizado_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_pedidos_balcao_comanda"
+            columns: ["comanda_id"]
+            isOneToOne: false
+            referencedRelation: "comandas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_pedidos_balcao_estabelecimento"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_pedidos_balcao_usuario"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedidos_balcao_itens: {
+        Row: {
+          id: string
+          item_id: string
+          modo: string
+          nome_produto: string
+          observacao_item: string | null
+          pedido_balcao_id: string
+          quantidade: number
+        }
+        Insert: {
+          id?: string
+          item_id: string
+          modo?: string
+          nome_produto: string
+          observacao_item?: string | null
+          pedido_balcao_id: string
+          quantidade?: number
+        }
+        Update: {
+          id?: string
+          item_id?: string
+          modo?: string
+          nome_produto?: string
+          observacao_item?: string | null
+          pedido_balcao_id?: string
+          quantidade?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_pedidos_balcao_itens_pedido"
+            columns: ["pedido_balcao_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_balcao"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       perdas: {
         Row: {
           created_at: string
@@ -1234,6 +1327,7 @@ export type Database = {
       get_user_estabelecimento_id: { Args: never; Returns: string }
       is_admin: { Args: never; Returns: boolean }
       is_atendente: { Args: never; Returns: boolean }
+      is_balconista: { Args: never; Returns: boolean }
       recalcular_custo_preparo: { Args: { pid: string }; Returns: undefined }
     }
     Enums: {
