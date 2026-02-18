@@ -159,6 +159,7 @@ export default function Dashboard() {
   const [metaMensal, setMetaMensal] = useState<{ valor_meta: number } | null>(null);
   const [comandasAbertas, setComandasAbertas] = useState(0);
   const [loadingFin, setLoadingFin] = useState(true);
+  const [diaFechamento, setDiaFechamento] = useState<number | null>(null);
 
   const fetchFinanceiro = useCallback(async () => {
     try {
@@ -174,7 +175,7 @@ export default function Dashboard() {
         supabase.from("metas_financeiras" as any).select("valor_meta").eq("tipo", "faturamento_bruto").eq("periodo", "mensal").eq("ativo", true).limit(1).maybeSingle(),
         supabase.from("gastos_fixos").select("valor").eq("ativo", true),
         supabase.from("gastos_variaveis").select("valor, data_referencia").gte("data_referencia", format(inicioMes, "yyyy-MM-dd")).lte("data_referencia", format(fimMes, "yyyy-MM-dd")),
-        supabase.from("configuracoes_financeiras").select("tipo_imposto, percentual_imposto, valor_das").limit(1).maybeSingle(),
+        supabase.from("configuracoes_financeiras").select("tipo_imposto, percentual_imposto, valor_das, dia_fechamento").limit(1).maybeSingle(),
         supabase.from("comandas").select("valor_total, created_at").gte("created_at", inicioMes.toISOString()).lte("created_at", fimMes.toISOString()).eq("status", "fechada"),
         supabase.from("comandas").select("id", { count: "exact", head: true }).eq("status", "aberta"),
       ]);
@@ -195,6 +196,7 @@ export default function Dashboard() {
       setRealizado({ faturamento, lucro, ticketMedio, qtdVendas });
       setMetaMensal(metaRes.data ? { valor_meta: Number((metaRes.data as any).valor_meta) } : null);
       setComandasAbertas(abertas.count ?? 0);
+      setDiaFechamento((cfg as any)?.dia_fechamento ?? null);
 
       // Chart day-by-day
       const diasMes = eachDayOfInterval({ start: inicioMes, end: hoje });
@@ -206,6 +208,21 @@ export default function Dashboard() {
     } catch { /* silent */ }
     finally { setLoadingFin(false); }
   }, []);
+
+  // Realtime: re-fetch when financial configs, payments, comandas or goals change
+  useEffect(() => {
+    if (!usuario) return;
+    const channel = supabase
+      .channel("dashboard-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "configuracoes_financeiras" }, () => fetchFinanceiro())
+      .on("postgres_changes", { event: "*", schema: "public", table: "pagamentos" }, () => fetchFinanceiro())
+      .on("postgres_changes", { event: "*", schema: "public", table: "comandas" }, () => fetchFinanceiro())
+      .on("postgres_changes", { event: "*", schema: "public", table: "metas_financeiras" }, () => fetchFinanceiro())
+      .on("postgres_changes", { event: "*", schema: "public", table: "gastos_fixos" }, () => fetchFinanceiro())
+      .on("postgres_changes", { event: "*", schema: "public", table: "gastos_variaveis" }, () => fetchFinanceiro())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [usuario, fetchFinanceiro]);
 
   useEffect(() => { if (usuario) fetchFinanceiro(); }, [usuario, fetchFinanceiro]);
 
@@ -226,11 +243,25 @@ export default function Dashboard() {
   const hoje = new Date();
   const inicioMes = startOfMonth(hoje);
   const fimMes = endOfMonth(hoje);
+
+  // Calculate cycle end based on dia_fechamento config
+  const calcFimCiclo = () => {
+    if (!diaFechamento) return fimMes;
+    const ano = hoje.getFullYear();
+    const mes = hoje.getMonth();
+    // If today is before or on the closing day, end is this month's closing day
+    // Otherwise, end is next month's closing day
+    const fechamentoEsteMes = new Date(ano, mes, diaFechamento);
+    if (hoje <= fechamentoEsteMes) return fechamentoEsteMes;
+    return new Date(ano, mes + 1, diaFechamento);
+  };
+  const fimCiclo = calcFimCiclo();
+
   const diasPassados = differenceInDays(hoje, inicioMes) + 1;
   const totalDias = differenceInDays(fimMes, inicioMes) + 1;
   const projecao = diasPassados > 0 ? (realizado.faturamento / diasPassados) * totalDias : 0;
   const pctMeta = metaMensal ? Math.min((realizado.faturamento / metaMensal.valor_meta) * 100, 100) : null;
-  const diasRestantes = differenceInDays(fimMes, hoje);
+  const diasRestantes = differenceInDays(fimCiclo, hoje);
   const mesNome = format(hoje, "MMMM 'de' yyyy", { locale: ptBR });
 
   const alertMsg = (() => {
