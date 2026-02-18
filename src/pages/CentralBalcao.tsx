@@ -425,25 +425,27 @@ window.onload = function() {
         )}
       </header>
 
-      {/* Filtros */}
-      <div className="px-4 py-3 border-b bg-muted/30 flex items-center gap-2 flex-wrap">
-        {(["todos", "novo", "visualizado", "impresso"] as const).map((f) => (
-          <Button
-            key={f}
-            size="sm"
-            variant={filtro === f ? "default" : "outline"}
-            onClick={() => setFiltro(f)}
-            className="capitalize"
-          >
-            {f === "todos" ? "Todos" : f.charAt(0).toUpperCase() + f.slice(1)}
-            {f !== "todos" && contadores[f] > 0 && (
-              <span className="ml-1 text-xs font-bold">({contadores[f]})</span>
-            )}
-          </Button>
-        ))}
-        <span className="ml-auto text-xs text-muted-foreground">
+      {/* Filtros — scroll horizontal sem quebrar linha */}
+      <div className="border-b bg-muted/30">
+        <div className="flex items-center gap-2 px-4 py-3 overflow-x-auto scrollbar-none">
+          {(["todos", "novo", "visualizado", "impresso"] as const).map((f) => (
+            <Button
+              key={f}
+              size="sm"
+              variant={filtro === f ? "default" : "outline"}
+              onClick={() => setFiltro(f)}
+              className="capitalize shrink-0"
+            >
+              {f === "todos" ? "Todos" : f.charAt(0).toUpperCase() + f.slice(1)}
+              {f !== "todos" && contadores[f] > 0 && (
+                <span className="ml-1 text-xs font-bold">({contadores[f]})</span>
+              )}
+            </Button>
+          ))}
+        </div>
+        <div className="px-4 pb-2 text-xs text-muted-foreground">
           {pedidosFiltrados.length} pedido(s)
-        </span>
+        </div>
       </div>
 
       {/* Lista */}
