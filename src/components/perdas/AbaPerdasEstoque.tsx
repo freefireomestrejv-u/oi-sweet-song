@@ -214,6 +214,7 @@ export function AbaPerdasEstoque() {
         responsavel: responsavelPerda || null,
         valor_unitario_base: custoUnitario,
         valor_total_custo: valorEstimado,
+        produto_id: tipoItem === "produto" ? itemId : null,
       };
 
       if (tipoItem === "produto") {
