@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   BookOpen, ClipboardList, LogOut, Settings, Wallet,
-  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat,
+  BarChart3, Package, Boxes, FlaskConical, ChevronRight, UtensilsCrossed, ConciergeBell, ChefHat, LayoutDashboard,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -179,6 +179,20 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Dashboard Gerencial */}
+        {isAdmin && (
+          <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/dashboard-gerencial")}>
+            <CardContent className="flex items-center gap-4 py-4 px-4">
+              <LayoutDashboard className="h-6 w-6 text-primary shrink-0" />
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">Dashboard Gerencial</span>
+                <p className="text-sm text-muted-foreground">Resumo em tempo real, pico de vendas e cancelamentos</p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </CardContent>
           </Card>
         )}
