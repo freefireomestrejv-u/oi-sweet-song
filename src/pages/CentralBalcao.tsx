@@ -113,7 +113,6 @@ export default function CentralBalcao() {
   const [filtro, setFiltro] = useState<FiltroStatus>("todos");
   const [pedidoModal, setPedidoModal] = useState<PedidoBalcao | null>(null);
   const [imprimindo, setImprimindo] = useState(false);
-  const printFrameRef = useRef<HTMLIFrameElement | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const prevNovosRef = useRef<Set<string>>(new Set());
 
@@ -138,40 +137,59 @@ export default function CentralBalcao() {
       .on(
         "postgres_changes",
         {
-          event: "*",
+          event: "INSERT",
           schema: "public",
           table: "pedidos_balcao",
           filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}`,
         },
         async (payload) => {
-          // Novo pedido
-          if (payload.eventType === "INSERT") {
-            const novo = payload.new as PedidoBalcao;
-            // Enrich e adiciona
-            const [{ data: comanda }, { data: itens }, { data: gu }] = await Promise.all([
-              supabase.from("comandas").select("numero, nome_cliente, numero_mesa, observacoes, adicionais").eq("id", novo.comanda_id).single(),
-              (supabase as any).from("pedidos_balcao_itens").select("id, nome_produto, quantidade, modo, observacao_item").eq("pedido_balcao_id", novo.id),
-              supabase.from("usuarios").select("nome").eq("id", novo.criado_por).single(),
-            ]);
-            const pedidoEnriquecido: PedidoBalcao = {
-              ...novo,
-              comanda_numero: (comanda as any)?.numero,
-              comanda_nome_cliente: (comanda as any)?.nome_cliente,
-              comanda_numero_mesa: (comanda as any)?.numero_mesa,
-              comanda_observacoes: (comanda as any)?.observacoes,
-              comanda_adicionais: (comanda as any)?.adicionais,
-              criado_por_nome: (gu as any)?.nome ?? "—",
-              itens: (itens as ItemPedido[]) ?? [],
-            };
-            setPedidos((prev) => [pedidoEnriquecido, ...prev]);
-            tocarSom();
-            toast.info(`🔔 Novo pedido: ${comandaLabel(pedidoEnriquecido)}`);
-            // Highlight title
-            highlightTitle();
-          } else {
-            // UPDATE/DELETE — recarregar para manter consistência
-            loadPedidos();
-          }
+          const novo = payload.new as PedidoBalcao;
+          // Aguarda um breve momento para os itens serem inseridos
+          await new Promise((r) => setTimeout(r, 300));
+          // Enrich e adiciona sem recarregar tudo
+          const [{ data: comanda }, { data: itens }, { data: gu }] = await Promise.all([
+            supabase.from("comandas").select("numero, nome_cliente, numero_mesa, observacoes, adicionais").eq("id", novo.comanda_id).single(),
+            (supabase as any).from("pedidos_balcao_itens").select("id, nome_produto, quantidade, modo, observacao_item").eq("pedido_balcao_id", novo.id),
+            supabase.from("usuarios").select("nome").eq("id", novo.criado_por).single(),
+          ]);
+          const pedidoEnriquecido: PedidoBalcao = {
+            ...novo,
+            comanda_numero: (comanda as any)?.numero,
+            comanda_nome_cliente: (comanda as any)?.nome_cliente,
+            comanda_numero_mesa: (comanda as any)?.numero_mesa,
+            comanda_observacoes: (comanda as any)?.observacoes,
+            comanda_adicionais: (comanda as any)?.adicionais,
+            criado_por_nome: (gu as any)?.nome ?? "—",
+            itens: (itens as ItemPedido[]) ?? [],
+          };
+          setPedidos((prev) => {
+            // Evitar duplicatas
+            if (prev.some((p) => p.id === pedidoEnriquecido.id)) return prev;
+            return [pedidoEnriquecido, ...prev];
+          });
+          tocarSom();
+          toast.info(`🔔 Novo pedido: ${comandaLabel(pedidoEnriquecido)}`);
+          highlightTitle();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "pedidos_balcao",
+          filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}`,
+        },
+        (payload) => {
+          const updated = payload.new as PedidoBalcao;
+          setPedidos((prev) =>
+            prev.map((p) =>
+              p.id === updated.id ? { ...p, ...updated } : p
+            )
+          );
+          setPedidoModal((prev) =>
+            prev?.id === updated.id ? { ...prev, ...updated } : prev
+          );
         }
       )
       .subscribe();
@@ -308,30 +326,29 @@ ${itensPorModo.viagem.length > 0 ? `<div class="secao">🛍 Viagem</div>${render
 ${pedido.comanda_observacoes ? `<div class="obs-geral">Obs: ${pedido.comanda_observacoes}</div>` : ""}
 
 <div class="hora">Recebido: ${format(new Date(pedido.criado_em), "HH:mm:ss dd/MM/yyyy", { locale: ptBR })}</div>
-<script>window.onload=function(){window.print();}<\/script>
+<script>
+window.onload = function() {
+  window.print();
+  setTimeout(function() { window.close(); }, 500);
+};
+<\/script>
 </body>
 </html>`;
 
     try {
-      let iframe = printFrameRef.current;
-      if (!iframe) {
-        iframe = document.createElement("iframe");
-        iframe.style.cssText = "position:fixed;width:0;height:0;border:none;left:-9999px;top:-9999px;";
-        document.body.appendChild(iframe);
-        printFrameRef.current = iframe;
+      // Abre em nova janela para evitar bugos na página atual
+      const printWin = window.open("", "_blank", "width=400,height=600");
+      if (!printWin) {
+        toast.error("Permita pop-ups para imprimir.");
+        setImprimindo(false);
+        return;
       }
-      const doc = iframe.contentDocument || iframe.contentWindow?.document;
-      if (!doc) throw new Error("iframe inacessível");
-      doc.open();
-      doc.write(html);
-      doc.close();
+      printWin.document.open();
+      printWin.document.write(html);
+      printWin.document.close();
 
-      await new Promise<void>((resolve) => {
-        const win = iframe!.contentWindow;
-        if (!win) { resolve(); return; }
-        const timeout = setTimeout(resolve, 5000);
-        win.onafterprint = () => { clearTimeout(timeout); resolve(); };
-      });
+      // Aguarda um tempo para o print acontecer
+      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
 
       // Marcar como impresso
       const { error } = await (supabase as any)

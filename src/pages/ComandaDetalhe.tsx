@@ -52,53 +52,6 @@ function isLockExpired(em_edicao_em: string | null): boolean {
   return Date.now() - new Date(em_edicao_em).getTime() > LOCK_TIMEOUT_MS;
 }
 
-// ─── Helper: enqueue fila_impressao ─────────────────────────────────────────
-async function enqueueItem(
-  itemId: string,
-  comandaId: string,
-  estabelecimentoId: string,
-  setor: string,
-  tipoEvento: string = "novo_item"
-) {
-  // Check if already queued for this item (idempotent)
-  const { data: existing } = await (supabase as any)
-    .from("fila_impressao")
-    .select("id")
-    .eq("item_id", itemId)
-    .single();
-  if (existing) {
-    // Reset to pending for reprints
-    await (supabase as any)
-      .from("fila_impressao")
-      .update({ status: "pendente", tipo_evento: tipoEvento })
-      .eq("item_id", itemId);
-  } else {
-    await (supabase as any).from("fila_impressao").insert({
-      comanda_id: comandaId,
-      item_id: itemId,
-      estabelecimento_id: estabelecimentoId,
-      setor,
-      status: "pendente",
-      tipo_evento: tipoEvento,
-    });
-  }
-}
-
-async function enqueueComandaUpdate(
-  comandaId: string,
-  estabelecimentoId: string,
-  tipoEvento: string = "atualizacao_comanda"
-) {
-  await (supabase as any).from("fila_impressao").insert({
-    comanda_id: comandaId,
-    item_id: comandaId, // use comanda id as placeholder for non-item events
-    estabelecimento_id: estabelecimentoId,
-    setor: "geral",
-    status: "pendente",
-    tipo_evento: tipoEvento,
-  });
-}
-
 // ─── Helper: criar pedido na Central do Balcão ───────────────────────────────
 async function criarPedidoBalcao(
   comandaId: string,
@@ -106,6 +59,7 @@ async function criarPedidoBalcao(
   criadoPorId: string,
   itens: Array<{ id: string; nome_produto: string; quantidade: number; modo: string; observacao_item: string | null }>
 ) {
+  if (!itens.length) return;
   const { data: pedido, error } = await (supabase as any)
     .from("pedidos_balcao")
     .insert({
@@ -119,18 +73,16 @@ async function criarPedidoBalcao(
 
   if (error || !pedido) return;
 
-  if (itens.length > 0) {
-    await (supabase as any).from("pedidos_balcao_itens").insert(
-      itens.map((item) => ({
-        pedido_balcao_id: pedido.id,
-        item_id: item.id,
-        nome_produto: item.nome_produto,
-        quantidade: item.quantidade,
-        modo: item.modo,
-        observacao_item: item.observacao_item,
-      }))
-    );
-  }
+  await (supabase as any).from("pedidos_balcao_itens").insert(
+    itens.map((item) => ({
+      pedido_balcao_id: pedido.id,
+      item_id: item.id,
+      nome_produto: item.nome_produto,
+      quantidade: item.quantidade,
+      modo: item.modo,
+      observacao_item: item.observacao_item,
+    }))
+  );
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -328,6 +280,7 @@ export default function ComandaDetalhe() {
     itens.find((i) => i.produto_id === produtoId && i.modo === modo);
 
   // ─── Mutations ─────────────────────────────────────────────────────────────
+  // Adicionar/incrementar item - SEM enviar para balcão (só vai ao salvar/fechar)
   const addOrIncrementMutation = useMutation({
     mutationFn: async ({ produto, modo }: {
       produto: { id: string; nome: string; preco_venda: number; setor?: string };
@@ -338,17 +291,8 @@ export default function ComandaDetalhe() {
         const newQty = existing.quantidade + 1;
         const { error } = await supabase.from("comanda_itens").update({ quantidade: newQty }).eq("id", existing.id);
         if (error) throw error;
-        await enqueueItem(existing.id, id!, usuario!.estabelecimento_id, (produto as any).setor ?? "cozinha", "atualizacao_item");
-        // Pedido balcão com item atualizado
-        await criarPedidoBalcao(id!, usuario!.estabelecimento_id, usuario!.id, [{
-          id: existing.id,
-          nome_produto: produto.nome,
-          quantidade: newQty,
-          modo,
-          observacao_item: existing.observacao_item ?? null,
-        }]);
       } else {
-        const { data: novoItem, error } = await supabase.from("comanda_itens").insert({
+        const { error } = await supabase.from("comanda_itens").insert({
           comanda_id: id!,
           produto_id: produto.id,
           nome_produto: produto.nome,
@@ -356,19 +300,8 @@ export default function ComandaDetalhe() {
           quantidade: 1,
           subtotal: produto.preco_venda,
           modo,
-        }).select().single();
+        });
         if (error) throw error;
-        if (novoItem) {
-          await enqueueItem(novoItem.id, id!, usuario!.estabelecimento_id, (produto as any).setor ?? "cozinha", "novo_item");
-          // Pedido balcão com novo item
-          await criarPedidoBalcao(id!, usuario!.estabelecimento_id, usuario!.id, [{
-            id: novoItem.id,
-            nome_produto: produto.nome,
-            quantidade: 1,
-            modo,
-            observacao_item: null,
-          }]);
-        }
       }
     },
     onError: () => toast.error("Erro ao adicionar item"),
@@ -376,23 +309,13 @@ export default function ComandaDetalhe() {
   });
 
   const updateQtdMutation = useMutation({
-    mutationFn: async ({ itemId, qtd, setor }: { itemId: string; qtd: number; setor?: string }) => {
+    mutationFn: async ({ itemId, qtd }: { itemId: string; qtd: number; setor?: string }) => {
       if (qtd < 1) {
         const { error } = await supabase.from("comanda_itens").delete().eq("id", itemId);
         if (error) throw error;
-        // Register removal in fila
-        await (supabase as any).from("fila_impressao").insert({
-          comanda_id: id,
-          item_id: itemId,
-          estabelecimento_id: usuario!.estabelecimento_id,
-          setor: setor ?? "cozinha",
-          status: "pendente",
-          tipo_evento: "remocao_item",
-        });
       } else {
         const { error } = await supabase.from("comanda_itens").update({ quantidade: qtd }).eq("id", itemId);
         if (error) throw error;
-        await enqueueItem(itemId, id!, usuario!.estabelecimento_id, setor ?? "cozinha", "atualizacao_item");
       }
     },
     onError: () => toast.error("Erro ao atualizar item"),
@@ -402,10 +325,7 @@ export default function ComandaDetalhe() {
   // Salvar adicionais no banco
   const salvarAdicionais = useCallback(async (vals: Record<string, unknown>) => {
     if (!id || !usuario) return;
-    const { error } = await supabase.from("comandas").update({ adicionais: vals } as any).eq("id", id!);
-    if (!error) {
-      await enqueueComandaUpdate(id!, usuario.estabelecimento_id, "atualizacao_comanda");
-    }
+    await supabase.from("comandas").update({ adicionais: vals } as any).eq("id", id!);
   }, [id, usuario]);
 
   const handleAdicionalChange = (adicional: Adicional, value: unknown) => {
@@ -420,15 +340,42 @@ export default function ComandaDetalhe() {
     if (observacoesDebounceRef.current) clearTimeout(observacoesDebounceRef.current);
     observacoesDebounceRef.current = setTimeout(async () => {
       if (!id || !usuario) return;
-      const { error } = await supabase.from("comandas").update({ observacoes: val } as any).eq("id", id!);
-      if (!error) {
-        await enqueueComandaUpdate(id!, usuario.estabelecimento_id, "atualizacao_comanda");
-      }
+      await supabase.from("comandas").update({ observacoes: val } as any).eq("id", id!);
     }, 800);
   };
 
+  // Salvar observações pendentes antes de fechar
+  const flushObservacoes = async () => {
+    if (observacoesDebounceRef.current) {
+      clearTimeout(observacoesDebounceRef.current);
+      if (id) {
+        await supabase.from("comandas").update({ observacoes } as any).eq("id", id!);
+      }
+    }
+  };
+
+  // Enviar pedido ao balcão com todos os itens atuais da comanda
+  const enviarParaBalcao = useCallback(async () => {
+    if (!id || !usuario || !itens.length) return;
+    await criarPedidoBalcao(
+      id,
+      usuario.estabelecimento_id,
+      usuario.id,
+      itens.map((item) => ({
+        id: item.id,
+        nome_produto: item.nome_produto,
+        quantidade: item.quantidade,
+        modo: item.modo,
+        observacao_item: item.observacao_item,
+      }))
+    );
+  }, [id, usuario, itens]);
+
   const fecharMutation = useMutation({
     mutationFn: async (forma: string) => {
+      await flushObservacoes();
+      // Enviar para balcão ao fechar
+      await enviarParaBalcao();
       const { error } = await supabase.from("comandas").update({
         status: "fechada",
         closed_at: new Date().toISOString(),
@@ -450,7 +397,10 @@ export default function ComandaDetalhe() {
     fecharMutation.mutate(formaPagamento);
   };
 
+  // Salvar e voltar: envia para balcão antes de sair
   const handleSalvarVoltar = async () => {
+    await flushObservacoes();
+    await enviarParaBalcao();
     await releaseLock();
     navigate("/comandas");
   };
@@ -732,7 +682,7 @@ export default function ComandaDetalhe() {
               </div>
             )}
 
-            {/* Observações em modo edição */}
+            {/* Observações integradas na tela de edição */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-foreground">Observações</h3>
               <Textarea
@@ -748,8 +698,8 @@ export default function ComandaDetalhe() {
               <Button variant="outline" className="w-full" onClick={() => setModoEdicao(false)}>
                 Voltar ao Resumo
               </Button>
-              <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
-                <Save className="h-4 w-4 mr-2" /> Salvar e Voltar
+              <Button variant="outline" className="w-full" onClick={handleSalvarVoltar} disabled={fecharMutation.isPending}>
+                <Save className="h-4 w-4 mr-2" /> Salvar e Fechar
               </Button>
               {!caixaAtivo && (
                 <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
@@ -757,7 +707,7 @@ export default function ComandaDetalhe() {
               <Button
                 className="w-full"
                 onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
-                disabled={displayTotal === 0 || !caixaAtivo}
+                disabled={displayTotal === 0 || !caixaAtivo || fecharMutation.isPending}
               >
                 Fechar Comanda
               </Button>
@@ -800,15 +750,6 @@ export default function ComandaDetalhe() {
               <p className="text-sm text-muted-foreground text-center py-4">Nenhum item adicionado ainda.</p>
             )}
 
-            {/* Badge: todos impressos */}
-            {itens.length > 0 && itens.every((i) => getItemPrintStatus(i.id) === "impresso") && (
-              <div className="flex justify-center">
-                <Badge variant="outline" className="gap-1 text-xs border-primary/60 text-primary bg-primary/5">
-                  <CheckCircle className="h-3 w-3" /> Enviado à Cozinha
-                </Badge>
-              </div>
-            )}
-
             {/* SEÇÃO: Adicionais */}
             {adicionaisConfig.length > 0 && (
               <div className="space-y-2">
@@ -818,21 +759,23 @@ export default function ComandaDetalhe() {
             )}
 
             {/* SEÇÃO: Observações */}
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold text-foreground">Observações</h2>
-              {canEdit ? (
-                <Textarea
-                  value={observacoes}
-                  onChange={(e) => handleObservacoesChange(e.target.value)}
-                  placeholder="Observações gerais da comanda..."
-                  rows={2}
-                />
-              ) : (
-                <p className="text-sm text-foreground">
-                  {observacoes || <span className="text-muted-foreground">Nenhuma observação.</span>}
-                </p>
-              )}
-            </div>
+            {(observacoes || canEdit) && (
+              <div className="space-y-2">
+                <h2 className="text-sm font-semibold text-foreground">Observações</h2>
+                {canEdit ? (
+                  <Textarea
+                    value={observacoes}
+                    onChange={(e) => handleObservacoesChange(e.target.value)}
+                    placeholder="Observações gerais da comanda..."
+                    rows={2}
+                  />
+                ) : (
+                  <p className="text-sm text-foreground">
+                    {observacoes || <span className="text-muted-foreground">Nenhuma observação.</span>}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Ações */}
             {canEdit && (
@@ -840,8 +783,8 @@ export default function ComandaDetalhe() {
                 <Button variant="outline" className="w-full" onClick={() => setModoEdicao(true)}>
                   <Pencil className="h-4 w-4 mr-2" /> Editar Comanda
                 </Button>
-                <Button variant="outline" className="w-full" onClick={handleSalvarVoltar}>
-                  <Save className="h-4 w-4 mr-2" /> Salvar e Voltar
+                <Button variant="outline" className="w-full" onClick={handleSalvarVoltar} disabled={fecharMutation.isPending}>
+                  <Save className="h-4 w-4 mr-2" /> Salvar e Fechar
                 </Button>
                 {!caixaAtivo && (
                   <p className="text-xs text-destructive text-center">Caixa fechado. Abra o caixa para fechar comandas.</p>
@@ -849,7 +792,7 @@ export default function ComandaDetalhe() {
                 <Button
                   className="w-full"
                   onClick={() => { setFormaPagamento(null); setPagamentoOpen(true); }}
-                  disabled={displayTotal === 0 || !caixaAtivo}
+                  disabled={displayTotal === 0 || !caixaAtivo || fecharMutation.isPending}
                 >
                   Fechar Comanda
                 </Button>
