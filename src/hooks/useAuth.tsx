@@ -8,6 +8,8 @@ interface UsuarioInfo {
   nome: string;
   email: string;
   tipo: "admin" | "atendente" | "balconista";
+  tipo_conta: "dono" | "funcionario";
+  cargo_id: string | null;
   ativo: boolean;
 }
 
@@ -32,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchUsuario = async (authUserId: string) => {
     const { data, error } = await supabase
       .from("usuarios")
-      .select("id, estabelecimento_id, nome, email, tipo, ativo")
+      .select("id, estabelecimento_id, nome, email, tipo, tipo_conta, cargo_id, ativo")
       .eq("auth_user_id", authUserId)
       .single();
 

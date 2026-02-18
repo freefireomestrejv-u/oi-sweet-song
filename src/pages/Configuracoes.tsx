@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { ArrowLeft, Settings, Wallet } from "lucide-react";
 import AdicionaisConfig from "@/components/configuracoes/AdicionaisConfig";
+import CargosConfig from "@/components/configuracoes/CargosConfig";
+import UsuariosConfig from "@/components/configuracoes/UsuariosConfig";
 
 export default function Configuracoes() {
   const { usuario, loading } = useAuth();
@@ -183,6 +185,20 @@ export default function Configuracoes() {
         <Card>
           <CardContent className="py-4 px-4">
             <AdicionaisConfig />
+          </CardContent>
+        </Card>
+
+        {/* Cargos */}
+        <Card>
+          <CardContent className="py-4 px-4">
+            <CargosConfig />
+          </CardContent>
+        </Card>
+
+        {/* Usuários / Funcionários */}
+        <Card>
+          <CardContent className="py-4 px-4">
+            <UsuariosConfig />
           </CardContent>
         </Card>
       </div>

@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { PermissoesProvider } from "@/hooks/usePermissoes";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "./pages/Login";
 import Cadastro from "./pages/Cadastro";
@@ -51,147 +52,30 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/cadastro" element={<Cadastro />} />
-            <Route
-              path="/cardapio"
-              element={
-                <ProtectedRoute>
-                  <Cardapio />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/comandas"
-              element={
-                <ProtectedRoute>
-                  <Comandas />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/comandas/:id"
-              element={
-                <ProtectedRoute>
-                  <ComandaDetalhe />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/caixa"
-              element={
-                <ProtectedRoute>
-                  <Caixa />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/relatorios"
-              element={
-                <ProtectedRoute>
-                  <Relatorios />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/estoque"
-              element={
-                <ProtectedRoute>
-                  <Estoque />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/insumos"
-              element={
-                <ProtectedRoute>
-                  <Insumos />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/configuracoes"
-              element={
-                <ProtectedRoute>
-                  <Configuracoes />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/preparos"
-              element={
-                <ProtectedRoute>
-                  <Preparos />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/cozinha"
-              element={
-                <ProtectedRoute>
-                  <Cozinha />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/central-balcao"
-              element={
-                <ProtectedRoute>
-                  <CentralBalcao />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/producao"
-              element={
-                <ProtectedRoute>
-                  <Producao />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard-gerencial"
-              element={
-                <ProtectedRoute>
-                  <DashboardGerencial />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/gastos-financeiros"
-              element={
-                <ProtectedRoute>
-                  <GastosFinanceiros />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/historico-financeiro"
-              element={
-                <ProtectedRoute>
-                  <HistoricoFinanceiro />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/projecao-estoque"
-              element={
-                <ProtectedRoute>
-                  <ProjecaoEstoque />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <HomeRedirect />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <PermissoesProvider>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/cadastro" element={<Cadastro />} />
+              <Route path="/cardapio" element={<ProtectedRoute><Cardapio /></ProtectedRoute>} />
+              <Route path="/comandas" element={<ProtectedRoute><Comandas /></ProtectedRoute>} />
+              <Route path="/comandas/:id" element={<ProtectedRoute><ComandaDetalhe /></ProtectedRoute>} />
+              <Route path="/caixa" element={<ProtectedRoute><Caixa /></ProtectedRoute>} />
+              <Route path="/relatorios" element={<ProtectedRoute><Relatorios /></ProtectedRoute>} />
+              <Route path="/estoque" element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+              <Route path="/insumos" element={<ProtectedRoute><Insumos /></ProtectedRoute>} />
+              <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
+              <Route path="/preparos" element={<ProtectedRoute><Preparos /></ProtectedRoute>} />
+              <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
+              <Route path="/central-balcao" element={<ProtectedRoute><CentralBalcao /></ProtectedRoute>} />
+              <Route path="/producao" element={<ProtectedRoute><Producao /></ProtectedRoute>} />
+              <Route path="/dashboard-gerencial" element={<ProtectedRoute><DashboardGerencial /></ProtectedRoute>} />
+              <Route path="/gastos-financeiros" element={<ProtectedRoute><GastosFinanceiros /></ProtectedRoute>} />
+              <Route path="/historico-financeiro" element={<ProtectedRoute><HistoricoFinanceiro /></ProtectedRoute>} />
+              <Route path="/projecao-estoque" element={<ProtectedRoute><ProjecaoEstoque /></ProtectedRoute>} />
+              <Route path="/" element={<ProtectedRoute><HomeRedirect /></ProtectedRoute>} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </PermissoesProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
