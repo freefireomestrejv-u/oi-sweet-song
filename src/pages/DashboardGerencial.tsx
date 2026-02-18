@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { AlertasValidade } from "@/components/validade/AlertasValidade";
 import {
   ArrowLeft,
   TrendingUp,
@@ -832,6 +833,9 @@ export default function DashboardGerencial() {
             </CardContent>
           </Card>
         )}
+
+        {/* ─── Alertas de Validade ─── */}
+        <AlertasValidade />
 
         {/* spacer */}
         <div className="h-4" />

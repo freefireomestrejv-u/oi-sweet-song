@@ -863,6 +863,134 @@ export type Database = {
           },
         ]
       }
+      lotes_insumos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          custo_unitario: number
+          data_entrada: string
+          data_validade: string
+          estabelecimento_id: string
+          id: string
+          insumo_id: string
+          lote: string | null
+          quantidade: number
+          usuario_id: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          custo_unitario?: number
+          data_entrada?: string
+          data_validade: string
+          estabelecimento_id: string
+          id?: string
+          insumo_id: string
+          lote?: string | null
+          quantidade?: number
+          usuario_id?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          custo_unitario?: number
+          data_entrada?: string
+          data_validade?: string
+          estabelecimento_id?: string
+          id?: string
+          insumo_id?: string
+          lote?: string | null
+          quantidade?: number
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lotes_insumos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lotes_insumos_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lotes_insumos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lotes_preparos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          custo_unitario: number
+          data_entrada: string
+          data_validade: string
+          estabelecimento_id: string
+          id: string
+          lote: string | null
+          preparo_id: string
+          quantidade: number
+          usuario_id: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          custo_unitario?: number
+          data_entrada?: string
+          data_validade: string
+          estabelecimento_id: string
+          id?: string
+          lote?: string | null
+          preparo_id: string
+          quantidade?: number
+          usuario_id?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          custo_unitario?: number
+          data_entrada?: string
+          data_validade?: string
+          estabelecimento_id?: string
+          id?: string
+          lote?: string | null
+          preparo_id?: string
+          quantidade?: number
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lotes_preparos_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lotes_preparos_preparo_id_fkey"
+            columns: ["preparo_id"]
+            isOneToOne: false
+            referencedRelation: "preparos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lotes_preparos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       movimentacoes_estoque: {
         Row: {
           created_at: string
@@ -1135,34 +1263,52 @@ export type Database = {
           created_at: string
           estabelecimento_id: string
           id: string
+          insumo_id: string | null
+          lote_id: string | null
           motivo: string | null
+          observacao: string | null
+          preparo_id: string | null
           produto_id: string
           quantidade: number
           responsavel: string | null
+          tipo_perda: string
           usuario_registro_id: string
           valor_total_custo: number
+          valor_unitario_base: number
         }
         Insert: {
           created_at?: string
           estabelecimento_id: string
           id?: string
+          insumo_id?: string | null
+          lote_id?: string | null
           motivo?: string | null
+          observacao?: string | null
+          preparo_id?: string | null
           produto_id: string
           quantidade: number
           responsavel?: string | null
+          tipo_perda?: string
           usuario_registro_id: string
           valor_total_custo?: number
+          valor_unitario_base?: number
         }
         Update: {
           created_at?: string
           estabelecimento_id?: string
           id?: string
+          insumo_id?: string | null
+          lote_id?: string | null
           motivo?: string | null
+          observacao?: string | null
+          preparo_id?: string | null
           produto_id?: string
           quantidade?: number
           responsavel?: string | null
+          tipo_perda?: string
           usuario_registro_id?: string
           valor_total_custo?: number
+          valor_unitario_base?: number
         }
         Relationships: [
           {
@@ -1170,6 +1316,20 @@ export type Database = {
             columns: ["estabelecimento_id"]
             isOneToOne: false
             referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perdas_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perdas_preparo_id_fkey"
+            columns: ["preparo_id"]
+            isOneToOne: false
+            referencedRelation: "preparos"
             referencedColumns: ["id"]
           },
           {
@@ -1620,6 +1780,7 @@ export type Database = {
         }
         Returns: Json
       }
+      get_alertas_validade: { Args: never; Returns: Json }
       get_grupo_estabelecimentos: {
         Args: { p_user_id?: string }
         Returns: string[]
