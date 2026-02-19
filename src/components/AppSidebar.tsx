@@ -266,9 +266,12 @@ function SidebarContent({
   return (
     <div className="flex flex-col h-full bg-[#09090b] text-zinc-100">
       {/* Brand + Toggle */}
-      <div className={cn("flex items-center gap-3 px-4 py-6 shrink-0", collapsed && "justify-center px-2")}>
-        <div className="h-10 w-10 rounded-2xl bg-lime-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(163,230,53,0.4)]">
-          <BarChart2 className="h-6 w-6 text-black" />
+      <div className={cn(
+        "flex items-center gap-3 px-4 py-6 shrink-0",
+        collapsed && "flex-col justify-center items-center px-2 gap-2"
+      )}>
+        <div className="h-9 w-9 rounded-2xl bg-lime-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(163,230,53,0.4)]">
+          <BarChart2 className="h-5 w-5 text-black" />
         </div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
