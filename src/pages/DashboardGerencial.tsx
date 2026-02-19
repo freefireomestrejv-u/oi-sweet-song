@@ -2,46 +2,24 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { AlertasValidade } from "@/components/validade/AlertasValidade";
 import {
-  ArrowLeft,
-  TrendingUp,
-  TrendingDown,
-  Wallet,
-  ShoppingBag,
-  Clock,
-  XCircle,
-  CreditCard,
-  BarChart2,
-  RefreshCw,
-  CalendarDays,
-  Receipt,
-  Minus,
-  AlertTriangle,
+  ArrowLeft, TrendingUp, TrendingDown, Wallet, ShoppingBag, Clock,
+  XCircle, CreditCard, BarChart2, RefreshCw, Receipt, Minus,
+  AlertTriangle, CalendarDays,
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
-import { format, subDays, startOfDay, endOfDay } from "date-fns";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { format, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-// ── helpers ────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────
+
 function fmt(val: number) {
   return `R$ ${Number(val).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 function fmtPct(val: number) {
   return `${Number(val).toFixed(1)}%`;
 }
-
 const todayStr = () => format(new Date(), "yyyy-MM-dd");
 
 const PERIODO_OPTIONS = [
@@ -53,135 +31,98 @@ const PERIODO_OPTIONS = [
 ];
 
 const FORMA_LABEL: Record<string, string> = {
-  dinheiro: "Dinheiro",
-  credito: "Crédito",
-  debito: "Débito",
-  pix: "PIX",
-  outros: "Outros",
+  dinheiro: "Dinheiro", credito: "Crédito", debito: "Débito", pix: "PIX", outros: "Outros",
 };
 
 const FORMA_COLOR: Record<string, string> = {
-  dinheiro: "hsl(142, 71%, 45%)",
-  credito: "hsl(217, 91%, 60%)",
-  debito: "hsl(262, 80%, 55%)",
-  pix: "hsl(38, 92%, 50%)",
-  outros: "hsl(215, 16%, 47%)",
+  dinheiro: "#a3e635", credito: "#3b82f6", debito: "#8b5cf6", pix: "#fbbf24", outros: "#71717a",
 };
 
-// ── types ──────────────────────────────────────────────────
-type Resumo = {
-  total_vendido: number;
-  total_recebido: number;
-  total_aberto: number;
-  ticket_medio: number;
-  qtd_comandas: number;
-};
+// ── Types ──────────────────────────────────────────────────────────────────
 
-type ConfigImposto = {
-  tipo_imposto: string | null;
-  percentual_imposto: number;
-  valor_das: number;
-};
-
-type ProdutoRow = {
-  nome_produto: string;
-  quantidade_total: number;
-  total_faturado: number;
-  percentual: number;
-};
-
-type PagamentoRow = {
-  forma_pagamento: string;
-  total: number;
-  percentual: number;
-};
-
-type HoraPicoRow = {
-  hora: string;
-  total: number;
-};
-
-type CancelamentoData = {
-  total_itens: number;
-  valor_total: number;
-  produto_mais_cancelado: string;
-  percentual: number;
-};
-
+type Resumo = { total_vendido: number; total_recebido: number; total_aberto: number; ticket_medio: number; qtd_comandas: number };
+type ConfigImposto = { tipo_imposto: string | null; percentual_imposto: number; valor_das: number };
+type ProdutoRow = { nome_produto: string; quantidade_total: number; total_faturado: number; percentual: number };
+type PagamentoRow = { forma_pagamento: string; total: number; percentual: number };
+type HoraPicoRow = { hora: string; total: number };
+type CancelamentoData = { total_itens: number; valor_total: number; produto_mais_cancelado: string; percentual: number };
 type CaixaRow = {
-  id: string;
-  aberto_em: string;
-  fechado_em: string | null;
-  nome_aberto_por: string | null;
-  nome_fechado_por: string | null;
-  valor_inicial: number;
-  total_geral: number;
-  total_dinheiro: number;
-  valor_contado_dinheiro: number | null;
-  diferenca_dinheiro: number | null;
-  status: string;
+  id: string; aberto_em: string; fechado_em: string | null;
+  nome_aberto_por: string | null; nome_fechado_por: string | null;
+  valor_inicial: number; total_geral: number; total_dinheiro: number;
+  valor_contado_dinheiro: number | null; diferenca_dinheiro: number | null; status: string;
 };
 
-// ── sub-components ─────────────────────────────────────────
-function SummaryCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  color,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  sub?: string;
-  color?: string;
-}) {
+// ── Design System ──────────────────────────────────────────────────────────
+
+const CardOS = ({ children, className = "", variant = "dark" }: { children: React.ReactNode; className?: string; variant?: "dark" | "green" | "outline" }) => {
+  const variants = {
+    dark: "bg-[#141414] border border-white/5 text-white",
+    green: "bg-[#a3e635] text-zinc-950",
+    outline: "bg-transparent border border-white/10 text-white",
+  };
   return (
-    <Card>
-      <CardContent className="pt-5 pb-4 px-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1 flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
-            <p className={`text-xl font-bold truncate ${color ?? "text-foreground"}`}>{value}</p>
-            {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-          </div>
-          <div className="p-2 rounded-lg bg-muted shrink-0">
-            <Icon className="h-4 w-4 text-muted-foreground" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div className={`rounded-[2rem] p-6 flex flex-col relative overflow-hidden ${variants[variant]} ${className}`}>
+      {children}
+    </div>
   );
-}
+};
+
+const ButtonOS = ({ children, variant = "default", size = "default", className = "", ...props }: any) => {
+  const base = "inline-flex items-center justify-center font-bold transition-colors focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none rounded-full";
+  const sizes: Record<string, string> = { default: "h-11 px-6 py-2", sm: "h-9 px-5 text-xs", icon: "h-10 w-10" };
+  const variants: Record<string, string> = {
+    default: "bg-[#a3e635] text-zinc-950 hover:bg-[#92cf2f]",
+    outline: "border border-white/10 bg-transparent text-white hover:bg-white/5",
+    ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
+  };
+  return (
+    <button className={`${base} ${sizes[size]} ${variants[variant] ?? variants.default} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const BadgeOS = ({ children, variant = "default", className = "" }: { children: React.ReactNode; variant?: "default" | "success" | "danger"; className?: string }) => {
+  const variants = {
+    default: "bg-white/10 text-zinc-300",
+    success: "bg-[#a3e635]/20 text-[#a3e635] border border-[#a3e635]/30",
+    danger: "bg-red-500/20 text-red-400 border border-red-500/30",
+  };
+  return (
+    <span className={`px-3 py-1 text-[10px] uppercase tracking-widest font-bold rounded-full ${variants[variant]} ${className}`}>
+      {children}
+    </span>
+  );
+};
+
+// ── Sub-components ─────────────────────────────────────────────────────────
 
 function PaymentBar({ forma_pagamento, total, percentual }: PagamentoRow) {
-  const forma = forma_pagamento;
-  const label = FORMA_LABEL[forma] ?? forma;
-  const color = FORMA_COLOR[forma] ?? "hsl(215,16%,47%)";
+  const label = FORMA_LABEL[forma_pagamento] ?? forma_pagamento;
+  const color = FORMA_COLOR[forma_pagamento] ?? "#71717a";
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-medium text-foreground">{label}</span>
+        <span className="font-bold text-zinc-200">{label}</span>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">{fmtPct(percentual)}</span>
-          <span className="font-semibold text-foreground">{fmt(total)}</span>
+          <span className="text-xs font-bold text-zinc-500">{fmtPct(percentual)}</span>
+          <span className="font-extrabold text-white">{fmt(total)}</span>
         </div>
       </div>
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-500"
-          style={{ width: `${percentual}%`, backgroundColor: color }}
-        />
+      <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+        <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${percentual}%`, backgroundColor: color }} />
       </div>
     </div>
   );
 }
 
-// ── main ────────────────────────────────────────────────────
+// ── Main ───────────────────────────────────────────────────────────────────
+
 export default function DashboardGerencial() {
   const { usuario, loading } = useAuth();
 
-  const [periodo, setPeriodo] = useState<string>("hoje");
+  const [periodo, setPeriodo] = useState("hoje");
   const [dataInicio, setDataInicio] = useState(todayStr());
   const [dataFim, setDataFim] = useState(todayStr());
   const [isLoading, setIsLoading] = useState(false);
@@ -197,23 +138,12 @@ export default function DashboardGerencial() {
   const [gastosTotal, setGastosTotal] = useState(0);
   const [totalPerdasPeriodo, setTotalPerdasPeriodo] = useState(0);
 
-  // Derive dates from period selection
   useEffect(() => {
     const t = todayStr();
-    if (periodo === "hoje") {
-      setDataInicio(t);
-      setDataFim(t);
-    } else if (periodo === "ontem") {
-      const y = format(subDays(new Date(), 1), "yyyy-MM-dd");
-      setDataInicio(y);
-      setDataFim(y);
-    } else if (periodo === "7dias") {
-      setDataInicio(format(subDays(new Date(), 6), "yyyy-MM-dd"));
-      setDataFim(t);
-    } else if (periodo === "30dias") {
-      setDataInicio(format(subDays(new Date(), 29), "yyyy-MM-dd"));
-      setDataFim(t);
-    }
+    if (periodo === "hoje") { setDataInicio(t); setDataFim(t); }
+    else if (periodo === "ontem") { const y = format(subDays(new Date(), 1), "yyyy-MM-dd"); setDataInicio(y); setDataFim(y); }
+    else if (periodo === "7dias") { setDataInicio(format(subDays(new Date(), 6), "yyyy-MM-dd")); setDataFim(t); }
+    else if (periodo === "30dias") { setDataInicio(format(subDays(new Date(), 29), "yyyy-MM-dd")); setDataFim(t); }
   }, [periodo]);
 
   const fetchData = useCallback(async () => {
@@ -223,235 +153,68 @@ export default function DashboardGerencial() {
       const ini = dataInicio;
       const fim = dataFim;
 
-      // All queries in parallel
       const [
-        rResumo,
-        rPagamentos,
-        rProdutos,
-        rCaixas,
-        rItensTotal,
-        rCancelados,
-        rHoras,
-        rAberto,
-        rCfgImposto,
-        rGastosFixos,
-        rGastosVariaveis,
-        rPerdas,
+        rResumo, rPagamentos, rProdutos, rCaixas, rItensTotal, rCancelados,
+        rHoras, rAberto, rCfgImposto, rGastosFixos, rGastosVariaveis, rPerdas,
       ] = await Promise.all([
-        // Resumo: comandas fechadas
         supabase.rpc("get_relatorio_resumo", { p_data_inicio: ini, p_data_fim: fim }),
-
-        // Pagamentos: via RPC
         supabase.rpc("get_relatorio_pagamentos", { p_data_inicio: ini, p_data_fim: fim }),
-
-        // Produtos
         supabase.rpc("get_relatorio_produtos", { p_data_inicio: ini, p_data_fim: fim }),
-
-        // Caixas: busca caixas do período
-        supabase
-          .from("caixas")
-          .select("id, aberto_em, fechado_em, valor_inicial, total_geral, total_dinheiro, valor_contado_dinheiro, diferenca_dinheiro, status, aberto_por, fechado_por")
-          .gte("aberto_em", ini + "T00:00:00")
-          .lte("aberto_em", fim + "T23:59:59")
-          .order("aberto_em", { ascending: false }),
-
-        // Itens totais não cancelados para calcular percentual de cancelamento
-        supabase
-          .from("comanda_itens")
-          .select("subtotal, quantidade")
-          .eq("status_item", "concluido"),
-
-        // Itens cancelados
-        supabase
-          .from("comanda_itens")
-          .select("subtotal, quantidade, nome_produto")
-          .eq("status_item", "cancelado"),
-
-        // Horário de pico: comandas fechadas no período com closed_at
-        supabase
-          .from("comandas")
-          .select("closed_at, valor_total")
-          .eq("status", "fechada")
-          .gte("closed_at", ini + "T00:00:00")
-          .lte("closed_at", fim + "T23:59:59"),
-
-        // Comandas abertas ou parcial para "total em aberto"
-        supabase
-          .from("comandas")
-          .select("valor_total, valor_pago")
-          .eq("status", "aberta"),
-
-        // Config de imposto
-        supabase
-          .from("configuracoes_financeiras")
-          .select("tipo_imposto, percentual_imposto, valor_das")
-          .maybeSingle(),
-
-        // Gastos fixos ativos (para cálculo de lucro)
-        supabase
-          .from("gastos_fixos")
-          .select("valor")
-          .eq("ativo", true),
-
-        // Gastos variáveis do período
-        supabase
-          .from("gastos_variaveis")
-          .select("valor")
-          .gte("created_at", ini + "T00:00:00")
-          .lte("created_at", fim + "T23:59:59"),
-
-        // Perdas do período
-        supabase
-          .from("perdas")
-          .select("valor_total_custo")
-          .gte("created_at", ini + "T00:00:00")
-          .lte("created_at", fim + "T23:59:59"),
+        supabase.from("caixas").select("id, aberto_em, fechado_em, valor_inicial, total_geral, total_dinheiro, valor_contado_dinheiro, diferenca_dinheiro, status, aberto_por, fechado_por").gte("aberto_em", ini + "T00:00:00").lte("aberto_em", fim + "T23:59:59").order("aberto_em", { ascending: false }),
+        supabase.from("comanda_itens").select("subtotal, quantidade").eq("status_item", "concluido"),
+        supabase.from("comanda_itens").select("subtotal, quantidade, nome_produto").eq("status_item", "cancelado"),
+        supabase.from("comandas").select("closed_at, valor_total").eq("status", "fechada").gte("closed_at", ini + "T00:00:00").lte("closed_at", fim + "T23:59:59"),
+        supabase.from("comandas").select("valor_total, valor_pago").eq("status", "aberta"),
+        supabase.from("configuracoes_financeiras").select("tipo_imposto, percentual_imposto, valor_das").maybeSingle(),
+        supabase.from("gastos_fixos").select("valor").eq("ativo", true),
+        supabase.from("gastos_variaveis").select("valor").gte("created_at", ini + "T00:00:00").lte("created_at", fim + "T23:59:59"),
+        supabase.from("perdas").select("valor_total_custo").gte("created_at", ini + "T00:00:00").lte("created_at", fim + "T23:59:59"),
       ]);
 
-      // ── Resumo ──
       const resumoRow = (rResumo.data as any[])?.[0];
       const totalVendido = Number(resumoRow?.total_faturado ?? 0);
       const qtdComandas = Number(resumoRow?.qtd_comandas ?? 0);
       const ticketMedio = Number(resumoRow?.ticket_medio ?? 0);
+      const totalRecebido = ((rPagamentos.data as any[]) ?? []).reduce((acc: number, p: any) => acc + Number(p.total ?? 0), 0);
+      const totalAberto = ((rAberto.data as any[]) ?? []).reduce((acc: number, c: any) => acc + Math.max(0, Number(c.valor_total ?? 0) - Number(c.valor_pago ?? 0)), 0);
+      setResumo({ total_vendido: totalVendido, total_recebido: totalRecebido, total_aberto: totalAberto, ticket_medio: ticketMedio, qtd_comandas: qtdComandas });
 
-      // Total recebido: soma dos pagamentos
-      const totalRecebido = ((rPagamentos.data as any[]) ?? []).reduce(
-        (acc: number, p: any) => acc + Number(p.total ?? 0),
-        0
-      );
+      setPagamentos(((rPagamentos.data as any[]) ?? []).map((p: any) => ({ forma_pagamento: p.forma_pagamento, total: Number(p.total), percentual: Number(p.percentual) })));
 
-      // Total aberto: sum(valor_total - valor_pago) para comandas abertas
-      const totalAberto = ((rAberto.data as any[]) ?? []).reduce(
-        (acc: number, c: any) => acc + Math.max(0, Number(c.valor_total ?? 0) - Number(c.valor_pago ?? 0)),
-        0
-      );
-
-      setResumo({
-        total_vendido: totalVendido,
-        total_recebido: totalRecebido,
-        total_aberto: totalAberto,
-        ticket_medio: ticketMedio,
-        qtd_comandas: qtdComandas,
-      });
-
-      // ── Pagamentos ──
-      setPagamentos(
-        ((rPagamentos.data as any[]) ?? []).map((p: any) => ({
-          forma_pagamento: p.forma_pagamento,
-          total: Number(p.total),
-          percentual: Number(p.percentual),
-        }))
-      );
-
-      // ── Produtos ──
-      const prods = ((rProdutos.data as any[]) ?? []) as any[];
+      const prods = ((rProdutos.data as any[]) ?? []);
       const totalFaturadoProd = prods.reduce((a: number, p: any) => a + Number(p.total_faturado ?? 0), 0);
-      setProdutos(
-        prods.map((p: any) => ({
-          nome_produto: p.nome_produto,
-          quantidade_total: Number(p.quantidade_total),
-          total_faturado: Number(p.total_faturado),
-          percentual: totalFaturadoProd > 0 ? (Number(p.total_faturado) / totalFaturadoProd) * 100 : 0,
-        }))
-      );
+      setProdutos(prods.map((p: any) => ({ nome_produto: p.nome_produto, quantidade_total: Number(p.quantidade_total), total_faturado: Number(p.total_faturado), percentual: totalFaturadoProd > 0 ? (Number(p.total_faturado) / totalFaturadoProd) * 100 : 0 })));
 
-      // ── Horário de pico ──
       const horaMap: Record<string, number> = {};
-      ((rHoras.data as any[]) ?? []).forEach((c: any) => {
-        if (!c.closed_at) return;
-        const h = format(new Date(c.closed_at), "HH:00");
-        horaMap[h] = (horaMap[h] ?? 0) + Number(c.valor_total ?? 0);
-      });
-      const horasSorted = Object.entries(horaMap)
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([hora, total]) => ({ hora, total }));
-      setHorasPico(horasSorted);
+      ((rHoras.data as any[]) ?? []).forEach((c: any) => { if (!c.closed_at) return; const h = format(new Date(c.closed_at), "HH:00"); horaMap[h] = (horaMap[h] ?? 0) + Number(c.valor_total ?? 0); });
+      setHorasPico(Object.entries(horaMap).sort((a, b) => a[0].localeCompare(b[0])).map(([hora, total]) => ({ hora, total })));
 
-      // ── Cancelamentos ──
       const cancelados = (rCancelados.data as any[]) ?? [];
       const totalItensCanc = cancelados.reduce((a: number, i: any) => a + Number(i.quantidade ?? 1), 0);
       const valorTotalCanc = cancelados.reduce((a: number, i: any) => a + Number(i.subtotal ?? 0), 0);
-      // Produto mais cancelado
       const cancProdMap: Record<string, number> = {};
-      cancelados.forEach((i: any) => {
-        cancProdMap[i.nome_produto] = (cancProdMap[i.nome_produto] ?? 0) + Number(i.quantidade ?? 1);
-      });
+      cancelados.forEach((i: any) => { cancProdMap[i.nome_produto] = (cancProdMap[i.nome_produto] ?? 0) + Number(i.quantidade ?? 1); });
       const maisCanc = Object.entries(cancProdMap).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
-      // % sobre total
-      const totalItensNaoCanc = ((rItensTotal.data as any[]) ?? []).reduce(
-        (a: number, i: any) => a + Number(i.quantidade ?? 0),
-        0
-      );
-      const percCanc =
-        totalItensNaoCanc + totalItensCanc > 0
-          ? (totalItensCanc / (totalItensNaoCanc + totalItensCanc)) * 100
-          : 0;
-      setCancelamentos({
-        total_itens: totalItensCanc,
-        valor_total: valorTotalCanc,
-        produto_mais_cancelado: maisCanc,
-        percentual: percCanc,
-      });
+      const totalItensNaoCanc = ((rItensTotal.data as any[]) ?? []).reduce((a: number, i: any) => a + Number(i.quantidade ?? 0), 0);
+      setCancelamentos({ total_itens: totalItensCanc, valor_total: valorTotalCanc, produto_mais_cancelado: maisCanc, percentual: totalItensNaoCanc + totalItensCanc > 0 ? (totalItensCanc / (totalItensNaoCanc + totalItensCanc)) * 100 : 0 });
 
-      // ── Config Imposto ──
       const cfgImp = rCfgImposto.data as any;
-      if (cfgImp) {
-        setConfigImposto({
-          tipo_imposto: cfgImp.tipo_imposto ?? null,
-          percentual_imposto: Number(cfgImp.percentual_imposto ?? 0),
-          valor_das: Number(cfgImp.valor_das ?? 0),
-        });
-      } else {
-        setConfigImposto(null);
-      }
+      setConfigImposto(cfgImp ? { tipo_imposto: cfgImp.tipo_imposto ?? null, percentual_imposto: Number(cfgImp.percentual_imposto ?? 0), valor_das: Number(cfgImp.valor_das ?? 0) } : null);
 
-      // ── Gastos total ──
-      const totalFixosGastos = ((rGastosFixos.data as any[]) ?? []).reduce(
-        (a: number, g: any) => a + Number(g.valor ?? 0), 0
-      );
-      const totalVariaveisGastos = ((rGastosVariaveis.data as any[]) ?? []).reduce(
-        (a: number, g: any) => a + Number(g.valor ?? 0), 0
-      );
-      const totalPerdas = ((rPerdas.data as any[]) ?? []).reduce(
-        (a: number, p: any) => a + Number(p.valor_total_custo ?? 0), 0
-      );
-      setGastosTotal(totalFixosGastos + totalVariaveisGastos + totalPerdas);
+      const totalFixos = ((rGastosFixos.data as any[]) ?? []).reduce((a: number, g: any) => a + Number(g.valor ?? 0), 0);
+      const totalVariaveis = ((rGastosVariaveis.data as any[]) ?? []).reduce((a: number, g: any) => a + Number(g.valor ?? 0), 0);
+      const totalPerdas = ((rPerdas.data as any[]) ?? []).reduce((a: number, p: any) => a + Number(p.valor_total_custo ?? 0), 0);
+      setGastosTotal(totalFixos + totalVariaveis + totalPerdas);
       setTotalPerdasPeriodo(totalPerdas);
 
-      // ── Caixas ──
-      // Enrich with user names
       const caixasRaw = (rCaixas.data as any[]) ?? [];
-      const userIds = [
-        ...new Set([
-          ...caixasRaw.map((c: any) => c.aberto_por).filter(Boolean),
-          ...caixasRaw.map((c: any) => c.fechado_por).filter(Boolean),
-        ]),
-      ];
+      const userIds = [...new Set([...caixasRaw.map((c: any) => c.aberto_por).filter(Boolean), ...caixasRaw.map((c: any) => c.fechado_por).filter(Boolean)])];
       let usuariosMap: Record<string, string> = {};
       if (userIds.length > 0) {
-        const { data: usrs } = await supabase
-          .from("usuarios")
-          .select("id, nome")
-          .in("id", userIds);
-        (usrs ?? []).forEach((u: any) => {
-          usuariosMap[u.id] = u.nome;
-        });
+        const { data: usrs } = await supabase.from("usuarios").select("id, nome").in("id", userIds);
+        (usrs ?? []).forEach((u: any) => { usuariosMap[u.id] = u.nome; });
       }
-      setCaixas(
-        caixasRaw.map((c: any) => ({
-          id: c.id,
-          aberto_em: c.aberto_em,
-          fechado_em: c.fechado_em,
-          nome_aberto_por: usuariosMap[c.aberto_por] ?? null,
-          nome_fechado_por: c.fechado_por ? (usuariosMap[c.fechado_por] ?? null) : null,
-          valor_inicial: Number(c.valor_inicial ?? 0),
-          total_geral: Number(c.total_geral ?? 0),
-          total_dinheiro: Number(c.total_dinheiro ?? 0),
-          valor_contado_dinheiro: c.valor_contado_dinheiro != null ? Number(c.valor_contado_dinheiro) : null,
-          diferenca_dinheiro: c.diferenca_dinheiro != null ? Number(c.diferenca_dinheiro) : null,
-          status: c.status,
-        }))
-      );
+      setCaixas(caixasRaw.map((c: any) => ({ id: c.id, aberto_em: c.aberto_em, fechado_em: c.fechado_em, nome_aberto_por: usuariosMap[c.aberto_por] ?? null, nome_fechado_por: c.fechado_por ? (usuariosMap[c.fechado_por] ?? null) : null, valor_inicial: Number(c.valor_inicial ?? 0), total_geral: Number(c.total_geral ?? 0), total_dinheiro: Number(c.total_dinheiro ?? 0), valor_contado_dinheiro: c.valor_contado_dinheiro != null ? Number(c.valor_contado_dinheiro) : null, diferenca_dinheiro: c.diferenca_dinheiro != null ? Number(c.diferenca_dinheiro) : null, status: c.status })));
 
       setLastUpdated(new Date());
     } catch (err: any) {
@@ -461,406 +224,327 @@ export default function DashboardGerencial() {
     }
   }, [dataInicio, dataFim]);
 
-  // Auto-fetch when dates change
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando...</p>
-      </div>
-    );
-  }
+  if (loading) return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <RefreshCw className="h-8 w-8 animate-spin text-[#a3e635]" />
+    </div>
+  );
   if (!usuario) return <Navigate to="/login" replace />;
 
-  const periodoLabel =
-    dataInicio === dataFim
-      ? format(new Date(dataInicio + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })
-      : `${format(new Date(dataInicio + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })} – ${format(new Date(dataFim + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })}`;
+  const periodoLabel = dataInicio === dataFim
+    ? format(new Date(dataInicio + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })
+    : `${format(new Date(dataInicio + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })} – ${format(new Date(dataFim + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })}`;
+
+  const faturamento = resumo?.total_vendido ?? 0;
+  const impostoEstimado = configImposto?.tipo_imposto === "percentual"
+    ? faturamento * (configImposto.percentual_imposto / 100)
+    : configImposto?.tipo_imposto === "fixo" ? configImposto.valor_das : 0;
+  const lucroBruto = faturamento - gastosTotal;
+  const lucroLiquido = lucroBruto - impostoEstimado;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20">
+
       {/* Header */}
-      <header className="border-b px-4 py-3 flex items-center gap-3 sticky top-0 bg-background z-10">
+      <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-10 px-6 py-4 flex items-center gap-4">
         <Link to="/">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+          <ButtonOS variant="outline" size="icon" className="h-10 w-10 shrink-0 border-white/10 rounded-xl">
+            <ArrowLeft className="h-5 w-5" />
+          </ButtonOS>
         </Link>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-foreground leading-none">Dashboard Gerencial</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{periodoLabel}</p>
+          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+            Dashboard Gerencial
+            {isLoading && <RefreshCw className="h-4 w-4 animate-spin text-[#a3e635]" />}
+          </h1>
+          <p className="text-xs font-medium text-zinc-500 uppercase tracking-widest mt-0.5">{periodoLabel}</p>
         </div>
-        <Button variant="ghost" size="icon" onClick={fetchData} disabled={isLoading}>
-          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-        </Button>
+        <div className="hidden sm:flex items-center space-x-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full mr-2">
+          <div className="w-2 h-2 rounded-full bg-[#a3e635] animate-pulse" />
+          <span className="text-[10px] text-[#a3e635] font-bold uppercase tracking-widest">
+            {lastUpdated ? `Atualizado ${format(lastUpdated, "HH:mm")}` : "Conectado"}
+          </span>
+        </div>
+        <ButtonOS variant="ghost" size="icon" onClick={fetchData} disabled={isLoading} className="rounded-xl bg-white/5">
+          <RefreshCw className="h-5 w-5" />
+        </ButtonOS>
       </header>
 
-      <div className="max-w-5xl mx-auto p-4 space-y-6">
+      <main className="max-w-6xl mx-auto p-6 space-y-6">
 
-        {/* ─── Filtro de período ─── */}
-        <Card>
-          <CardContent className="pt-4 pb-3">
-            <div className="flex flex-wrap gap-2">
-              {PERIODO_OPTIONS.map((opt) => (
-                <Button
-                  key={opt.value}
-                  size="sm"
-                  variant={periodo === opt.value ? "default" : "outline"}
-                  onClick={() => setPeriodo(opt.value)}
-                >
-                  {opt.label}
-                </Button>
-              ))}
-            </div>
-            {periodo === "custom" && (
-              <div className="grid grid-cols-2 gap-3 mt-3">
-                <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground font-medium">Data inicial</label>
-                  <input
-                    type="date"
-                    value={dataInicio}
-                    onChange={(e) => setDataInicio(e.target.value)}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground font-medium">Data final</label>
-                  <input
-                    type="date"
-                    value={dataFim}
-                    onChange={(e) => setDataFim(e.target.value)}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </div>
-              </div>
-            )}
-            {lastUpdated && (
-              <p className="text-xs text-muted-foreground mt-2">
-                Atualizado em {format(lastUpdated, "HH:mm:ss", { locale: ptBR })}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* ─── 1. Cards de Resumo ─── */}
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Resumo do período</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <SummaryCard
-              icon={TrendingUp}
-              label="Total Vendido"
-              value={resumo ? fmt(resumo.total_vendido) : "—"}
-              color="text-foreground"
-            />
-            <SummaryCard
-              icon={Wallet}
-              label="Total Recebido"
-              value={resumo ? fmt(resumo.total_recebido) : "—"}
-              color="text-foreground"
-            />
-            <SummaryCard
-              icon={TrendingDown}
-              label="Em Aberto"
-              value={resumo ? fmt(resumo.total_aberto) : "—"}
-              color={resumo && resumo.total_aberto > 0 ? "text-destructive" : "text-foreground"}
-            />
-            <SummaryCard
-              icon={CreditCard}
-              label="Ticket Médio"
-              value={resumo ? fmt(resumo.ticket_medio) : "—"}
-            />
-            <SummaryCard
-              icon={ShoppingBag}
-              label="Comandas"
-              value={resumo ? String(resumo.qtd_comandas) : "—"}
-              sub="fechadas no período"
-            />
+        {/* Filtros */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {PERIODO_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setPeriodo(opt.value)}
+                className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap uppercase tracking-widest ${
+                  periodo === opt.value
+                    ? "bg-[#a3e635] text-zinc-950"
+                    : "bg-[#141414] text-zinc-400 hover:text-white hover:bg-white/5 border border-white/5"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
-        </section>
+          {periodo === "custom" && (
+            <div className="flex items-center gap-2 bg-[#141414] border border-white/10 rounded-full px-4 py-1.5">
+              <CalendarDays className="h-4 w-4 text-zinc-500" />
+              <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className="bg-transparent text-sm text-white focus:outline-none font-medium" style={{ colorScheme: "dark" }} />
+              <span className="text-zinc-600 font-bold">-</span>
+              <input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} className="bg-transparent text-sm text-white focus:outline-none font-medium" style={{ colorScheme: "dark" }} />
+            </div>
+          )}
+        </div>
 
-        {/* ─── Lucro e Imposto ─── */}
-        {(() => {
-          const faturamento = resumo?.total_vendido ?? 0;
-          const impostoEstimado = configImposto?.tipo_imposto === "percentual"
-            ? faturamento * ((configImposto.percentual_imposto) / 100)
-            : configImposto?.tipo_imposto === "fixo"
-            ? configImposto.valor_das
-            : 0;
-          const lucroBruto = faturamento - gastosTotal;
-          const lucroLiquido = lucroBruto - impostoEstimado;
-
-          return (
-            <section className="space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Resultado financeiro</h2>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <SummaryCard
-                  icon={Receipt}
-                  label="Imposto Estimado"
-                  value={configImposto?.tipo_imposto ? fmt(impostoEstimado) : "Não config."}
-                  sub={configImposto?.tipo_imposto === "percentual"
-                    ? `${configImposto.percentual_imposto}% do faturamento`
-                    : configImposto?.tipo_imposto === "fixo"
-                    ? "DAS fixo mensal"
-                    : "Configure em Gastos → Imposto"}
-                  color={configImposto?.tipo_imposto ? "text-destructive" : "text-muted-foreground"}
-                />
-                <SummaryCard
-                  icon={AlertTriangle}
-                  label="Custo de Perdas"
-                  value={fmt(totalPerdasPeriodo)}
-                  sub={totalPerdasPeriodo > 0 ? "Registradas no período" : "Sem perdas no período"}
-                  color={totalPerdasPeriodo > 0 ? "text-destructive" : "text-muted-foreground"}
-                />
-                <SummaryCard
-                  icon={TrendingUp}
-                  label="Lucro Bruto"
-                  value={resumo ? fmt(lucroBruto) : "—"}
-                  sub="Faturamento – Gastos – Perdas"
-                  color={lucroBruto >= 0 ? "text-foreground" : "text-destructive"}
-                />
-                <SummaryCard
-                  icon={Minus}
-                  label="Lucro Líquido"
-                  value={resumo ? fmt(lucroLiquido) : "—"}
-                  sub="Lucro Bruto – Imposto"
-                  color={lucroLiquido >= 0 ? "text-foreground" : "text-destructive"}
-                />
+        {/* Bento Grid 1: Faturamento + Lucro */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <CardOS variant="green" className="lg:col-span-2 justify-between min-h-[220px]">
+            <div className="flex justify-between items-start mb-6">
+              <div className="w-12 h-12 rounded-full border border-black/10 flex items-center justify-center bg-black/5">
+                <TrendingUp className="h-6 w-6 opacity-80" />
               </div>
-            </section>
-          );
-        })()}
+              <div className="bg-[#92cf2f] px-3 py-1 rounded-full text-[10px] font-bold tracking-widest opacity-90 uppercase">Faturamento Bruto</div>
+            </div>
+            <div>
+              <p className="text-sm font-bold opacity-70 mb-1 tracking-wide uppercase">Total Vendido</p>
+              <h2 className="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-none mb-6">
+                {resumo ? fmt(resumo.total_vendido) : "—"}
+              </h2>
+              <div className="grid grid-cols-2 gap-4 pt-4 border-t border-black/10">
+                <div>
+                  <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest mb-0.5 flex items-center gap-1"><Wallet className="h-3 w-3" /> Recebido</p>
+                  <p className="text-lg font-extrabold">{resumo ? fmt(resumo.total_recebido) : "—"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest mb-0.5 flex items-center gap-1"><TrendingDown className="h-3 w-3" /> Em Aberto</p>
+                  <p className="text-lg font-bold opacity-90">{resumo ? fmt(resumo.total_aberto) : "—"}</p>
+                </div>
+              </div>
+            </div>
+          </CardOS>
 
+          <CardOS className="lg:col-span-2 flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-4">
+              <div className="w-10 h-10 bg-[#a3e635]/10 rounded-full flex items-center justify-center border border-[#a3e635]/20">
+                <Minus className="h-5 w-5 text-[#a3e635]" />
+              </div>
+              <BadgeOS variant={lucroLiquido >= 0 ? "success" : "danger"}>Resultado Final</BadgeOS>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Lucro Líquido</p>
+              <h2 className={`text-4xl lg:text-5xl font-extrabold tracking-tight mb-6 ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`}>
+                {resumo ? fmt(lucroLiquido) : "—"}
+              </h2>
+              <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/5">
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Lucro Bruto</p>
+                  <p className="text-sm font-bold text-zinc-300">{fmt(lucroBruto)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Imposto</p>
+                  <p className="text-sm font-bold text-red-400/80">{fmt(impostoEstimado)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Perdas</p>
+                  <p className="text-sm font-bold text-red-400/80">{fmt(totalPerdasPeriodo)}</p>
+                </div>
+              </div>
+            </div>
+          </CardOS>
+        </div>
+
+        {/* Cards menores: Ticket e Comandas + Cancelamentos */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <CardOS className="justify-center min-h-[140px]">
+            <div className="w-8 h-8 bg-white/5 rounded-full flex items-center justify-center mb-3">
+              <CreditCard className="h-4 w-4 text-zinc-400" />
+            </div>
+            <h2 className="text-3xl font-extrabold text-white tracking-tight mb-1">{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
+            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Ticket Médio</p>
+          </CardOS>
+
+          <CardOS className="justify-center min-h-[140px]">
+            <div className="w-8 h-8 bg-white/5 rounded-full flex items-center justify-center mb-3">
+              <ShoppingBag className="h-4 w-4 text-zinc-400" />
+            </div>
+            <h2 className="text-3xl font-extrabold text-white tracking-tight mb-1">{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
+            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Comandas Fechadas</p>
+          </CardOS>
+
+          {cancelamentos && cancelamentos.total_itens > 0 && (
+            <CardOS className="md:col-span-2 border-red-500/20 bg-red-500/5">
+              <div className="flex items-center gap-2 mb-3">
+                <XCircle className="h-4 w-4 text-red-400" />
+                <span className="text-xs font-bold text-red-400 uppercase tracking-widest">Cancelamentos</span>
+              </div>
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <p className="text-2xl font-extrabold text-white">{cancelamentos.total_itens}</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Itens</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-extrabold text-red-400">{fmt(cancelamentos.valor_total)}</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Valor</p>
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-zinc-300 leading-tight truncate">{cancelamentos.produto_mais_cancelado}</p>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Mais Cancelado</p>
+                </div>
+              </div>
+            </CardOS>
+          )}
+        </div>
+
+        {/* Bento Grid 2: Gráficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-          {/* Horário de pico */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" />
-                Horário de Pico
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          <CardOS className="flex flex-col min-h-[300px]">
+            <div className="mb-6 flex justify-between items-end">
+              <div>
+                <h3 className="text-white font-extrabold text-xl tracking-tight">Horário de Pico</h3>
+                <p className="text-zinc-500 text-sm font-medium mt-1">Comandas fechadas por hora</p>
+              </div>
+              <Clock className="h-6 w-6 text-zinc-700" />
+            </div>
+            <div className="flex-1 w-full -ml-4">
               {horasPico.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4 text-center">Sem dados no período</p>
+                <div className="h-full flex items-center justify-center text-zinc-600 font-medium">Sem dados no período</div>
               ) : (
-                <ResponsiveContainer width="100%" height={200}>
-                  <BarChart data={horasPico} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                    <XAxis
-                      dataKey="hora"
-                      tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`}
-                    />
-                    <Tooltip
-                      formatter={(v: number) => [fmt(v), "Total"]}
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Bar dataKey="total" radius={[4, 4, 0, 0]}>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={horasPico} margin={{ top: 0, right: 0, left: -10, bottom: 0 }}>
+                    <XAxis dataKey="hora" tick={{ fontSize: 10, fill: "#71717a", fontWeight: "bold" }} axisLine={false} tickLine={false} dy={10} />
+                    <YAxis tick={{ fontSize: 10, fill: "#71717a", fontWeight: "bold" }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} width={50} />
+                    <Tooltip formatter={(v: number) => [fmt(v), "Total"]} contentStyle={{ background: "#141414", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, fontSize: 12, color: "#fff", fontWeight: "bold" }} itemStyle={{ color: "#a3e635", fontWeight: "900" }} cursor={{ fill: "rgba(255,255,255,0.02)" }} />
+                    <Bar dataKey="total" radius={[6, 6, 0, 0]}>
                       {horasPico.map((entry, idx) => {
                         const maxVal = Math.max(...horasPico.map((h) => h.total));
-                        const isPeak = entry.total === maxVal;
-                        return (
-                          <Cell
-                            key={idx}
-                            fill={isPeak ? "hsl(var(--primary))" : "hsl(var(--muted))"}
-                          />
-                        );
+                        return <Cell key={idx} fill={entry.total === maxVal ? "#a3e635" : "#27272a"} />;
                       })}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </CardOS>
 
-          {/* Formas de pagamento */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-primary" />
-                Formas de Pagamento
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {pagamentos.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4 text-center">Sem pagamentos no período</p>
-              ) : (
-                pagamentos.map((p) => (
-                  <PaymentBar key={p.forma_pagamento} {...p} />
-                ))
-              )}
-            </CardContent>
-          </Card>
+          <CardOS>
+            <div className="mb-6 flex justify-between items-end">
+              <div>
+                <h3 className="text-white font-extrabold text-xl tracking-tight">Pagamentos</h3>
+                <p className="text-zinc-500 text-sm font-medium mt-1">Distribuição por método</p>
+              </div>
+              <CreditCard className="h-6 w-6 text-zinc-700" />
+            </div>
+            <div className="space-y-5">
+              {pagamentos.length === 0
+                ? <div className="py-10 text-center text-zinc-600 font-medium">Sem pagamentos no período</div>
+                : pagamentos.map((p) => <PaymentBar key={p.forma_pagamento} {...p} />)
+              }
+            </div>
+          </CardOS>
         </div>
 
-        {/* ─── 4. Cancelamentos ─── */}
-        {cancelamentos && cancelamentos.total_itens > 0 && (
-          <Card className="border-destructive/30">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <XCircle className="h-4 w-4 text-destructive" />
-                Cancelamentos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">Itens cancelados</p>
-                  <p className="text-lg font-bold text-foreground">{cancelamentos.total_itens}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">Valor cancelado</p>
-                  <p className="text-lg font-bold text-destructive">{fmt(cancelamentos.valor_total)}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">Mais cancelado</p>
-                  <p className="text-sm font-semibold text-foreground leading-tight">{cancelamentos.produto_mais_cancelado}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">% do total</p>
-                  <p className="text-lg font-bold text-foreground">{fmtPct(cancelamentos.percentual)}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* ─── 5. Vendas por Produto ─── */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <BarChart2 className="h-4 w-4 text-primary" />
-              Vendas por Produto
-              <span className="text-xs text-muted-foreground font-normal ml-1">(top 10)</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {produtos.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">Sem vendas no período</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-2 font-medium text-muted-foreground">Produto</th>
-                      <th className="text-right py-2 font-medium text-muted-foreground">Qtd</th>
-                      <th className="text-right py-2 font-medium text-muted-foreground">Faturamento</th>
-                      <th className="text-right py-2 font-medium text-muted-foreground">%</th>
+        {/* Bento Grid 3: Tabelas e Caixas */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <CardOS className="p-0 overflow-hidden flex flex-col">
+            <div className="p-6 border-b border-white/5 flex justify-between items-center bg-[#141414] z-10">
+              <h3 className="text-white font-extrabold text-lg tracking-tight flex items-center gap-2">
+                <BarChart2 className="h-5 w-5 text-[#a3e635]" /> Produtos Mais Vendidos
+              </h3>
+              <BadgeOS>Top 10</BadgeOS>
+            </div>
+            {produtos.length === 0
+              ? <div className="p-10 text-center text-zinc-600 font-medium">Sem vendas no período</div>
+              : (
+                <table className="w-full text-sm text-left">
+                  <thead className="text-[10px] text-zinc-500 uppercase tracking-widest bg-white/5">
+                    <tr>
+                      <th className="py-3 px-6 font-bold">Produto</th>
+                      <th className="py-3 px-4 font-bold text-right">Qtd</th>
+                      <th className="py-3 px-4 font-bold text-right">Faturamento</th>
+                      <th className="py-3 px-6 font-bold text-right">%</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-white/5">
                     {produtos.map((p, i) => (
-                      <tr key={i} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                        <td className="py-2.5 pr-4 font-medium text-foreground max-w-[160px] truncate">{p.nome_produto}</td>
-                        <td className="py-2.5 text-right tabular-nums text-muted-foreground">{p.quantidade_total}</td>
-                        <td className="py-2.5 text-right tabular-nums text-foreground">{fmt(p.total_faturado)}</td>
-                        <td className="py-2.5 text-right">
-                          <Badge variant="secondary" className="text-xs">{fmtPct(p.percentual)}</Badge>
+                      <tr key={i} className="hover:bg-white/[0.02] transition-colors">
+                        <td className="py-3 px-6 font-bold text-zinc-200 truncate max-w-[160px]">{p.nome_produto}</td>
+                        <td className="py-3 px-4 text-right tabular-nums text-zinc-400 font-medium">{p.quantidade_total}</td>
+                        <td className="py-3 px-4 text-right tabular-nums text-white font-extrabold">{fmt(p.total_faturado)}</td>
+                        <td className="py-3 px-6 text-right">
+                          <span className="bg-[#a3e635]/10 text-[#a3e635] px-2 py-1 rounded text-[10px] font-bold">{fmtPct(p.percentual)}</span>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )
+            }
+          </CardOS>
 
-        {/* ─── 6. Performance do Caixa ─── */}
-        {caixas.length > 0 && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <Wallet className="h-4 w-4 text-primary" />
-                Performance do Caixa
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {caixas.map((cx) => {
-                const esperado = cx.valor_inicial + cx.total_dinheiro;
-                const dif = cx.diferenca_dinheiro;
-                return (
-                  <div key={cx.id} className="rounded-lg border p-3 space-y-3">
-                    {/* Header caixa */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">
-                          {cx.nome_aberto_por ? `Aberto por ${cx.nome_aberto_por}` : "Caixa"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(cx.aberto_em), "dd/MM 'às' HH:mm", { locale: ptBR })}
-                          {cx.fechado_em && ` → ${format(new Date(cx.fechado_em), "HH:mm", { locale: ptBR })}`}
-                        </p>
-                      </div>
-                      <Badge
-                        variant={cx.status === "aberto" ? "default" : "secondary"}
-                        className="shrink-0"
-                      >
-                        {cx.status === "aberto" ? "Em aberto" : "Fechado"}
-                      </Badge>
-                    </div>
-
-                    {/* Valores */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                      <div className="space-y-0.5">
-                        <p className="text-muted-foreground">Valor inicial</p>
-                        <p className="font-semibold text-foreground">{fmt(cx.valor_inicial)}</p>
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="text-muted-foreground">Total esperado</p>
-                        <p className="font-semibold text-foreground">{fmt(cx.total_geral)}</p>
-                      </div>
-                      {cx.valor_contado_dinheiro != null && (
-                        <div className="space-y-0.5">
-                          <p className="text-muted-foreground">Dinheiro contado</p>
-                          <p className="font-semibold text-foreground">{fmt(cx.valor_contado_dinheiro)}</p>
-                        </div>
-                      )}
-                      {dif != null && (
-                        <div className="space-y-0.5">
-                          <p className="text-muted-foreground">Diferença</p>
-                          <p
-                            className={`font-bold ${
-                              dif < 0
-                                ? "text-destructive"
-                                : dif > 0
-                                ? "text-foreground"
-                                : "text-foreground"
-                            }`}
-                          >
-                            {dif >= 0 ? "+" : ""}{fmt(dif)}
+          <div className="space-y-4 flex flex-col">
+            {caixas.length > 0 && (
+              <CardOS className="flex-1">
+                <div className="mb-6 flex justify-between items-center">
+                  <h3 className="text-white font-extrabold text-lg tracking-tight flex items-center gap-2">
+                    <Wallet className="h-5 w-5 text-[#a3e635]" /> Performance de Caixas
+                  </h3>
+                </div>
+                <div className="space-y-4">
+                  {caixas.map((cx) => (
+                    <div key={cx.id} className="rounded-2xl border border-white/5 bg-black/20 p-4 space-y-4 hover:border-white/10 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-bold text-white">{cx.nome_aberto_por ? `Operador: ${cx.nome_aberto_por}` : "Caixa Padrão"}</p>
+                          <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold mt-0.5">
+                            {format(new Date(cx.aberto_em), "dd/MM HH:mm")}
+                            {cx.fechado_em && ` → ${format(new Date(cx.fechado_em), "HH:mm")}`}
                           </p>
                         </div>
-                      )}
+                        <BadgeOS variant={cx.status === "aberto" ? "success" : "default"}>
+                          {cx.status === "aberto" ? "Em aberto" : "Fechado"}
+                        </BadgeOS>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs bg-white/5 p-3 rounded-xl">
+                        <div>
+                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Abertura</p>
+                          <p className="font-extrabold text-white">{fmt(cx.valor_inicial)}</p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Esperado</p>
+                          <p className="font-extrabold text-[#a3e635]">{fmt(cx.total_geral)}</p>
+                        </div>
+                        {cx.valor_contado_dinheiro != null && (
+                          <div>
+                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Contado</p>
+                            <p className="font-extrabold text-white">{fmt(cx.valor_contado_dinheiro)}</p>
+                          </div>
+                        )}
+                        {cx.diferenca_dinheiro != null && (
+                          <div>
+                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Diferença</p>
+                            <p className={`font-extrabold ${cx.diferenca_dinheiro < 0 ? "text-red-400" : cx.diferenca_dinheiro > 0 ? "text-[#a3e635]" : "text-white"}`}>
+                              {cx.diferenca_dinheiro > 0 ? "+" : ""}{fmt(cx.diferenca_dinheiro)}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        )}
+                  ))}
+                </div>
+              </CardOS>
+            )}
+            <div className="w-full">
+              <AlertasValidade />
+            </div>
+          </div>
+        </div>
 
-        {/* ─── Alertas de Validade ─── */}
-        <AlertasValidade />
-
-        {/* spacer */}
-        <div className="h-4" />
-      </div>
+      </main>
     </div>
   );
 }
