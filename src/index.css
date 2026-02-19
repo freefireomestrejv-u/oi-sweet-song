@@ -6,43 +6,41 @@
 
 @layer base {
   :root {
-  }
-}
     /* Light Mode */
     --background: 210 40% 98%;         /* #F8FAFC */
     --foreground: 222 47% 11%;         /* #0F172A */
 
-    --card: 0 0% 100%;                 /* #FFFFFF */
+    --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 243 75% 59%;            /* #6366F1 indigo */
+    --primary: 243 75% 59%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 32% 91%;          /* #E2E8F0 */
+    --secondary: 214 32% 91%;
     --secondary-foreground: 222 47% 11%;
 
     --muted: 214 32% 95%;
-    --muted-foreground: 215 25% 40%;   /* #334155 */
+    --muted-foreground: 215 25% 40%;
 
     --accent: 243 75% 96%;
     --accent-foreground: 243 75% 40%;
 
-    --destructive: 0 84% 60%;          /* #EF4444 */
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;             /* #E2E8F0 */
+    --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 243 75% 59%;
 
     --radius: 0.75rem;
 
     /* Custom semantic tokens */
-    --success: 142 71% 45%;            /* #22C55E */
+    --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;             /* #F59E0B */
+    --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
 
     /* Glow effects */
@@ -64,7 +62,6 @@
     --sidebar-ring: 243 75% 59%;
   }
 
-@layer base {
   * {
     @apply border-border;
   }
@@ -115,7 +112,6 @@
     box-shadow: var(--glow-success);
   }
 
-  /* Count-up animation */
   @keyframes count-up {
     from { opacity: 0; transform: translateY(8px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -125,19 +121,22 @@
     animation: count-up 0.5s ease-out both;
   }
 
-  /* Shimmer loading */
   @keyframes shimmer {
     0%   { background-position: -400px 0; }
     100% { background-position: 400px 0; }
   }
 
   .skeleton-shimmer {
-    background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 75%);
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--secondary)) 50%,
+      hsl(var(--muted)) 75%
+    );
     background-size: 800px 100%;
     animation: shimmer 1.5s infinite;
   }
 
-  /* Progress bar animated */
   @keyframes progress-fill {
     from { width: 0%; }
     to   { width: var(--progress-value); }
@@ -147,10 +146,9 @@
     animation: progress-fill 1s ease-out both;
   }
 
-  /* Pulse dot */
   @keyframes pulse-dot {
     0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.5; transform: scale(0.8); }
+    50% { opacity: 0.5; transform: scale(0.8); }
   }
 
   .pulse-dot {
@@ -182,11 +180,11 @@
   scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--background));
 }
 
-/* ── Hide scrollbar utility ── */
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
