@@ -4,14 +4,8 @@ import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCaixaAtivo } from "@/hooks/useCaixaAtivo";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote } from "lucide-react";
+import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote, X, TrendingUp, TrendingDown, CheckCircle2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CaixaHistorico } from "@/components/caixa/CaixaHistorico";
@@ -20,20 +14,96 @@ function fmt(val: number) {
   return `R$ ${Number(val).toFixed(2)}`;
 }
 
+// ── Design System ──────────────────────────────────────────
+
+const CardOS = ({ children, className = "", variant = "dark", onClick }: {
+  children: React.ReactNode;
+  className?: string;
+  variant?: "dark" | "accent" | "dashed";
+  onClick?: () => void;
+}) => {
+  const variants = {
+    dark: "bg-[#141414] border border-white/5 text-white",
+    accent: "bg-[#a3e635]/10 border border-[#a3e635]/20 text-white",
+    dashed: "bg-transparent border border-dashed border-white/20 text-white",
+  };
+  return (
+    <div onClick={onClick} className={`rounded-[2rem] p-6 flex flex-col relative overflow-hidden ${variants[variant]} ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+const ButtonOS = ({ children, variant = "default", size = "default", className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "default" | "outline" | "ghost" | "danger";
+  size?: "default" | "lg" | "sm" | "icon";
+}) => {
+  const base = "inline-flex items-center justify-center font-bold transition-all focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none rounded-full";
+  const sizes = { default: "h-12 px-6 py-2 text-sm", lg: "h-14 px-8 text-base", sm: "h-10 px-5 text-xs", icon: "h-10 w-10" };
+  const variants = {
+    default: "bg-[#a3e635] text-zinc-950 hover:bg-[#92cf2f] shadow-[0_0_15px_rgba(163,230,53,0.2)]",
+    outline: "border border-white/10 bg-transparent text-white hover:bg-white/5",
+    ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
+    danger: "bg-red-500 text-white hover:bg-red-600 shadow-[0_0_15px_rgba(239,68,68,0.2)]",
+  };
+  return (
+    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const InputOS = ({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) => (
+  <input
+    className={`flex h-14 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-lg font-bold text-white focus:outline-none focus:border-[#a3e635] focus:ring-1 focus:ring-[#a3e635] transition-all ${className}`}
+    {...props}
+  />
+);
+
+const LabelOS = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <label className={`text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2 block ${className}`}>
+    {children}
+  </label>
+);
+
+const ModalOS = ({ open, onClose, title, children, footer }: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+  footer: React.ReactNode;
+}) => {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-[#141414] border border-white/10 rounded-[2rem] w-full max-w-md overflow-hidden flex flex-col shadow-2xl">
+        <div className="p-6 border-b border-white/5 flex items-center justify-between bg-black/20">
+          <h2 className="text-xl font-bold text-white tracking-tight">{title}</h2>
+          <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white transition-colors rounded-full hover:bg-white/5">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="p-6 space-y-6">{children}</div>
+        <div className="p-6 border-t border-white/5 bg-black/20 flex flex-col sm:flex-row justify-end gap-3">
+          {footer}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ── Main Component ─────────────────────────────────────────
+
 export default function Caixa() {
   const { usuario, loading } = useAuth();
   const queryClient = useQueryClient();
   const { data: caixa, isLoading: loadingCaixa } = useCaixaAtivo();
 
-  // Abertura de caixa
   const [abrirOpen, setAbrirOpen] = useState(false);
   const [valorInicial, setValorInicial] = useState("");
-
-  // Fechamento
   const [fecharOpen, setFecharOpen] = useState(false);
   const [valorContado, setValorContado] = useState("");
 
-  // Nome de quem abriu
   const { data: nomeAbertura } = useQuery<string | null>({
     queryKey: ["usuario-nome", caixa?.aberto_por],
     enabled: !!caixa?.aberto_por,
@@ -47,7 +117,6 @@ export default function Caixa() {
     },
   });
 
-  // Histórico de caixas fechados
   const { data: historico = [] } = useQuery({
     queryKey: ["caixas-historico", usuario?.estabelecimento_id],
     enabled: !!usuario,
@@ -64,7 +133,6 @@ export default function Caixa() {
     },
   });
 
-  // Mapa de nomes de usuários para o histórico
   const { data: usuariosMap } = useQuery<Map<string, string>>({
     queryKey: ["usuarios-map", usuario?.estabelecimento_id],
     enabled: !!usuario,
@@ -78,7 +146,6 @@ export default function Caixa() {
     },
   });
 
-  // Realtime: atualiza caixa em tempo real
   useEffect(() => {
     if (!usuario?.estabelecimento_id) return;
     const channel = supabase
@@ -91,7 +158,6 @@ export default function Caixa() {
     return () => { supabase.removeChannel(channel); };
   }, [usuario?.estabelecimento_id, queryClient]);
 
-  // Mutation: abrir caixa
   const abrirMutation = useMutation({
     mutationFn: async (valor: number) => {
       const { error } = await supabase
@@ -119,7 +185,6 @@ export default function Caixa() {
     },
   });
 
-  // Mutation: fechar caixa
   const fecharMutation = useMutation({
     mutationFn: async ({ caixaId, contado }: { caixaId: string; contado: number }) => {
       const esperado = Number(caixa!.valor_inicial) + Number(caixa!.total_dinheiro);
@@ -163,234 +228,236 @@ export default function Caixa() {
   const contadoNum = parseFloat(valorContado.replace(",", "."));
   const diferencaPreview = !isNaN(contadoNum) ? contadoNum - esperadoDinheiro : null;
 
-  if (loading || loadingCaixa) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando...</p>
-      </div>
-    );
-  }
-
+  if (loading || loadingCaixa) return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 font-bold uppercase tracking-widest">
+      A Carregar...
+    </div>
+  );
   if (!usuario) return <Navigate to="/login" replace />;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b px-4 py-3 flex items-center gap-3">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20">
+
+      {/* ── Header ── */}
+      <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-10 px-6 py-4 flex items-center gap-4">
         <Link to="/">
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
+          <ButtonOS variant="outline" size="icon" className="h-10 w-10 shrink-0 border-white/10 rounded-xl">
+            <ArrowLeft className="h-5 w-5" />
+          </ButtonOS>
         </Link>
-        <h1 className="text-xl font-bold text-foreground flex-1">Caixa</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-white tracking-tight">Gestão de Caixa</h1>
+          <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-widest mt-0.5">Controlo Operacional</p>
+        </div>
       </header>
 
-      <div className="max-w-2xl mx-auto p-4 space-y-4">
+      <main className="max-w-4xl mx-auto p-6 space-y-6">
+
         {!caixa ? (
           /* ─── SEM CAIXA ABERTO ─── */
-          <Card>
-            <CardContent className="flex flex-col items-center gap-6 py-12">
-              <div className="rounded-full bg-muted p-6">
-                <Lock className="h-10 w-10 text-muted-foreground" />
-              </div>
-              <div className="text-center">
-                <h2 className="text-xl font-semibold text-foreground">Caixa Fechado</h2>
-                <p className="text-sm text-muted-foreground mt-1">Abra o caixa para começar a registrar vendas.</p>
-              </div>
-              <Button size="lg" onClick={() => setAbrirOpen(true)}>
-                <Unlock className="h-4 w-4 mr-2" /> Abrir Caixa
-              </Button>
-            </CardContent>
-          </Card>
+          <CardOS variant="dashed" className="items-center text-center py-20 bg-[#141414]/30 border-white/10">
+            <div className="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center mb-6">
+              <Lock className="h-10 w-10 text-zinc-500" />
+            </div>
+            <h2 className="text-3xl font-extrabold text-white tracking-tight mb-2">Caixa Fechado</h2>
+            <p className="text-sm font-medium text-zinc-400 mb-8 max-w-sm leading-relaxed">
+              Não existe nenhuma operação de caixa em andamento. Abra o caixa para começar a registar vendas e comandas.
+            </p>
+            <ButtonOS size="lg" onClick={() => setAbrirOpen(true)} className="gap-2 px-10">
+              <Unlock className="h-5 w-5" /> Abrir Novo Caixa
+            </ButtonOS>
+          </CardOS>
         ) : (
-          /* ─── CAIXA ABERTO ─── */
-          <>
-            {/* Cabeçalho do caixa */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Unlock className="h-4 w-4 text-primary" />
-                    Caixa Aberto
-                  </CardTitle>
-                  <span className="text-xs text-muted-foreground">
-                    {format(new Date(caixa.aberto_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                  </span>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Aberto por</span>
-                  <span className="font-medium text-foreground">{nomeAbertura ?? "—"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Valor inicial</span>
-                  <span className="font-medium text-foreground">{fmt(caixa.valor_inicial)}</span>
-                </div>
-              </CardContent>
-            </Card>
+          /* ─── CAIXA ABERTO (BENTO GRID) ─── */
+          <div className="space-y-6">
 
-            {/* Totais por forma de pagamento */}
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Vendas Acumuladas</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex items-center gap-3 rounded-lg border p-3">
-                  <Banknote className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Dinheiro</p>
-                      <p className="font-semibold text-foreground">{fmt(caixa.total_dinheiro)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 rounded-lg border p-3">
-                    <CreditCard className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Crédito</p>
-                      <p className="font-semibold text-foreground">{fmt(caixa.total_credito)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 rounded-lg border p-3">
-                    <CreditCard className="h-5 w-5 text-secondary-foreground" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">Débito</p>
-                      <p className="font-semibold text-foreground">{fmt(caixa.total_debito)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 rounded-lg border p-3">
-                    <Smartphone className="h-5 w-5 text-accent-foreground" />
-                    <div>
-                      <p className="text-xs text-muted-foreground">PIX</p>
-                      <p className="font-semibold text-foreground">{fmt(caixa.total_pix)}</p>
-                    </div>
+            {/* Status Header */}
+            <CardOS variant="accent" className="flex-row items-center justify-between p-6">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-[#a3e635] rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(163,230,53,0.3)]">
+                  <Unlock className="h-6 w-6 text-zinc-950" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-extrabold text-white tracking-tight">Caixa em Operação</h2>
+                  <div className="flex items-center gap-2 mt-1 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                    <span>{format(new Date(caixa.aberto_em), "dd/MM 'às' HH:mm", { locale: ptBR })}</span>
+                    <span className="w-1 h-1 rounded-full bg-zinc-600" />
+                    <span>Por {nomeAbertura ?? "—"}</span>
                   </div>
                 </div>
+              </div>
+              <div className="text-right hidden sm:block">
+                <p className="text-[10px] font-bold text-[#a3e635] uppercase tracking-widest mb-1">Fundo Inicial</p>
+                <p className="text-2xl font-extrabold text-white tracking-tight">{fmt(caixa.valor_inicial)}</p>
+              </div>
+            </CardOS>
 
-                <Separator />
+            {/* Grid Vendas */}
+            <div>
+              <h3 className="text-sm font-extrabold text-white uppercase tracking-widest mb-4 px-1">Vendas Acumuladas</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: "Dinheiro", value: caixa.total_dinheiro, icon: <Banknote className="h-4 w-4 text-[#a3e635]" /> },
+                  { label: "Crédito", value: caixa.total_credito, icon: <CreditCard className="h-4 w-4 text-[#3b82f6]" /> },
+                  { label: "Débito", value: caixa.total_debito, icon: <CreditCard className="h-4 w-4 text-[#8b5cf6]" /> },
+                  { label: "PIX", value: caixa.total_pix, icon: <Smartphone className="h-4 w-4 text-[#fbbf24]" /> },
+                ].map(({ label, value, icon }) => (
+                  <CardOS key={label} className="p-5 justify-center">
+                    <div className="w-8 h-8 bg-white/5 rounded-full flex items-center justify-center mb-3">{icon}</div>
+                    <p className="text-2xl font-extrabold text-white tracking-tight mb-1">{fmt(value)}</p>
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</p>
+                  </CardOS>
+                ))}
+              </div>
+            </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-foreground flex items-center gap-1">
-                    <DollarSign className="h-4 w-4" /> Total Geral
-                  </span>
-                  <span className="text-xl font-bold text-foreground">{fmt(caixa.total_geral)}</span>
+            {/* Total & Fechar */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <CardOS className="p-6 justify-center bg-[#141414]/80 border-zinc-800">
+                <p className="text-[10px] font-bold text-[#a3e635] uppercase tracking-widest mb-2 flex items-center gap-1">
+                  <DollarSign className="h-3 w-3" /> Faturação Total
+                </p>
+                <p className="text-5xl font-extrabold text-white tracking-tighter">{fmt(caixa.total_geral)}</p>
+              </CardOS>
+
+              <CardOS
+                className="p-6 justify-center border-dashed border-red-500/20 bg-red-500/5 hover:bg-red-500/10 transition-colors cursor-pointer"
+                onClick={() => { setValorContado(""); setFecharOpen(true); }}
+              >
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
+                    <Lock className="h-6 w-6 text-red-500" />
+                  </div>
+                  <h3 className="text-lg font-extrabold text-red-500 tracking-tight mb-1">Encerrar Turno</h3>
+                  <p className="text-xs font-medium text-red-400/80">Clique aqui para conferir o dinheiro e fechar o caixa.</p>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Botão fechar */}
-            <Button
-              variant="destructive"
-              className="w-full"
-              onClick={() => { setValorContado(""); setFecharOpen(true); }}
-            >
-              <Lock className="h-4 w-4 mr-2" /> Fechar Caixa
-            </Button>
-          </>
+              </CardOS>
+            </div>
+          </div>
         )}
 
-        {/* ─── HISTÓRICO DE CAIXAS FECHADOS ─── */}
+        {/* Histórico */}
         <CaixaHistorico historico={historico} usuariosMap={usuariosMap} />
-      </div>
 
-      {/* Modal: abrir caixa */}
-      <Dialog open={abrirOpen} onOpenChange={setAbrirOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Abrir Caixa</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); handleAbrir(); }} className="space-y-4">
+      </main>
+
+      {/* ── Modal: Abrir Caixa ── */}
+      <ModalOS
+        open={abrirOpen}
+        onClose={() => setAbrirOpen(false)}
+        title="Abertura de Caixa"
+        footer={
+          <>
+            <ButtonOS variant="ghost" onClick={() => setAbrirOpen(false)}>Cancelar</ButtonOS>
+            <ButtonOS onClick={handleAbrir} disabled={abrirMutation.isPending}>
+              {abrirMutation.isPending ? "A Abrir..." : "Confirmar Abertura"}
+            </ButtonOS>
+          </>
+        }
+      >
+        <div className="space-y-2">
+          <LabelOS>Fundo de Maneio / Valor Inicial (R$)</LabelOS>
+          <InputOS
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            value={valorInicial}
+            onChange={(e) => setValorInicial(e.target.value)}
+            autoFocus
+          />
+          <p className="text-[10px] font-medium text-zinc-500 mt-2">Informe o troco ou fundo de caixa disponível para iniciar o turno.</p>
+        </div>
+      </ModalOS>
+
+      {/* ── Modal: Fechar Caixa ── */}
+      <ModalOS
+        open={fecharOpen}
+        onClose={() => setFecharOpen(false)}
+        title="Conferência de Fecho"
+        footer={
+          <>
+            <ButtonOS variant="ghost" onClick={() => setFecharOpen(false)}>Cancelar</ButtonOS>
+            <ButtonOS variant="danger" onClick={handleFechar} disabled={fecharMutation.isPending || !valorContado}>
+              {fecharMutation.isPending ? "A Fechar..." : "Encerrar Definitivamente"}
+            </ButtonOS>
+          </>
+        }
+      >
+        {caixa && (
+          <div className="space-y-6">
+
+            {/* Resumo */}
+            <div className="bg-black/20 border border-white/5 rounded-2xl p-5 space-y-4">
+              <div className="flex justify-between items-center text-sm">
+                <span className="font-bold text-zinc-500 uppercase tracking-widest text-[10px]">Fundo Inicial</span>
+                <span className="font-medium text-white">{fmt(caixa.valor_inicial)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span className="font-bold text-zinc-500 uppercase tracking-widest text-[10px]">Vendas a Dinheiro</span>
+                <span className="font-medium text-white">{fmt(caixa.total_dinheiro)}</span>
+              </div>
+              <div className="h-px w-full bg-white/5" />
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-[#a3e635] uppercase tracking-widest text-xs">Esperado em Gaveta</span>
+                <span className="font-extrabold text-xl text-[#a3e635]">{fmt(esperadoDinheiro)}</span>
+              </div>
+            </div>
+
+            {/* Input */}
             <div className="space-y-2">
-              <Label>Valor inicial em caixa (R$)</Label>
-              <Input
+              <LabelOS>Valor contado em dinheiro (R$)</LabelOS>
+              <InputOS
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="0,00"
-                value={valorInicial}
-                onChange={(e) => setValorInicial(e.target.value)}
+                placeholder="0.00"
+                value={valorContado}
+                onChange={(e) => setValorContado(e.target.value)}
                 autoFocus
-                required
+                className="text-2xl h-16 text-center"
               />
-              <p className="text-xs text-muted-foreground">Informe o troco / fundo de caixa disponível.</p>
             </div>
-            <Button type="submit" className="w-full" disabled={abrirMutation.isPending}>
-              {abrirMutation.isPending ? "Abrindo..." : "Confirmar Abertura"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
 
-      {/* Modal: fechar caixa */}
-      <Dialog open={fecharOpen} onOpenChange={setFecharOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Fechar Caixa — Conferência</DialogTitle>
-          </DialogHeader>
-          {caixa && (
-            <div className="space-y-4">
-              <div className="rounded-lg bg-muted p-4 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Fundo inicial</span>
-                  <span className="font-medium">{fmt(caixa.valor_inicial)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Vendas em dinheiro</span>
-                  <span className="font-medium">{fmt(caixa.total_dinheiro)}</span>
-                </div>
-                <Separator />
-                <div className="flex justify-between font-semibold">
-                  <span>Esperado em dinheiro</span>
-                  <span>{fmt(esperadoDinheiro)}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Valor contado em dinheiro (R$)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0,00"
-                  value={valorContado}
-                  onChange={(e) => setValorContado(e.target.value)}
-                  autoFocus
-                />
-              </div>
-
-              {diferencaPreview !== null && (
-                <div className={`rounded-lg border p-3 text-sm ${diferencaPreview < 0 ? "border-destructive bg-destructive/5" : "border-primary bg-primary/5"}`}>
-                  <div className="flex justify-between font-semibold">
-                    <span>Diferença</span>
-                    <span className={diferencaPreview < 0 ? "text-destructive" : "text-primary"}>
+            {/* Diferença */}
+            {diferencaPreview !== null && (
+              <div className={`rounded-xl border p-4 flex items-start gap-3 ${diferencaPreview < 0 ? "border-red-500/20 bg-red-500/10" : diferencaPreview > 0 ? "border-amber-400/20 bg-amber-400/10" : "border-[#a3e635]/20 bg-[#a3e635]/10"}`}>
+                {diferencaPreview < 0
+                  ? <TrendingDown className="h-5 w-5 text-red-400 shrink-0" />
+                  : diferencaPreview > 0
+                  ? <TrendingUp className="h-5 w-5 text-amber-400 shrink-0" />
+                  : <CheckCircle2 className="h-5 w-5 text-[#a3e635] shrink-0" />}
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Diferença</span>
+                    <span className={`font-extrabold text-lg leading-none ${diferencaPreview < 0 ? "text-red-400" : diferencaPreview > 0 ? "text-amber-400" : "text-[#a3e635]"}`}>
                       {diferencaPreview >= 0 ? "+" : ""}{fmt(diferencaPreview)}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {diferencaPreview < 0 ? "Falta dinheiro no caixa." : diferencaPreview > 0 ? "Sobra dinheiro no caixa." : "Caixa conferido!"}
+                  <p className="text-xs font-medium text-zinc-400 mt-1">
+                    {diferencaPreview < 0
+                      ? "Falta dinheiro na gaveta face ao sistema."
+                      : diferencaPreview > 0
+                      ? "Existe dinheiro a mais na gaveta face ao sistema."
+                      : "Valores perfeitamente alinhados!"}
                   </p>
                 </div>
-              )}
-
-              <div className="space-y-2 text-sm">
-                <p className="text-muted-foreground font-medium">Resumo de vendas:</p>
-                <div className="grid grid-cols-2 gap-1 text-xs">
-                  <span className="text-muted-foreground">Crédito</span><span className="text-right">{fmt(caixa.total_credito)}</span>
-                  <span className="text-muted-foreground">Débito</span><span className="text-right">{fmt(caixa.total_debito)}</span>
-                  <span className="text-muted-foreground">PIX</span><span className="text-right">{fmt(caixa.total_pix)}</span>
-                  <span className="text-muted-foreground font-semibold">Total Geral</span><span className="text-right font-semibold">{fmt(caixa.total_geral)}</span>
-                </div>
               </div>
+            )}
 
-              <Button
-                className="w-full"
-                variant="destructive"
-                onClick={handleFechar}
-                disabled={fecharMutation.isPending || !valorContado}
-              >
-                {fecharMutation.isPending ? "Fechando..." : "Confirmar Fechamento"}
-              </Button>
+            {/* Outros meios */}
+            <div className="pt-2 text-center">
+              <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-1">Outros meios faturados</p>
+              <p className="text-xs font-medium text-zinc-500">
+                O sistema registou automaticamente <strong className="text-zinc-300">{fmt(caixa.total_credito)}</strong> em Crédito,{" "}
+                <strong className="text-zinc-300">{fmt(caixa.total_debito)}</strong> em Débito e{" "}
+                <strong className="text-zinc-300">{fmt(caixa.total_pix)}</strong> em PIX.
+              </p>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+
+          </div>
+        )}
+      </ModalOS>
     </div>
   );
 }
