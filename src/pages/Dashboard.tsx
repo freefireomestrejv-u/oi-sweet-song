@@ -384,4 +384,116 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:grid-rows-[auto_auto]">
 
             {/* Hero Card */}
-            <div className="md:col-span-4 lg:col-span-3 md:row-span-
+            <div className="md:col-span-4 lg:col-span-3 md:row-span-2">
+              <div className="h-full flex flex-col gap-6">
+                <HeroCard
+                  faturamento={realizado.faturamento}
+                  lucro={realizado.lucro}
+                  variacaoMensal={variacaoMensal}
+                />
+                <div className="hidden md:flex flex-1 rounded-[2.5rem] bg-zinc-900/30 border border-zinc-800/50 p-6 flex-col justify-center items-center text-center">
+                  <div className="bg-lime-400/10 p-4 rounded-full mb-3">
+                    <CreditCard className="w-6 h-6 text-lime-400" />
+                  </div>
+                  <p className="text-white font-bold">Painel Gerencial</p>
+                  <button className="text-lime-400 text-xs mt-1 hover:underline" onClick={() => navigate("/financeiro")}>
+                    Acessar completo →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Chart */}
+            <div className="md:col-span-8 lg:col-span-6 min-h-[300px]">
+              <ChartCard data={chartData} />
+            </div>
+
+            {/* Stats */}
+            <div className="md:col-span-12 lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-4">
+              <StatBlock
+                icon={UtensilsCrossed}
+                label="Vendas Totais"
+                value={realizado.qtdVendas}
+                sub="Pedidos Fechados"
+                color="white"
+              />
+              <StatBlock
+                icon={Users}
+                label="Ticket Médio"
+                value={fmt(realizado.ticketMedio)}
+                sub="Por venda"
+                color="zinc"
+              />
+            </div>
+
+            {/* Linha Inferior */}
+            <div className="md:col-span-8 lg:col-span-6">
+              <div className="grid grid-cols-2 gap-4 h-full">
+
+                {/* Gastos */}
+                <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between">
+                  <div className="flex justify-between items-start">
+                    <div className="p-3 bg-indigo-500/10 rounded-2xl">
+                      <PieChart className="w-6 h-6 text-indigo-400" />
+                    </div>
+                    <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-white">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
+                    <p className="text-xs text-zinc-500 mt-1">Gastos Totais (Fixos + Var)</p>
+                  </div>
+                  <div className="w-full bg-zinc-800 h-1.5 rounded-full mt-4 overflow-hidden">
+                    <div className="bg-indigo-400 h-full rounded-full" style={{ width: "100%" }} />
+                  </div>
+                </div>
+
+                {/* Comandas Abertas */}
+                <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between">
+                  <div className="flex justify-between items-start">
+                    <div className="p-3 bg-pink-500/10 rounded-2xl">
+                      <ChefHat className="w-6 h-6 text-pink-400" />
+                    </div>
+                    <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Agora</span>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-white">{comandasAbertas}</p>
+                    <p className="text-xs text-zinc-500 mt-1">Comandas Abertas</p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-4">
+                    {comandasAbertas > 0 && <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
+                    <p className="text-xs text-zinc-500">{diasRestantes} dias restantes no ciclo</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Meta */}
+            <div className="md:col-span-4 lg:col-span-3">
+              {metaMensal ? (
+                <MetaCard meta={metaMensal.valor_meta} atual={realizado.faturamento} navigate={navigate} />
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full rounded-[2.5rem] border border-dashed border-zinc-800 bg-zinc-900/30 p-6 text-center">
+                  <AlertTriangle className="mb-2 h-8 w-8 text-zinc-600" />
+                  <p className="text-sm text-zinc-500">Sem meta definida</p>
+                  <button className="mt-2 text-xs font-bold text-lime-400 hover:underline" onClick={() => navigate("/metas")}>
+                    Configurar →
+                  </button>
+                </div>
+              )}
+            </div>
+
+          </div>
+        ) : (
+          // Visão Operacional
+          <div className="flex flex-col items-center justify-center py-20 rounded-[3rem] border border-zinc-800 bg-zinc-900/50">
+            <ChefHat className="h-16 w-16 text-lime-400 mb-4 opacity-80" />
+            <h2 className="text-2xl font-bold text-white">Área Operacional</h2>
+            <p className="text-zinc-500 max-w-md text-center mt-2">
+              Você tem <span className="text-white font-bold">{comandasAbertas}</span> comandas abertas no momento.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
