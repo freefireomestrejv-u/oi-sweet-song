@@ -27,31 +27,29 @@ export function AppLayout({ children, title }: AppLayoutProps) {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Mobile/Desktop header */}
+        {/* Header */}
         <header className="flex items-center gap-3 px-4 h-14 border-b border-border/60 bg-background/80 backdrop-blur-xl shrink-0">
-          {/* Hamburger — mobile only */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 md:hidden"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu className="h-4 w-4" />
-          </Button>
 
-          {/* Page title / brand */}
+          {/* Hambúrguer — só mobile */}
+          <button
+            className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Abrir menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          {/* Título / saudação */}
           <div className="flex-1 min-w-0">
             {title ? (
-              <h1 className="text-sm font-semibold text-foreground truncate">
-                {title}
-              </h1>
+              <h1 className="text-sm font-semibold text-foreground truncate">{title}</h1>
             ) : (
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold text-foreground">
+              <div className="flex items-center gap-2 min-w-0">
+                <p className="text-sm font-semibold text-foreground truncate">
                   Olá, {usuario?.nome.split(" ")[0]} 👋
                 </p>
                 {isGrupo && unidadeAtiva && (
-                  <Badge variant="outline" className="text-xs">
+                  <Badge variant="outline" className="text-xs shrink-0">
                     {unidadeAtiva.nome}
                   </Badge>
                 )}
@@ -59,23 +57,19 @@ export function AppLayout({ children, title }: AppLayoutProps) {
             )}
           </div>
 
-          {/* Header actions */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {isGrupo && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => navigate("/selecionar-unidade")}
-                title="Trocar unidade"
-              >
-                <Building2 className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
+          {/* Ações do header */}
+          {isGrupo && (
+            <button
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
+              onClick={() => navigate("/selecionar-unidade")}
+              title="Trocar unidade"
+            >
+              <Building2 className="h-4 w-4" />
+            </button>
+          )}
         </header>
 
-        {/* Scrollable page content */}
+        {/* Conteúdo */}
         <main className="flex-1 overflow-y-auto">
           {children}
         </main>
