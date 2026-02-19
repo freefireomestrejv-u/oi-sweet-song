@@ -2,16 +2,16 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Printer, Eye, CheckCircle, Clock, Bell } from "lucide-react";
+import {
+  ArrowLeft, Printer, Eye, CheckCircle, Clock, Bell,
+  X, Utensils, ShoppingBag, FileText, CheckSquare, AlertTriangle
+} from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 type PedidoBalcao = {
   id: string;
   comanda_id: string;
@@ -21,7 +21,6 @@ type PedidoBalcao = {
   criado_em: string;
   visualizado_em: string | null;
   impresso_em: string | null;
-  // joined
   comanda_numero?: number;
   comanda_nome_cliente?: string | null;
   comanda_numero_mesa?: string | null;
@@ -41,7 +40,8 @@ type ItemPedido = {
 
 type FiltroStatus = "todos" | "novo" | "visualizado" | "impresso";
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 function statusPriority(s: string) {
   if (s === "novo") return 0;
   if (s === "visualizado") return 1;
@@ -69,22 +69,10 @@ async function fetchPedidosCompletos(estabelecimentoId: string): Promise<PedidoB
   return await Promise.all(
     (pedidos as PedidoBalcao[]).map(async (p) => {
       const [{ data: comanda }, { data: itens }, { data: usuario }] = await Promise.all([
-        supabase
-          .from("comandas")
-          .select("numero, nome_cliente, numero_mesa, observacoes, adicionais")
-          .eq("id", p.comanda_id)
-          .single(),
-        (supabase as any)
-          .from("pedidos_balcao_itens")
-          .select("id, nome_produto, quantidade, modo, observacao_item")
-          .eq("pedido_balcao_id", p.id),
-        supabase
-          .from("usuarios")
-          .select("nome")
-          .eq("id", p.criado_por)
-          .single(),
+        supabase.from("comandas").select("numero, nome_cliente, numero_mesa, observacoes, adicionais").eq("id", p.comanda_id).single(),
+        (supabase as any).from("pedidos_balcao_itens").select("id, nome_produto, quantidade, modo, observacao_item").eq("pedido_balcao_id", p.id),
+        supabase.from("usuarios").select("nome").eq("id", p.criado_por).single(),
       ]);
-
       return {
         ...p,
         comanda_numero: (comanda as any)?.numero,
@@ -100,12 +88,99 @@ async function fetchPedidosCompletos(estabelecimentoId: string): Promise<PedidoB
 }
 
 function comandaLabel(p: PedidoBalcao) {
-  if (p.comanda_nome_cliente) return `Cliente: ${p.comanda_nome_cliente}`;
+  if (p.comanda_nome_cliente) return p.comanda_nome_cliente;
   if (p.comanda_numero_mesa) return `Mesa ${p.comanda_numero_mesa}`;
   return `Comanda #${p.comanda_numero}`;
 }
 
-// ─── Componente principal ─────────────────────────────────────────────────────
+// ─── Design System ────────────────────────────────────────────────────────────
+
+const CardOS = ({ children, className = "", variant = "dark", onClick }: {
+  children: React.ReactNode;
+  className?: string;
+  variant?: "dark" | "blue" | "neonOutline";
+  onClick?: () => void;
+}) => {
+  const variants = {
+    dark: "bg-[#141414] border border-white/5 text-white",
+    blue: "bg-blue-500/10 border border-blue-500/30 text-white",
+    neonOutline: "bg-[#a3e635]/10 border border-[#a3e635] text-white shadow-[0_0_20px_rgba(163,230,53,0.1)]",
+  };
+  return (
+    <div onClick={onClick} className={`rounded-[1.5rem] p-5 flex flex-col relative overflow-hidden transition-all ${variants[variant]} ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+const ButtonOS = ({ children, variant = "default", size = "default", className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "default" | "outline" | "ghost" | "secondary";
+  size?: "default" | "sm" | "lg" | "icon";
+}) => {
+  const base = "inline-flex items-center justify-center font-bold transition-all focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none rounded-full";
+  const sizes = { default: "h-12 px-6 py-2 text-sm", sm: "h-9 px-4 text-xs", lg: "h-14 px-8 text-base", icon: "h-10 w-10" };
+  const variants = {
+    default: "bg-[#a3e635] text-zinc-950 hover:bg-[#92cf2f] shadow-[0_0_15px_rgba(163,230,53,0.2)]",
+    outline: "border border-white/10 bg-transparent text-white hover:bg-white/5",
+    ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
+    secondary: "bg-white/10 text-white hover:bg-white/20",
+  };
+  return (
+    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const BadgeOS = ({ children, variant = "default", className = "" }: {
+  children: React.ReactNode;
+  variant?: "default" | "success" | "blue";
+  className?: string;
+}) => {
+  const variants = {
+    default: "bg-white/10 text-zinc-300 border border-white/10",
+    success: "bg-[#a3e635] text-zinc-950 border-none shadow-[0_0_10px_rgba(163,230,53,0.4)]",
+    blue: "bg-blue-500/20 text-blue-400 border border-blue-500/30",
+  };
+  return (
+    <span className={`px-3 py-1.5 text-[10px] uppercase tracking-widest font-bold rounded-md flex items-center justify-center gap-1.5 ${variants[variant]} ${className}`}>
+      {children}
+    </span>
+  );
+};
+
+const ModalOS = ({ open, onClose, title, children, footer, headerContent }: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+  footer: React.ReactNode;
+  headerContent?: React.ReactNode;
+}) => {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-[#141414] border border-white/10 rounded-[2rem] w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+        <div className="p-6 border-b border-white/5 flex items-center justify-between bg-black/20">
+          <div className="flex items-center gap-3">
+            <h2 className="text-xl font-extrabold text-white tracking-tight">{title}</h2>
+            {headerContent}
+          </div>
+          <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white transition-colors rounded-full hover:bg-white/5 shrink-0">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="p-6 space-y-6 overflow-y-auto">{children}</div>
+        <div className="p-6 border-t border-white/5 bg-black/20 flex flex-col sm:flex-row justify-end gap-3">
+          {footer}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Componente Principal ─────────────────────────────────────────────────────
+
 export default function CentralBalcao() {
   const { usuario, loading } = useAuth();
   const [pedidos, setPedidos] = useState<PedidoBalcao[]>([]);
@@ -114,9 +189,8 @@ export default function CentralBalcao() {
   const [pedidoModal, setPedidoModal] = useState<PedidoBalcao | null>(null);
   const [imprimindo, setImprimindo] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
-  const prevNovosRef = useRef<Set<string>>(new Set());
 
-  // ── Carregar pedidos ───────────────────────────────────────────────────────
+  // ── Carregar pedidos
   const loadPedidos = useCallback(async () => {
     if (!usuario?.estabelecimento_id) return;
     const data = await fetchPedidosCompletos(usuario.estabelecimento_id);
@@ -124,29 +198,17 @@ export default function CentralBalcao() {
     setIsLoading(false);
   }, [usuario?.estabelecimento_id]);
 
-  useEffect(() => {
-    loadPedidos();
-  }, [loadPedidos]);
+  useEffect(() => { loadPedidos(); }, [loadPedidos]);
 
-  // ── Realtime subscription ─────────────────────────────────────────────────
+  // ── Realtime subscription
   useEffect(() => {
     if (!usuario?.estabelecimento_id) return;
-
     const channel = supabase
       .channel(`central-balcao-${usuario.estabelecimento_id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "pedidos_balcao",
-          filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}`,
-        },
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "pedidos_balcao", filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}` },
         async (payload) => {
           const novo = payload.new as PedidoBalcao;
-          // Aguarda um breve momento para os itens serem inseridos
           await new Promise((r) => setTimeout(r, 300));
-          // Enrich e adiciona sem recarregar tudo
           const [{ data: comanda }, { data: itens }, { data: gu }] = await Promise.all([
             supabase.from("comandas").select("numero, nome_cliente, numero_mesa, observacoes, adicionais").eq("id", novo.comanda_id).single(),
             (supabase as any).from("pedidos_balcao_itens").select("id, nome_produto, quantidade, modo, observacao_item").eq("pedido_balcao_id", novo.id),
@@ -163,7 +225,6 @@ export default function CentralBalcao() {
             itens: (itens as ItemPedido[]) ?? [],
           };
           setPedidos((prev) => {
-            // Evitar duplicatas
             if (prev.some((p) => p.id === pedidoEnriquecido.id)) return prev;
             return [pedidoEnriquecido, ...prev];
           });
@@ -172,37 +233,21 @@ export default function CentralBalcao() {
           highlightTitle();
         }
       )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "pedidos_balcao",
-          filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}`,
-        },
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "pedidos_balcao", filter: `estabelecimento_id=eq.${usuario.estabelecimento_id}` },
         (payload) => {
           const updated = payload.new as PedidoBalcao;
-          setPedidos((prev) =>
-            prev.map((p) =>
-              p.id === updated.id ? { ...p, ...updated } : p
-            )
-          );
-          setPedidoModal((prev) =>
-            prev?.id === updated.id ? { ...prev, ...updated } : prev
-          );
+          setPedidos((prev) => prev.map((p) => p.id === updated.id ? { ...p, ...updated } : p));
+          setPedidoModal((prev) => prev?.id === updated.id ? { ...prev, ...updated } : prev);
         }
       )
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [usuario?.estabelecimento_id, loadPedidos]);
 
-  // ── Som de notificação ────────────────────────────────────────────────────
+  // ── Som de notificação
   const tocarSom = useCallback(() => {
     try {
-      if (!audioRef.current) {
-        audioRef.current = new AudioContext();
-      }
+      if (!audioRef.current) audioRef.current = new AudioContext();
       const ctx = audioRef.current;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -215,38 +260,29 @@ export default function CentralBalcao() {
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.5);
-    } catch {
-      // AudioContext pode falhar silenciosamente
-    }
+    } catch { /* silence */ }
   }, []);
 
-  // ── Highlight do título da aba ────────────────────────────────────────────
+  // ── Highlight do título da aba
   const highlightTitle = useCallback(() => {
     const original = document.title;
     let count = 0;
     const interval = setInterval(() => {
       document.title = count % 2 === 0 ? "🔔 NOVO PEDIDO!" : original;
       count++;
-      if (count > 10) {
-        clearInterval(interval);
-        document.title = original;
-      }
+      if (count > 10) { clearInterval(interval); document.title = original; }
     }, 600);
     return () => clearInterval(interval);
   }, []);
 
-  // ── Atualizar título com badge de novos ───────────────────────────────────
+  // ── Título da aba com contador
   const novosCount = pedidos.filter((p) => p.status === "novo").length;
   useEffect(() => {
-    if (novosCount > 0) {
-      document.title = `(${novosCount}) Central do Balcão`;
-    } else {
-      document.title = "Central do Balcão";
-    }
+    document.title = novosCount > 0 ? `(${novosCount}) Central do Balcão` : "Central do Balcão";
     return () => { document.title = "Painel"; };
   }, [novosCount]);
 
-  // ── Abrir modal e marcar como visualizado ─────────────────────────────────
+  // ── Abrir pedido e marcar como visualizado
   const abrirPedido = useCallback(async (pedido: PedidoBalcao) => {
     setPedidoModal(pedido);
     if (pedido.status === "novo") {
@@ -255,44 +291,29 @@ export default function CentralBalcao() {
         .update({ status: "visualizado", visualizado_em: new Date().toISOString() })
         .eq("id", pedido.id);
       if (!error) {
-        setPedidos((prev) =>
-          prev.map((p) =>
-            p.id === pedido.id
-              ? { ...p, status: "visualizado", visualizado_em: new Date().toISOString() }
-              : p
-          )
-        );
-        setPedidoModal((prev) =>
-          prev?.id === pedido.id
-            ? { ...prev, status: "visualizado", visualizado_em: new Date().toISOString() }
-            : prev
-        );
+        const atualizado = { ...pedido, status: "visualizado" as const, visualizado_em: new Date().toISOString() };
+        setPedidos((prev) => prev.map((p) => p.id === pedido.id ? atualizado : p));
+        setPedidoModal((prev) => prev?.id === pedido.id ? atualizado : prev);
       }
     }
   }, []);
 
-  // ── Impressão ─────────────────────────────────────────────────────────────
+  // ── Impressão
   const imprimirPedido = useCallback(async (pedido: PedidoBalcao) => {
     if (!pedido.itens?.length) return;
     setImprimindo(true);
-
     const label = comandaLabel(pedido);
     const itensPorModo = {
       aqui: pedido.itens.filter((i) => i.modo === "aqui"),
       viagem: pedido.itens.filter((i) => i.modo === "viagem"),
     };
-
     const renderItens = (itens: ItemPedido[]) =>
-      itens
-        .map(
-          (i) => `
+      itens.map((i) => `
       <div class="item">
         <span class="qty">${i.quantidade}x</span>
         <span class="nome">${i.nome_produto}</span>
         ${i.observacao_item ? `<div class="obs">Obs: ${i.observacao_item}</div>` : ""}
-      </div>`
-        )
-        .join("");
+      </div>`).join("");
 
     const html = `<!DOCTYPE html>
 <html>
@@ -319,43 +340,25 @@ body { font-family: monospace; font-size:13px; padding:8px; width:80mm; }
   <div class="comanda">${label}</div>
   <div class="garcom">Garçom: ${pedido.criado_por_nome}</div>
 </div>
-
 ${itensPorModo.aqui.length > 0 ? `<div class="secao">🍽 Comer Aqui</div>${renderItens(itensPorModo.aqui)}` : ""}
 ${itensPorModo.viagem.length > 0 ? `<div class="secao">🛍 Viagem</div>${renderItens(itensPorModo.viagem)}` : ""}
-
 ${pedido.comanda_observacoes ? `<div class="obs-geral">Obs: ${pedido.comanda_observacoes}</div>` : ""}
-
 <div class="hora">Recebido: ${format(new Date(pedido.criado_em), "HH:mm:ss dd/MM/yyyy", { locale: ptBR })}</div>
-<script>
-window.onload = function() {
-  window.print();
-  setTimeout(function() { window.close(); }, 500);
-};
-<\/script>
+<script>window.onload = function() { window.print(); setTimeout(function() { window.close(); }, 500); };<\/script>
 </body>
 </html>`;
 
     try {
-      // Abre em nova janela para evitar bugos na página atual
       const printWin = window.open("", "_blank", "width=400,height=600");
-      if (!printWin) {
-        toast.error("Permita pop-ups para imprimir.");
-        setImprimindo(false);
-        return;
-      }
+      if (!printWin) { toast.error("Permita pop-ups para imprimir."); setImprimindo(false); return; }
       printWin.document.open();
       printWin.document.write(html);
       printWin.document.close();
-
-      // Aguarda um tempo para o print acontecer
       await new Promise<void>((resolve) => setTimeout(resolve, 1500));
-
-      // Marcar como impresso
       const { error } = await (supabase as any)
         .from("pedidos_balcao")
         .update({ status: "impresso", impresso_em: new Date().toISOString() })
         .eq("id", pedido.id);
-
       if (!error) {
         const atualizado = { ...pedido, status: "impresso" as const, impresso_em: new Date().toISOString() };
         setPedidos((prev) => prev.map((p) => p.id === pedido.id ? atualizado : p));
@@ -369,220 +372,253 @@ window.onload = function() {
     }
   }, []);
 
-  // ── Guards ────────────────────────────────────────────────────────────────
+  // ── Guards
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <p className="text-muted-foreground">Carregando...</p>
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 font-bold uppercase tracking-widest">
+      A Carregar...
     </div>
   );
   if (!usuario) return <Navigate to="/login" replace />;
-  if (!["admin", "balconista"].includes(usuario.tipo)) {
-    return <Navigate to="/" replace />;
-  }
+  if (!["admin", "balconista"].includes(usuario.tipo)) return <Navigate to="/" replace />;
 
-  // ── Filtro e ordenação ─────────────────────────────────────────────────────
-  const pedidosFiltrados = ordenarPedidos(
-    filtro === "todos" ? pedidos : pedidos.filter((p) => p.status === filtro)
-  );
-
+  const pedidosFiltrados = ordenarPedidos(filtro === "todos" ? pedidos : pedidos.filter((p) => p.status === filtro));
   const contadores = {
     novo: pedidos.filter((p) => p.status === "novo").length,
     visualizado: pedidos.filter((p) => p.status === "visualizado").length,
     impresso: pedidos.filter((p) => p.status === "impresso").length,
   };
 
-  // ── Badge de status ────────────────────────────────────────────────────────
   const statusBadge = (status: string) => {
-    if (status === "novo") return (
-      <Badge className="gap-1 bg-primary text-primary-foreground border-0 animate-pulse">
-        <Bell className="h-3 w-3" />Novo
-      </Badge>
-    );
-    if (status === "visualizado") return (
-      <Badge variant="outline" className="gap-1 border-ring text-foreground">
-        <Eye className="h-3 w-3" />Visualizado
-      </Badge>
-    );
-    return (
-      <Badge variant="secondary" className="gap-1">
-        <CheckCircle className="h-3 w-3" />Impresso
-      </Badge>
-    );
+    if (status === "novo") return <BadgeOS variant="success" className="animate-pulse"><Bell className="h-3 w-3" /> NOVO</BadgeOS>;
+    if (status === "visualizado") return <BadgeOS variant="blue"><Eye className="h-3 w-3" /> VISTO</BadgeOS>;
+    return <BadgeOS variant="default"><CheckCircle className="h-3 w-3" /> FEITO</BadgeOS>;
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="border-b px-4 py-3 flex items-center gap-3 bg-card">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] flex flex-col">
+
+      {/* ── Header ── */}
+      <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-20 px-6 py-4 flex items-center gap-4">
         <Link to="/">
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
+          <ButtonOS variant="outline" size="icon" className="h-10 w-10 shrink-0 border-white/10 rounded-xl">
+            <ArrowLeft className="h-5 w-5" />
+          </ButtonOS>
         </Link>
-        <h1 className="text-xl font-bold text-foreground flex-1">Central do Balcão</h1>
-        {novosCount > 0 && (
-          <Badge className="bg-primary text-primary-foreground border-0 text-base px-3 py-1 gap-1 animate-pulse">
-            <Bell className="h-4 w-4" />{novosCount} novo(s)
-          </Badge>
-        )}
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-3">
+            Central de Preparação
+            {novosCount > 0 && (
+              <span className="bg-[#a3e635] text-zinc-950 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-extrabold flex items-center gap-1 shadow-[0_0_15px_rgba(163,230,53,0.4)] animate-bounce">
+                <Bell className="h-3 w-3" /> {novosCount} Novo(s)
+              </span>
+            )}
+          </h1>
+          <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-widest mt-0.5">Monitorização de Pedidos em Tempo Real</p>
+        </div>
       </header>
 
-      {/* Filtros — scroll horizontal sem quebrar linha */}
-      <div className="border-b bg-muted/30">
-        <div className="flex items-center gap-2 px-4 py-3 overflow-x-auto scrollbar-none">
-          {(["todos", "novo", "visualizado", "impresso"] as const).map((f) => (
-            <Button
-              key={f}
-              size="sm"
-              variant={filtro === f ? "default" : "outline"}
-              onClick={() => setFiltro(f)}
-              className="capitalize shrink-0"
+      {/* ── Filtros ── */}
+      <div className="bg-[#141414] border-b border-white/5 py-4 px-6 sticky top-[73px] z-10">
+        <div className="max-w-4xl mx-auto flex items-center gap-3 overflow-x-auto">
+          {([
+            { id: "todos" as const, label: "Todas as Comandas" },
+            { id: "novo" as const, label: "Novos Pedidos" },
+            { id: "visualizado" as const, label: "Em Preparação" },
+            { id: "impresso" as const, label: "Concluídos" },
+          ]).map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFiltro(f.id)}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
+                filtro === f.id
+                  ? "bg-[#a3e635] text-zinc-950"
+                  : "bg-black/20 text-zinc-400 hover:text-white hover:bg-white/5 border border-white/5"
+              }`}
             >
-              {f === "todos" ? "Todos" : f.charAt(0).toUpperCase() + f.slice(1)}
-              {f !== "todos" && contadores[f] > 0 && (
-                <span className="ml-1 text-xs font-bold">({contadores[f]})</span>
+              {f.label}
+              {f.id !== "todos" && contadores[f.id] > 0 && (
+                <span className={`px-2 py-0.5 rounded-full text-[10px] ${filtro === f.id ? "bg-black/20 text-zinc-900" : "bg-white/10 text-white"}`}>
+                  {contadores[f.id]}
+                </span>
               )}
-            </Button>
+            </button>
           ))}
         </div>
-        <div className="px-4 pb-2 text-xs text-muted-foreground">
-          {pedidosFiltrados.length} pedido(s)
-        </div>
       </div>
 
-      {/* Lista */}
-      <div className="flex-1 overflow-auto p-4 max-w-3xl mx-auto w-full space-y-2">
-        {isLoading && (
-          <p className="text-muted-foreground text-sm text-center py-8">Carregando...</p>
-        )}
-        {!isLoading && pedidosFiltrados.length === 0 && (
-          <div className="text-center py-16">
-            <CheckCircle className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-30" />
-            <p className="text-muted-foreground">Nenhum pedido encontrado.</p>
+      {/* ── Lista ── */}
+      <main className="flex-1 overflow-auto p-6">
+        <div className="max-w-4xl mx-auto space-y-4">
+
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-sm font-bold text-white uppercase tracking-widest">Fila de Pedidos</h2>
+            <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold bg-white/5 px-3 py-1 rounded-full">
+              {pedidosFiltrados.length} Resultados
+            </span>
+          </div>
+
+          {isLoading && (
+            <div className="py-20 flex justify-center">
+              <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs animate-pulse">A Sincronizar Fila...</p>
+            </div>
+          )}
+
+          {!isLoading && pedidosFiltrados.length === 0 && (
+            <div className="text-center py-20 bg-[#141414]/30 border border-dashed border-white/10 rounded-[2rem]">
+              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckSquare className="h-8 w-8 text-zinc-600" />
+              </div>
+              <p className="text-lg font-extrabold text-white">Nenhum Pedido na Fila</p>
+              <p className="text-xs font-medium text-zinc-500 mt-2">A aguardar a entrada de novas comandas do salão.</p>
+            </div>
+          )}
+
+          {pedidosFiltrados.map((pedido) => (
+            <CardOS
+              key={pedido.id}
+              variant={pedido.status === "novo" ? "neonOutline" : pedido.status === "visualizado" ? "blue" : "dark"}
+              className="cursor-pointer hover:border-white/20 hover:-translate-y-0.5"
+              onClick={() => abrirPedido(pedido)}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                    pedido.status === "novo" ? "bg-[#a3e635] text-zinc-950 border-transparent shadow-[0_0_15px_rgba(163,230,53,0.3)]" :
+                    pedido.status === "visualizado" ? "bg-blue-500/20 text-blue-400 border-blue-500/30" :
+                    "bg-white/5 text-zinc-500 border-white/5"
+                  }`}>
+                    {pedido.status === "novo" ? <Bell className="h-5 w-5" /> : pedido.status === "visualizado" ? <Utensils className="h-5 w-5" /> : <CheckCircle className="h-5 w-5" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1.5">
+                      <span className="font-extrabold text-white text-lg truncate">{comandaLabel(pedido)}</span>
+                      {statusBadge(pedido.status)}
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px] font-bold text-zinc-500 uppercase tracking-widest flex-wrap">
+                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {format(new Date(pedido.criado_em), "HH:mm")}</span>
+                      <span className="w-1 h-1 bg-zinc-700 rounded-full" />
+                      <span>{pedido.criado_por_nome}</span>
+                      {pedido.itens && pedido.itens.length > 0 && (
+                        <>
+                          <span className="w-1 h-1 bg-zinc-700 rounded-full" />
+                          <span className="text-white">{pedido.itens.length} Items</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center justify-end pl-16 sm:pl-0 text-zinc-500">
+                  <Eye className="h-5 w-5 hover:text-white transition-colors" />
+                </div>
+              </div>
+            </CardOS>
+          ))}
+        </div>
+      </main>
+
+      {/* ── Modal ── */}
+      <ModalOS
+        open={!!pedidoModal}
+        onClose={() => setPedidoModal(null)}
+        title={pedidoModal ? comandaLabel(pedidoModal) : ""}
+        headerContent={pedidoModal ? statusBadge(pedidoModal.status) : null}
+        footer={
+          pedidoModal && (
+            <ButtonOS
+              className="w-full sm:w-auto gap-2"
+              variant={pedidoModal.status === "impresso" ? "secondary" : "default"}
+              onClick={() => imprimirPedido(pedidoModal)}
+              disabled={imprimindo}
+            >
+              <Printer className="h-5 w-5" />
+              {imprimindo ? "A Conectar Impressora..." : pedidoModal.status === "impresso" ? "Reimprimir Comprovativo" : "Imprimir Pedido de Preparação"}
+            </ButtonOS>
+          )
+        }
+      >
+        {pedidoModal && (
+          <div className="space-y-6">
+
+            {/* Meta Info */}
+            <div className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Hora de Chegada</p>
+                <p className="text-sm font-bold text-white flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-[#a3e635]" />
+                  {format(new Date(pedidoModal.criado_em), "HH:mm:ss")}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Responsável</p>
+                <p className="text-sm font-bold text-white">{pedidoModal.criado_por_nome}</p>
+              </div>
+            </div>
+
+            {/* Itens agrupados */}
+            <div className="space-y-6">
+              {(["aqui", "viagem"] as const).map((modo) => {
+                const itensModo = pedidoModal.itens?.filter((i) => i.modo === modo) ?? [];
+                if (!itensModo.length) return null;
+                return (
+                  <div key={modo}>
+                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#a3e635] mb-3 flex items-center gap-2">
+                      {modo === "aqui" ? <Utensils className="h-3.5 w-3.5" /> : <ShoppingBag className="h-3.5 w-3.5" />}
+                      {modo === "aqui" ? "Consumo no Local" : "Embalar para Viagem"}
+                    </p>
+                    <div className="space-y-2">
+                      {itensModo.map((item) => (
+                        <div key={item.id} className="flex items-start gap-4 p-4 rounded-2xl bg-[#141414] border border-white/5">
+                          <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                            <span className="font-extrabold text-white">{item.quantidade}x</span>
+                          </div>
+                          <div className="flex-1 min-w-0 pt-1">
+                            <p className="font-bold text-white text-base leading-tight">{item.nome_produto}</p>
+                            {item.observacao_item && (
+                              <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded-lg inline-block">
+                                <p className="text-xs font-bold text-red-400">⚠️ {item.observacao_item}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Observações gerais */}
+            {pedidoModal.comanda_observacoes && (
+              <div className="border border-amber-500/20 bg-amber-500/5 rounded-2xl p-4">
+                <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Nota Global da Comanda
+                </p>
+                <p className="text-sm font-medium text-amber-100/90">{pedidoModal.comanda_observacoes}</p>
+              </div>
+            )}
+
+            {/* Adicionais */}
+            {pedidoModal.comanda_adicionais && Object.keys(pedidoModal.comanda_adicionais).length > 0 && (
+              <div className="border border-white/10 bg-black/20 rounded-2xl p-4">
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                  <FileText className="h-3.5 w-3.5" /> Extras Solicitados
+                </p>
+                <div className="space-y-2">
+                  {Object.entries(pedidoModal.comanda_adicionais).map(([k, v]) => (
+                    <div key={k} className="flex justify-between items-center text-sm border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                      <span className="font-medium text-zinc-400">{k}</span>
+                      <span className="font-bold text-white text-right max-w-[60%]">
+                        {Array.isArray(v) ? v.join(", ") : String(v)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
           </div>
         )}
-        {pedidosFiltrados.map((pedido) => (
-          <Card
-            key={pedido.id}
-            className={`cursor-pointer transition-all hover:shadow-md ${
-              pedido.status === "novo"
-                ? "border-amber-400 bg-amber-50 dark:bg-amber-900/10"
-                : pedido.status === "visualizado"
-                ? "border-blue-300/60"
-                : ""
-            }`}
-            onClick={() => abrirPedido(pedido)}
-          >
-            <CardContent className="flex items-center justify-between py-3 px-4 gap-3">
-              <div className="flex flex-col gap-1 min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-foreground">
-                    {comandaLabel(pedido)}
-                  </span>
-                  {statusBadge(pedido.status)}
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                  <Clock className="h-3 w-3" />
-                  <span>{format(new Date(pedido.criado_em), "HH:mm:ss dd/MM", { locale: ptBR })}</span>
-                  <span>·</span>
-                  <span>Garçom: {pedido.criado_por_nome}</span>
-                  {pedido.itens && pedido.itens.length > 0 && (
-                    <>
-                      <span>·</span>
-                      <span>{pedido.itens.length} item(ns)</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <Eye className="h-4 w-4 text-muted-foreground shrink-0" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Modal do pedido */}
-      <Dialog open={!!pedidoModal} onOpenChange={(open) => !open && setPedidoModal(null)}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-auto">
-          {pedidoModal && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  {comandaLabel(pedidoModal)}
-                  {statusBadge(pedidoModal.status)}
-                </DialogTitle>
-              </DialogHeader>
-
-              <div className="space-y-4 mt-2">
-                {/* Info */}
-                <div className="text-sm text-muted-foreground space-y-1">
-                  <p>
-                    <span className="font-medium text-foreground">Recebido em:</span>{" "}
-                    {format(new Date(pedidoModal.criado_em), "HH:mm:ss — dd/MM/yyyy", { locale: ptBR })}
-                  </p>
-                  <p>
-                    <span className="font-medium text-foreground">Garçom:</span> {pedidoModal.criado_por_nome}
-                  </p>
-                </div>
-
-                {/* Itens por modo */}
-                {["aqui", "viagem"].map((modo) => {
-                  const itensModo = pedidoModal.itens?.filter((i) => i.modo === modo) ?? [];
-                  if (!itensModo.length) return null;
-                  return (
-                    <div key={modo}>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2 flex items-center gap-1">
-                        {modo === "aqui" ? "🍽 Comer Aqui" : "🛍 Viagem"}
-                      </p>
-                      <div className="space-y-2">
-                        {itensModo.map((item) => (
-                          <div key={item.id} className="flex gap-3 p-2 rounded-md bg-muted/40">
-                            <span className="font-bold text-foreground min-w-[2rem]">{item.quantidade}x</span>
-                            <div>
-                              <p className="font-medium text-foreground text-sm">{item.nome_produto}</p>
-                              {item.observacao_item && (
-                                <p className="text-xs text-muted-foreground">Obs: {item.observacao_item}</p>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Observações gerais */}
-                {pedidoModal.comanda_observacoes && (
-                  <div className="border rounded-md p-3 bg-muted/30">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Observações</p>
-                    <p className="text-sm text-foreground">{pedidoModal.comanda_observacoes}</p>
-                  </div>
-                )}
-
-                {/* Adicionais */}
-                {pedidoModal.comanda_adicionais && Object.keys(pedidoModal.comanda_adicionais).length > 0 && (
-                  <div className="border rounded-md p-3 bg-muted/30">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Adicionais</p>
-                    {Object.entries(pedidoModal.comanda_adicionais).map(([k, v]) => (
-                      <p key={k} className="text-sm text-foreground">
-                        <span className="font-medium">{k}:</span>{" "}
-                        {Array.isArray(v) ? v.join(", ") : String(v)}
-                      </p>
-                    ))}
-                  </div>
-                )}
-
-                {/* Botão imprimir */}
-                <Button
-                  className="w-full gap-2"
-                  onClick={() => imprimirPedido(pedidoModal)}
-                  disabled={imprimindo}
-                >
-                  <Printer className="h-4 w-4" />
-                  {imprimindo ? "Imprimindo..." : pedidoModal.status === "impresso" ? "Reimprimir" : "Imprimir Pedido"}
-                </Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      </ModalOS>
     </div>
   );
 }
