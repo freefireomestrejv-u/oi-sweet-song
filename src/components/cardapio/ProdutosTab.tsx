@@ -1,26 +1,21 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Plus, Pencil, ArrowUp, ArrowDown, FlaskConical, TrendingUp } from "lucide-react";
+import { Plus, Pencil, ArrowUp, ArrowDown, FlaskConical, TrendingUp, MoreHorizontal } from "lucide-react";
 import FichaTecnicaModal, { Ingrediente } from "./FichaTecnicaModal";
 
 interface Props {
   estabelecimentoId: string;
   isAdmin: boolean;
 }
-
-
 
 export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const queryClient = useQueryClient();
@@ -37,7 +32,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const [custoInsumos, setCustoInsumos] = useState(0);
   const [fichaOpen, setFichaOpen] = useState(false);
   const [ingredientesPendentes, setIngredientesPendentes] = useState<Ingrediente[]>([]);
-  const [fichaTarget, setFichaTarget] = useState<string | null>(null); // produtoId for ficha modal
+  const [fichaTarget, setFichaTarget] = useState<string | null>(null);
 
   const { data: categorias = [] } = useQuery({
     queryKey: ["categorias", estabelecimentoId],
@@ -65,7 +60,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     },
   });
 
-  // Custo calculado de insumos para produtos em modo 'insumos'
   const { data: custosInsumos = {} } = useQuery({
     queryKey: ["custos-insumos-produtos", estabelecimentoId],
     enabled: isAdmin,
@@ -96,51 +90,30 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
 
       if (editId) {
         const { error } = await supabase.from("produtos").update({
-          nome,
-          categoria_id: categoriaId,
-          preco_custo: custoEfetivo,
-          preco_venda: venda,
-          controla_estoque: controlaEstoque,
-          estoque_minimo: estoqueMin,
-          modo_custo: modoCusto,
-          setor,
+          nome, categoria_id: categoriaId, preco_custo: custoEfetivo, preco_venda: venda,
+          controla_estoque: controlaEstoque, estoque_minimo: estoqueMin, modo_custo: modoCusto, setor,
         } as any).eq("id", editId);
         if (error) throw error;
       } else {
         const { data: novoProduto, error } = await supabase.from("produtos").insert({
-          nome,
-          categoria_id: categoriaId,
-          preco_custo: custoEfetivo,
-          preco_venda: venda,
-          controla_estoque: controlaEstoque,
-          estoque_minimo: estoqueMin,
-          estabelecimento_id: estabelecimentoId,
-          modo_custo: modoCusto,
-          setor,
+          nome, categoria_id: categoriaId, preco_custo: custoEfetivo, preco_venda: venda,
+          controla_estoque: controlaEstoque, estoque_minimo: estoqueMin,
+          estabelecimento_id: estabelecimentoId, modo_custo: modoCusto, setor,
         } as any).select().single();
         if (error) throw error;
 
-        // Save ficha técnica for new product with insumos mode
         if (modoCusto === "insumos" && ingredientesPendentes.length > 0 && novoProduto) {
           const insItems = ingredientesPendentes.filter(i => i.tipo === "insumo");
           const prepItems = ingredientesPendentes.filter(i => i.tipo === "preparo");
           if (insItems.length > 0) {
             const { error: errFicha } = await supabase.from("produto_insumos").insert(
-              insItems.map(ing => ({
-                produto_id: novoProduto.id,
-                insumo_id: ing.ref_id,
-                quantidade_usada: ing.quantidade_usada,
-              }))
+              insItems.map(ing => ({ produto_id: novoProduto.id, insumo_id: ing.ref_id, quantidade_usada: ing.quantidade_usada }))
             );
             if (errFicha) throw errFicha;
           }
           if (prepItems.length > 0) {
             const { error: errPrep } = await supabase.from("produto_preparos" as any).insert(
-              prepItems.map(ing => ({
-                produto_id: novoProduto.id,
-                preparo_id: ing.ref_id,
-                quantidade_usada: ing.quantidade_usada,
-              }))
+              prepItems.map(ing => ({ produto_id: novoProduto.id, preparo_id: ing.ref_id, quantidade_usada: ing.quantidade_usada }))
             );
             if (errPrep) throw errPrep;
           }
@@ -177,26 +150,15 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   });
 
   const resetForm = () => {
-    setDialogOpen(false);
-    setEditId(null);
-    setNome("");
-    setCategoriaId("");
-    setPrecoCusto("");
-    setPrecoVenda("");
-    setControlaEstoque(false);
-    setEstoqueMinimo("0");
-    setModoCusto("manual");
-    setSetor("cozinha");
-    setCustoInsumos(0);
-    setIngredientesPendentes([]);
+    setDialogOpen(false); setEditId(null); setNome(""); setCategoriaId("");
+    setPrecoCusto(""); setPrecoVenda(""); setControlaEstoque(false);
+    setEstoqueMinimo("0"); setModoCusto("manual"); setSetor("cozinha");
+    setCustoInsumos(0); setIngredientesPendentes([]);
   };
 
   const openEdit = (p: typeof produtos[0]) => {
-    setEditId(p.id);
-    setNome(p.nome);
-    setCategoriaId(p.categoria_id);
-    setPrecoCusto(String(p.preco_custo));
-    setPrecoVenda(String(p.preco_venda));
+    setEditId(p.id); setNome(p.nome); setCategoriaId(p.categoria_id);
+    setPrecoCusto(String(p.preco_custo)); setPrecoVenda(String(p.preco_venda));
     setControlaEstoque((p as any).controla_estoque ?? false);
     setEstoqueMinimo(String((p as any).estoque_minimo ?? 0));
     setModoCusto((p as any).modo_custo ?? "manual");
@@ -213,11 +175,9 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const swapProducts = (catProds: typeof produtos, index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= catProds.length) return;
-    const a = catProds[index];
-    const b = catProds[target];
     reorderMutation.mutate([
-      { id: a.id, ordem_exibicao: b.ordem_exibicao },
-      { id: b.id, ordem_exibicao: a.ordem_exibicao },
+      { id: catProds[index].id, ordem_exibicao: catProds[target].ordem_exibicao },
+      { id: catProds[target].id, ordem_exibicao: catProds[index].ordem_exibicao },
     ]);
   };
 
@@ -228,31 +188,45 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
       produtos: produtos.filter((p) => p.categoria_id === cat.id && (isAdmin || p.ativo)),
     }));
 
-  if (isLoading) return <p className="text-muted-foreground py-4">Carregando...</p>;
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {[1, 2, 3, 4].map(i => (
+          <div key={i} className="h-36 rounded-[2rem] border border-zinc-800 bg-zinc-900/50 animate-pulse" />
+        ))}
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4 mt-4">
-      <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-foreground">Produtos</h2>
+    <div className="space-y-8">
+
+      {/* Toolbar */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold text-white">Produtos</h2>
         {isAdmin && (
           <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) resetForm(); else setDialogOpen(true); }}>
             <DialogTrigger asChild>
-              <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Novo</Button>
+              <button className="flex items-center gap-2 rounded-xl bg-lime-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-lime-300 transition-colors">
+                <Plus className="h-4 w-4" /> Novo Produto
+              </button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
+
+            {/* Dialog mantém estilo shadcn — funcional */}
+            <DialogContent className="max-h-[90vh] overflow-y-auto border-zinc-800 bg-zinc-950 text-white sm:rounded-[2rem]">
               <DialogHeader>
-                <DialogTitle>{editId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
+                <DialogTitle className="text-white">{editId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Nome</Label>
-                  <Input value={nome} onChange={(e) => setNome(e.target.value)} required />
+                  <Label className="text-zinc-300">Nome</Label>
+                  <Input value={nome} onChange={(e) => setNome(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white placeholder:text-zinc-600 focus-visible:ring-lime-400" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Categoria</Label>
+                  <Label className="text-zinc-300">Categoria</Label>
                   <Select value={categoriaId} onValueChange={setCategoriaId} required>
-                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectTrigger className="border-zinc-800 bg-zinc-900 text-white"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                    <SelectContent className="border-zinc-800 bg-zinc-900 text-white">
                       {categorias.filter((c) => c.ativo).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
                       ))}
@@ -260,31 +234,30 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Setor de Impressão</Label>
+                  <Label className="text-zinc-300">Setor de Impressão</Label>
                   <Select value={setor} onValueChange={setSetor}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
+                    <SelectTrigger className="border-zinc-800 bg-zinc-900 text-white"><SelectValue /></SelectTrigger>
+                    <SelectContent className="border-zinc-800 bg-zinc-900 text-white">
                       <SelectItem value="cozinha">Cozinha</SelectItem>
                       <SelectItem value="bar">Bar</SelectItem>
                       <SelectItem value="geral">Geral</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">Para qual setor os pedidos deste produto serão impressos</p>
+                  <p className="text-xs text-zinc-500">Para qual setor os pedidos deste produto serão impressos</p>
                 </div>
 
-                <Separator />
+                <Separator className="border-zinc-800" />
 
-                {/* Modo custo */}
                 <div className="space-y-3">
-                  <Label>Como deseja definir o custo?</Label>
+                  <Label className="text-zinc-300">Como deseja definir o custo?</Label>
                   <RadioGroup value={modoCusto} onValueChange={(v) => setModoCusto(v as "manual" | "insumos")} className="grid grid-cols-2 gap-2">
-                    <div className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors ${modoCusto === "manual" ? "border-primary bg-primary/5" : "border-border"}`}>
+                    <div className={`flex items-center gap-2 rounded-xl border p-3 cursor-pointer transition-colors ${modoCusto === "manual" ? "border-lime-400 bg-lime-400/5" : "border-zinc-800"}`}>
                       <RadioGroupItem value="manual" id="manual" />
-                      <Label htmlFor="manual" className="cursor-pointer font-medium">Custo manual</Label>
+                      <Label htmlFor="manual" className="cursor-pointer font-medium text-white">Custo manual</Label>
                     </div>
-                    <div className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors ${modoCusto === "insumos" ? "border-primary bg-primary/5" : "border-border"}`}>
+                    <div className={`flex items-center gap-2 rounded-xl border p-3 cursor-pointer transition-colors ${modoCusto === "insumos" ? "border-lime-400 bg-lime-400/5" : "border-zinc-800"}`}>
                       <RadioGroupItem value="insumos" id="insumos" />
-                      <Label htmlFor="insumos" className="cursor-pointer font-medium">Por insumos</Label>
+                      <Label htmlFor="insumos" className="cursor-pointer font-medium text-white">Por insumos</Label>
                     </div>
                   </RadioGroup>
                 </div>
@@ -292,146 +265,148 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                 {modoCusto === "manual" && (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label>Preço Custo (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required />
+                      <Label className="text-zinc-300">Preço Custo (R$)</Label>
+                      <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
                     </div>
                     <div className="space-y-2">
-                      <Label>Preço Venda (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
+                      <Label className="text-zinc-300">Preço Venda (R$)</Label>
+                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
                     </div>
                   </div>
                 )}
 
                 {modoCusto === "insumos" && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-lg border p-3">
+                    <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 p-3">
                       <div>
-                        <p className="text-sm font-medium text-foreground">Ficha Técnica</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm font-medium text-white">Ficha Técnica</p>
+                        <p className="text-xs text-zinc-500">
                           {ingredientesPendentes.length > 0 || (editId && custoInsumos > 0)
                             ? `Custo calculado: R$ ${custoAtual.toFixed(2)}`
                             : "Nenhum ingrediente adicionado"}
                         </p>
                       </div>
-                      <Button
+                      <button
                         type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setFichaTarget(editId);
-                          setFichaOpen(true);
-                        }}
+                        onClick={() => { setFichaTarget(editId); setFichaOpen(true); }}
+                        className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 transition-colors flex items-center gap-1"
                       >
-                        <FlaskConical className="h-3.5 w-3.5 mr-1" />
+                        <FlaskConical className="h-3.5 w-3.5" />
                         {ingredientesPendentes.length > 0 || (editId && custoInsumos > 0) ? "Editar" : "Gerenciar"}
-                      </Button>
+                      </button>
                     </div>
                     <div className="space-y-2">
-                      <Label>Preço Venda (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
+                      <Label className="text-zinc-300">Preço Venda (R$)</Label>
+                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
                     </div>
                   </div>
                 )}
 
-                {/* Lucro preview */}
                 {precoVenda && custoAtual > 0 && (
-                  <div className="bg-muted rounded-md p-3 text-sm space-y-1">
+                  <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3 text-sm space-y-1">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Custo</span>
-                      <span className="font-medium text-foreground">R$ {custoAtual.toFixed(2)}</span>
+                      <span className="text-zinc-500">Custo</span>
+                      <span className="font-medium text-white">R$ {custoAtual.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Lucro estimado</span>
-                      <span className={`font-bold ${lucroEstimado >= 0 ? "text-[hsl(142,71%,35%)]" : "text-destructive"}`}>
+                      <span className="text-zinc-500">Lucro estimado</span>
+                      <span className={`font-bold ${lucroEstimado >= 0 ? "text-lime-400" : "text-red-400"}`}>
                         R$ {lucroEstimado.toFixed(2)} ({margemEstimada.toFixed(1)}%)
                       </span>
                     </div>
                   </div>
                 )}
 
-                {/* Stock control */}
-                <div className="flex items-center justify-between rounded-md border p-3">
+                <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 p-3">
                   <div>
-                    <Label className="text-sm font-medium">Controle de Estoque</Label>
-                    <p className="text-xs text-muted-foreground">Débita estoque ao fechar comanda</p>
+                    <Label className="text-sm font-medium text-white">Controle de Estoque</Label>
+                    <p className="text-xs text-zinc-500">Débita estoque ao fechar comanda</p>
                   </div>
                   <Switch checked={controlaEstoque} onCheckedChange={setControlaEstoque} />
                 </div>
                 {controlaEstoque && (
                   <div className="space-y-2">
-                    <Label>Estoque Mínimo</Label>
-                    <Input type="number" min="0" value={estoqueMinimo} onChange={(e) => setEstoqueMinimo(e.target.value)} placeholder="0" />
-                    <p className="text-xs text-muted-foreground">Alerta visual quando estoque ≤ este valor</p>
+                    <Label className="text-zinc-300">Estoque Mínimo</Label>
+                    <Input type="number" min="0" value={estoqueMinimo} onChange={(e) => setEstoqueMinimo(e.target.value)} placeholder="0" className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
+                    <p className="text-xs text-zinc-500">Alerta visual quando estoque ≤ este valor</p>
                   </div>
                 )}
 
-                <Button type="submit" disabled={saveMutation.isPending} className="w-full">
+                <button
+                  type="submit"
+                  disabled={saveMutation.isPending}
+                  className="w-full rounded-xl bg-lime-400 py-3 text-sm font-bold text-black hover:bg-lime-300 disabled:opacity-50 transition-colors"
+                >
                   {saveMutation.isPending ? "Salvando..." : "Salvar"}
-                </Button>
+                </button>
               </form>
             </DialogContent>
           </Dialog>
         )}
       </div>
 
+      {/* Produtos por categoria */}
       {grouped.map((cat) => (
-        <div key={cat.id}>
-          <h3 className="font-semibold text-foreground text-sm mb-2 flex items-center gap-2">
-            {cat.nome}
-            {!cat.ativo && <span className="text-xs text-destructive">(inativa)</span>}
-          </h3>
+        <div key={cat.id} className="space-y-3">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-bold text-zinc-400 uppercase tracking-wider">{cat.nome}</h3>
+            {!cat.ativo && <span className="text-xs text-red-400">(inativa)</span>}
+          </div>
+
           {cat.produtos.length === 0 ? (
-            <p className="text-xs text-muted-foreground ml-2 mb-3">Sem produtos nesta categoria.</p>
+            <p className="text-xs text-zinc-600 ml-1">Sem produtos nesta categoria.</p>
           ) : (
-            <div className="space-y-2 mb-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {cat.produtos.map((p, idx) => {
                 const modoP = (p as any).modo_custo ?? "manual";
                 const custoP = modoP === "insumos" ? (custosInsumos[p.id] ?? p.preco_custo) : p.preco_custo;
                 const lucroP = p.preco_venda - custoP;
                 const margemP = custoP > 0 ? ((lucroP / custoP) * 100) : 0;
+
                 return (
-                  <Card key={p.id}>
-                    <CardContent className="flex items-center gap-2 py-3 px-4">
-                      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-medium text-foreground break-words">{p.nome}</span>
-                          {isAdmin && modoP === "insumos" && (
-                            <Badge variant="outline" className="text-xs h-4 px-1 text-primary border-primary/30 shrink-0">
-                              <FlaskConical className="h-2.5 w-2.5 mr-0.5" />Insumos
-                            </Badge>
-                          )}
-                        </div>
-                        {isAdmin && (
-                          <span className="text-xs text-muted-foreground flex items-center gap-1 flex-wrap">
-                            <TrendingUp className="h-3 w-3 shrink-0" />
-                            C: R${Number(custoP).toFixed(2)} · V: R${Number(p.preco_venda).toFixed(2)} · Lucro: R${lucroP.toFixed(2)} ({margemP.toFixed(1)}%)
+                  <div key={p.id} className={`relative flex flex-col justify-between rounded-[2rem] border p-5 transition-all ${p.ativo ? "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900" : "border-zinc-800/50 bg-zinc-900/20 opacity-60"}`}>
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-bold text-white truncate">{p.nome}</h3>
+                        {modoP === "insumos" && isAdmin && (
+                          <span className="inline-flex items-center gap-1 text-xs text-indigo-400 mt-0.5">
+                            <FlaskConical className="h-3 w-3" /> Insumos
                           </span>
                         )}
-                        {!isAdmin && (
-                          <span className="text-xs text-muted-foreground">R${Number(p.preco_venda).toFixed(2)}</span>
-                        )}
                       </div>
+                    </div>
+
+                    {isAdmin && (
+                      <div className="flex items-center gap-1 text-xs text-zinc-500 mb-3">
+                        <TrendingUp className="h-3 w-3 shrink-0" />
+                        <span>C: R${Number(custoP).toFixed(2)} · Margem: {margemP.toFixed(1)}%</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between border-t border-zinc-800/50 pt-3">
+                      <span className="text-lg font-bold text-lime-400">R$ {Number(p.preco_venda).toFixed(2)}</span>
+
                       {isAdmin && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button variant="ghost" size="icon" disabled={idx === 0 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, -1)}>
-                            <ArrowUp className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" disabled={idx === cat.produtos.length - 1 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, 1)}>
-                            <ArrowDown className="h-4 w-4" />
-                          </Button>
+                        <div className="flex items-center gap-1">
+                          <button disabled={idx === 0 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, -1)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 disabled:opacity-30 transition-colors">
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button disabled={idx === cat.produtos.length - 1 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, 1)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 disabled:opacity-30 transition-colors">
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
                           {modoP === "insumos" && (
-                            <Button variant="ghost" size="icon" title="Ficha técnica" onClick={() => { setFichaTarget(p.id); setCustoInsumos(custosInsumos[p.id] ?? 0); setFichaOpen(true); }}>
-                              <FlaskConical className="h-4 w-4 text-primary" />
-                            </Button>
+                            <button onClick={() => { setFichaTarget(p.id); setCustoInsumos(custosInsumos[p.id] ?? 0); setFichaOpen(true); }} className="p-1.5 rounded-lg text-indigo-400 hover:bg-zinc-800 transition-colors">
+                              <FlaskConical className="h-3.5 w-3.5" />
+                            </button>
                           )}
                           <Switch checked={p.ativo} onCheckedChange={(v) => toggleMutation.mutate({ id: p.id, ativo: v })} />
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
+                          <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 transition-colors">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -439,7 +414,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
         </div>
       ))}
 
-      {/* Ficha técnica modal (standalone, for editing from product list) */}
       <FichaTecnicaModal
         open={fichaOpen}
         onOpenChange={(o) => { setFichaOpen(o); if (!o) { setFichaTarget(null); queryClient.invalidateQueries({ queryKey: ["custos-insumos-produtos"] }); } }}
