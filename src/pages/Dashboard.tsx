@@ -4,10 +4,11 @@ import { useUnidades } from "@/hooks/useUnidades";
 import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Target, TrendingUp, TrendingDown,
-  DollarSign, BarChart3, Flame, AlertTriangle,
-  CheckCircle2, ArrowUpRight, ArrowDownRight, Zap,
-  ShoppingBag, Clock, ChefHat,
+  TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight,
+  Wallet, MoreHorizontal, CreditCard, LayoutGrid,
+  PieChart, ChevronDown, UtensilsCrossed, Users,
+  ChefHat, AlertTriangle, Target, DollarSign, BarChart3,
+  Flame, CheckCircle2, Zap, Clock, ShoppingBag,
 } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -17,14 +18,14 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-// ── helpers ──────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────
 function fmt(val: number) {
   return `R$ ${Number(val).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 function fmtShort(val: number) {
-  if (val >= 1_000_000) return `R$ ${(val / 1_000_000).toFixed(1)}M`;
-  if (val >= 1_000) return `R$ ${(val / 1000).toFixed(1)}k`;
-  return `R$ ${val.toFixed(0)}`;
+  if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
+  if (val >= 1_000) return `${(val / 1000).toFixed(0)}k`;
+  return val.toFixed(0);
 }
 function fmtPct(val: number) {
   return `${Number(val).toFixed(1)}%`;
@@ -49,101 +50,167 @@ function useCountUp(target: number, duration = 1200) {
   return current;
 }
 
-// ── KPI Card ──────────────────────────────────────────────────────────────
-function KpiCard({
-  icon: Icon, label, value, sub, trend, accent = "primary", delay = 0, isMonetary = true,
-}: {
-  icon: React.ElementType; label: string; value: number; sub?: string;
-  trend?: number; accent?: "primary" | "success" | "warning" | "destructive";
-  delay?: number; isMonetary?: boolean;
-}) {
-  const animated = useCountUp(value, 1000);
-  const accentMap = {
-    primary:     { card: "from-primary/10 to-primary/5 border-primary/20", icon: "bg-primary/15 text-primary", val: "text-foreground" },
-    success:     { card: "from-success/10 to-success/5 border-success/20", icon: "bg-success/15 text-success", val: "text-success" },
-    warning:     { card: "from-warning/10 to-warning/5 border-warning/20", icon: "bg-warning/15 text-warning", val: "text-warning" },
-    destructive: { card: "from-destructive/10 to-destructive/5 border-destructive/20", icon: "bg-destructive/15 text-destructive", val: "text-destructive" },
-  }[accent];
-  const trendPos = (trend ?? 0) >= 0;
-  const display = isMonetary ? fmt(animated) : animated.toFixed(0);
+// ── Hero Card ─────────────────────────────────────────────────────────────
+function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number; lucro: number; variacaoMensal?: number }) {
+  const animFat = useCountUp(faturamento);
+  const animLuc = useCountUp(lucro);
+  const pos = (variacaoMensal ?? 0) >= 0;
+
   return (
-    <div
-      className={`relative rounded-xl border bg-gradient-to-br p-4 transition-all duration-300 hover:shadow-premium-lg hover:-translate-y-0.5 animate-fade-in ${accentMap.card}`}
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <div className="flex items-start justify-between mb-3">
-        <div className={`p-2 rounded-xl ${accentMap.icon}`}><Icon className="h-4 w-4" /></div>
-        {trend !== undefined && (
-          <div className={`flex items-center gap-0.5 text-xs font-semibold px-2 py-1 rounded-full ${trendPos ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
-            {trendPos ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-            {fmtPct(Math.abs(trend ?? 0))}
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-[2.5rem] bg-[#a3e635] p-8 text-zinc-950 shadow-xl transition-transform hover:scale-[1.01] duration-500 h-full">
+      <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-white/20 blur-3xl" />
+
+      <div className="relative z-10 flex items-start justify-between">
+        <div className="rounded-full bg-black/10 p-3 backdrop-blur-sm">
+          <Wallet className="h-6 w-6 text-zinc-900" />
+        </div>
+        <div className="rounded-full bg-black/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-900 backdrop-blur-sm">
+          Principal
+        </div>
+      </div>
+
+      <div className="relative z-10 mt-8 space-y-1">
+        <p className="text-sm font-bold uppercase tracking-widest opacity-60">Faturamento</p>
+        <h2 className="text-4xl lg:text-5xl font-black tracking-tighter text-zinc-900 break-words">
+          {fmt(animFat)}
+        </h2>
+      </div>
+
+      <div className="relative z-10 mt-8 space-y-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-black/5 p-3 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/10">
+            <TrendingUp className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase opacity-60">Lucro Líquido</p>
+            <p className="text-lg font-bold">{fmt(animLuc)}</p>
+          </div>
+        </div>
+
+        {variacaoMensal !== undefined && (
+          <div className="flex items-center gap-2 text-sm font-bold">
+            <span className={`flex items-center rounded-full px-2 py-1 ${pos ? "bg-black/10" : "bg-red-500/20 text-red-900"}`}>
+              {pos ? <ArrowUpRight className="mr-1 h-3 w-3" /> : <ArrowDownRight className="mr-1 h-3 w-3" />}
+              {Math.abs(variacaoMensal).toFixed(1)}%
+            </span>
+            <span className="opacity-60">vs. mês anterior</span>
           </div>
         )}
       </div>
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">{label}</p>
-      <p className={`text-2xl font-bold tabular-nums tracking-tight leading-none mb-1.5 ${accentMap.val}`}>{display}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }
 
-// ── Progress bar ──────────────────────────────────────────────────────────
-function MetaProgress({ label, atual, meta, color }: { label: string; atual: number; meta: number; color: string }) {
-  const pct = meta > 0 ? Math.min((atual / meta) * 100, 100) : 0;
+// ── Chart Card ────────────────────────────────────────────────────────────
+function ChartCard({ data }: { data: { data: string; atual: number; anterior: number }[] }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex justify-between text-xs">
-        <span className="text-muted-foreground font-medium">{label}</span>
-        <span className="font-bold tabular-nums" style={{ color }}>{fmtPct(pct)}</span>
+    <div className="group relative flex flex-col justify-between overflow-hidden rounded-[2.5rem] border border-zinc-800 bg-zinc-900/50 p-6 backdrop-blur-xl h-full">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h3 className="text-xl font-bold text-white">Fluxo de Caixa</h3>
+          <p className="text-xs text-zinc-500">Receita diária</p>
+        </div>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
-        <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: `${pct}%`, background: color }} />
-      </div>
-      <div className="flex justify-between text-xs text-muted-foreground">
-        <span>{fmt(atual)}</span>
-        <span>{fmt(meta)}</span>
+
+      <div className="h-[200px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+            <defs>
+              <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#a3e635" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="#a3e635" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
+            <XAxis dataKey="data" axisLine={false} tickLine={false} tick={{ fill: "#52525b", fontSize: 10 }} dy={10} minTickGap={30} />
+            <YAxis axisLine={false} tickLine={false} tick={{ fill: "#52525b", fontSize: 10 }} tickFormatter={fmtShort} />
+            <Tooltip
+              contentStyle={{ backgroundColor: "#18181b", borderColor: "#27272a", borderRadius: "12px", color: "#fff" }}
+              itemStyle={{ color: "#a3e635" }}
+              cursor={{ stroke: "#3f3f46", strokeWidth: 1 }}
+              formatter={(value: any) => [fmt(value), "Valor"]}
+            />
+            <Area type="monotone" dataKey="atual" name="Atual" stroke="#a3e635" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+          </AreaChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );
 }
 
-// ── Custom Tooltip ────────────────────────────────────────────────────────
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (!active || !payload?.length) return null;
+// ── Stat Block ────────────────────────────────────────────────────────────
+function StatBlock({ icon: Icon, label, value, sub, color = "zinc" }: {
+  icon: React.ElementType; label: string; value: string | number; sub?: string; color?: "zinc" | "white" | "dark";
+}) {
+  const colors = {
+    zinc:  "bg-zinc-900/50 border-zinc-800 text-white",
+    white: "bg-white text-black border-white",
+    dark:  "bg-black border-zinc-800 text-white",
+  }[color];
   return (
-    <div className="bg-card border border-border rounded-xl px-3 py-2 shadow-premium-lg text-xs">
-      <p className="text-muted-foreground mb-1">{label}</p>
-      {payload.map((e: any, i: number) => (
-        <p key={i} className="font-semibold" style={{ color: e.color }}>{e.name}: {fmt(e.value)}</p>
-      ))}
+    <div className={`flex flex-col justify-between rounded-[2rem] border p-5 backdrop-blur-sm transition-all hover:-translate-y-1 ${colors}`}>
+      <div className="flex items-start justify-between">
+        <div className={`rounded-full p-2.5 ${color === "white" ? "bg-black/10" : "bg-white/10"}`}>
+          <Icon className="h-5 w-5" />
+        </div>
+        <button className="text-current opacity-40 hover:opacity-100"><MoreHorizontal className="h-5 w-5" /></button>
+      </div>
+      <div className="mt-4">
+        <h3 className="text-2xl font-bold tracking-tight">{value}</h3>
+        <p className="text-xs font-medium opacity-60 uppercase tracking-wide mt-1">{label}</p>
+        {sub && <p className="mt-2 text-xs font-bold opacity-80">{sub}</p>}
+      </div>
     </div>
   );
-};
+}
 
-// ── Alert banner ──────────────────────────────────────────────────────────
-function AlertCard({ type, msg }: { type: "success" | "warning" | "danger" | "info"; msg: string }) {
+// ── Meta Card ─────────────────────────────────────────────────────────────
+function MetaCard({ meta, atual, navigate }: { meta: number; atual: number; navigate: (p: string) => void }) {
+  const percent = meta > 0 ? Math.min((atual / meta) * 100, 100) : 0;
+  return (
+    <div className="flex flex-col rounded-[2.5rem] border border-zinc-800 bg-zinc-900/30 p-6 backdrop-blur-md h-full">
+      <div className="mb-6 flex items-center justify-between">
+        <h3 className="text-lg font-bold text-white">Meta Mensal</h3>
+        <div className="flex items-center gap-2">
+          <div className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-400">{percent.toFixed(0)}%</div>
+          <button className="text-xs text-lime-400 hover:underline font-medium" onClick={() => navigate("/metas")}>Ver →</button>
+        </div>
+      </div>
+
+      <div className="relative mb-6 h-4 rounded-full bg-zinc-800">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-lime-400 to-emerald-400 transition-all duration-1000"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+
+      <div className="flex justify-between border-t border-zinc-800 pt-4">
+        <div>
+          <p className="text-xs text-zinc-500 uppercase">Realizado</p>
+          <p className="text-lg font-bold text-white">{fmt(atual)}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-xs text-zinc-500 uppercase">Meta</p>
+          <p className="text-lg font-bold text-zinc-300">{fmt(meta)}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Alert Banner ──────────────────────────────────────────────────────────
+function AlertBanner({ type, msg }: { type: "success" | "warning" | "danger" | "info"; msg: string }) {
   const config = {
-    success: { icon: CheckCircle2, color: "text-success", bg: "bg-success/10 border-success/20" },
-    warning: { icon: Flame, color: "text-warning", bg: "bg-warning/10 border-warning/20" },
-    danger:  { icon: TrendingDown, color: "text-destructive", bg: "bg-destructive/10 border-destructive/20" },
-    info:    { icon: Zap, color: "text-primary", bg: "bg-primary/10 border-primary/20" },
+    success: { icon: CheckCircle2, color: "text-lime-400",     bg: "bg-lime-400/10 border-lime-400/20" },
+    warning: { icon: Flame,        color: "text-yellow-400",   bg: "bg-yellow-400/10 border-yellow-400/20" },
+    danger:  { icon: TrendingDown, color: "text-red-400",      bg: "bg-red-400/10 border-red-400/20" },
+    info:    { icon: Zap,          color: "text-indigo-400",   bg: "bg-indigo-400/10 border-indigo-400/20" },
   }[type];
   const Icon = config.icon;
   return (
-    <div className={`flex items-start gap-3 p-3 rounded-xl border ${config.bg}`}>
+    <div className={`flex items-start gap-3 p-4 rounded-2xl border ${config.bg}`}>
       <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${config.color}`} />
-      <p className="text-xs text-foreground leading-relaxed">{msg}</p>
-    </div>
-  );
-}
-
-// ── Quick stat ────────────────────────────────────────────────────────────
-function QuickStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="text-center py-2">
-      <p className="text-lg font-bold tabular-nums text-foreground">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      {sub && <p className="text-xs text-primary font-medium">{sub}</p>}
+      <p className="text-xs text-zinc-200 leading-relaxed">{msg}</p>
     </div>
   );
 }
@@ -155,6 +222,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
 
   const [realizado, setRealizado] = useState({ faturamento: 0, lucro: 0, ticketMedio: 0, qtdVendas: 0 });
+  const [gastos, setGastos] = useState({ fixos: 0, variaveis: 0 });
   const [chartData, setChartData] = useState<{ data: string; atual: number; anterior: number }[]>([]);
   const [metaMensal, setMetaMensal] = useState<{ valor_meta: number } | null>(null);
   const [comandasAbertas, setComandasAbertas] = useState(0);
@@ -183,6 +251,7 @@ export default function Dashboard() {
       const pags = pagRes.data ?? [];
       const pagsAnt = pagAntRes.data ?? [];
       const faturamento = pags.reduce((s: number, p: any) => s + Number(p.valor), 0);
+      const fatAnterior = pagsAnt.reduce((s: number, p: any) => s + Number(p.valor), 0);
       const totalFixos = (fixosRes.data ?? []).reduce((s: number, g: any) => s + Number(g.valor), 0);
       const totalVar = (variaveisRes.data ?? []).reduce((s: number, g: any) => s + Number(g.valor), 0);
       const cfg = configRes.data as any;
@@ -192,24 +261,30 @@ export default function Dashboard() {
       const lucro = faturamento - imposto - totalFixos - totalVar;
       const qtdVendas = (comandasRes.data ?? []).length;
       const ticketMedio = qtdVendas > 0 ? faturamento / qtdVendas : 0;
+      const variacaoMensal = fatAnterior > 0 ? ((faturamento - fatAnterior) / fatAnterior) * 100 : undefined;
 
       setRealizado({ faturamento, lucro, ticketMedio, qtdVendas });
+      setGastos({ fixos: totalFixos, variaveis: totalVar });
       setMetaMensal(metaRes.data ? { valor_meta: Number((metaRes.data as any).valor_meta) } : null);
       setComandasAbertas(abertas.count ?? 0);
-      setDiaFechamento((cfg as any)?.dia_fechamento ?? null);
+      setDiaFechamento(cfg?.dia_fechamento ?? null);
+      // Store variacao for render
+      setVariacaoMensal(variacaoMensal);
 
-      // Chart day-by-day
+      // Chart
       const diasMes = eachDayOfInterval({ start: inicioMes, end: hoje });
       const porDia: Record<string, number> = {};
       const porDiaAnt: Record<string, number> = {};
       pags.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDia[d] = (porDia[d] ?? 0) + Number(p.valor); });
       pagsAnt.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDiaAnt[d] = (porDiaAnt[d] ?? 0) + Number(p.valor); });
-      setChartData(diasMes.map(d => ({ data: format(d, "dd/MM"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
+      setChartData(diasMes.map(d => ({ data: format(d, "dd"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
     } catch { /* silent */ }
     finally { setLoadingFin(false); }
   }, []);
 
-  // Realtime: re-fetch when financial configs, payments, comandas or goals change
+  const [variacaoMensal, setVariacaoMensal] = useState<number | undefined>(undefined);
+
+  // Realtime
   useEffect(() => {
     if (!usuario) return;
     const channel = supabase
@@ -226,13 +301,10 @@ export default function Dashboard() {
 
   useEffect(() => { if (usuario) fetchFinanceiro(); }, [usuario, fetchFinanceiro]);
 
-  if (loading) {
+  if (loading || loadingFin) {
     return (
-      <div className="min-h-full flex items-center justify-center">
-        <div className="space-y-3 text-center">
-          <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin mx-auto" />
-          <p className="text-sm text-muted-foreground">Carregando...</p>
-        </div>
+      <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-lime-400 border-t-transparent" />
       </div>
     );
   }
@@ -243,185 +315,73 @@ export default function Dashboard() {
   const hoje = new Date();
   const inicioMes = startOfMonth(hoje);
   const fimMes = endOfMonth(hoje);
-
-  // Calculate cycle end based on dia_fechamento config
-  const calcFimCiclo = () => {
-    if (!diaFechamento) return fimMes;
-    const ano = hoje.getFullYear();
-    const mes = hoje.getMonth();
-    // If today is before or on the closing day, end is this month's closing day
-    // Otherwise, end is next month's closing day
-    const fechamentoEsteMes = new Date(ano, mes, diaFechamento);
-    if (hoje <= fechamentoEsteMes) return fechamentoEsteMes;
-    return new Date(ano, mes + 1, diaFechamento);
-  };
-  const fimCiclo = calcFimCiclo();
-
   const diasPassados = differenceInDays(hoje, inicioMes) + 1;
   const totalDias = differenceInDays(fimMes, inicioMes) + 1;
   const projecao = diasPassados > 0 ? (realizado.faturamento / diasPassados) * totalDias : 0;
   const pctMeta = metaMensal ? Math.min((realizado.faturamento / metaMensal.valor_meta) * 100, 100) : null;
-  const diasRestantes = differenceInDays(fimCiclo, hoje);
-  const mesNome = format(hoje, "MMMM 'de' yyyy", { locale: ptBR });
+  const mesNome = format(hoje, "MMMM", { locale: ptBR });
+
+  const calcFimCiclo = () => {
+    if (!diaFechamento) return fimMes;
+    const fechamentoEsteMes = new Date(hoje.getFullYear(), hoje.getMonth(), diaFechamento);
+    if (hoje <= fechamentoEsteMes) return fechamentoEsteMes;
+    return new Date(hoje.getFullYear(), hoje.getMonth() + 1, diaFechamento);
+  };
+  const diasRestantes = differenceInDays(calcFimCiclo(), hoje);
 
   const alertMsg = (() => {
     if (!metaMensal) return null;
     if (pctMeta! >= 100) return { type: "success" as const, msg: "🎉 Meta atingida! Você superou o objetivo deste mês. Continue assim!" };
     if (projecao >= metaMensal.valor_meta) return { type: "warning" as const, msg: `🔥 Ritmo excelente! A projeção de ${fmt(projecao)} indica que você vai superar a meta.` };
-    if (pctMeta! >= 70) return { type: "danger" as const, msg: `⚠️ A projeção atual (${fmt(projecao)}) está abaixo da meta. Faltam ${fmt(metaMensal.valor_meta - projecao)}.` };
-    return { type: "danger" as const, msg: `🧯 Você está abaixo da meta. Projeção: ${fmt(projecao)} de ${fmt(metaMensal.valor_meta)}.` };
+    if (pctMeta! >= 70) return { type: "danger" as const, msg: `⚠️ Projeção atual (${fmt(projecao)}) abaixo da meta. Faltam ${fmt(metaMensal.valor_meta - projecao)}.` };
+    return { type: "danger" as const, msg: `🧯 Abaixo da meta. Projeção: ${fmt(projecao)} de ${fmt(metaMensal.valor_meta)}.` };
   })();
 
   return (
-    <div className="max-w-5xl mx-auto px-4 pb-10 pt-6 space-y-6">
+    <div className="min-h-screen bg-[#09090b] p-4 font-sans text-zinc-100 sm:p-6 lg:p-8 selection:bg-lime-400 selection:text-black">
+      <div className="mx-auto max-w-[1400px]">
 
-      {/* ── Welcome ── */}
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Bom dia, {usuario.nome.split(" ")[0]} 👋</h1>
-        <p className="text-sm text-muted-foreground capitalize">{mesNome} · Dia {diasPassados} de {totalDias}</p>
-      </div>
-
-      {/* ── KPI Cards (admin only) ── */}
-      {isAdmin && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard icon={TrendingUp} label="Faturamento" value={realizado.faturamento} sub={`Dia ${diasPassados}/${totalDias}`} accent="primary" delay={0} />
-          <KpiCard icon={Target} label="Meta do Mês" value={metaMensal?.valor_meta ?? 0} sub={metaMensal ? "Faturamento bruto" : "Sem meta"} accent="warning" delay={80} />
-          <KpiCard icon={BarChart3} label="Projeção Final" value={projecao} sub="Estimativa do mês" accent={metaMensal && projecao >= metaMensal.valor_meta ? "success" : "primary"} delay={160} />
-          <KpiCard icon={DollarSign} label="Lucro Líquido" value={realizado.lucro} sub="Após impostos e gastos" accent={realizado.lucro >= 0 ? "success" : "destructive"} delay={240} />
-        </div>
-      )}
-
-      {/* ── Alert ── */}
-      {isAdmin && alertMsg && (
-        <div className="animate-fade-in">
-          <AlertCard type={alertMsg.type} msg={alertMsg.msg} />
-        </div>
-      )}
-
-      {/* ── Meta progress + quick stats ── */}
-      {isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Meta */}
-          <div className="bg-card border border-border rounded-xl p-4 space-y-4 animate-fade-in" style={{ animationDelay: "300ms" }}>
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold text-foreground">Progresso da Meta</p>
-              <button className="text-xs text-primary font-medium hover:underline" onClick={() => navigate("/metas")}>
-                Ver metas →
-              </button>
+        {/* Header */}
+        <header className="mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-lime-400 text-black">
+              <LayoutGrid className="h-6 w-6" />
             </div>
-            {metaMensal ? (
-              <MetaProgress
-                label="Faturamento bruto"
-                atual={realizado.faturamento}
-                meta={metaMensal.valor_meta}
-                color={pctMeta! >= 100 ? "hsl(142,71%,45%)" : pctMeta! >= 70 ? "hsl(243,75%,59%)" : "hsl(38,92%,50%)"}
-              />
-            ) : (
-              <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-                <AlertTriangle className="h-4 w-4 text-warning" />
-                <span>Nenhuma meta definida para este mês.</span>
-                <button className="text-primary font-medium hover:underline" onClick={() => navigate("/metas")}>Criar →</button>
-              </div>
-            )}
-            <div className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3">
-              <QuickStat label="Vendas" value={String(realizado.qtdVendas)} />
-              <QuickStat label="Ticket médio" value={fmt(realizado.ticketMedio)} />
-              <QuickStat label="da meta" value={pctMeta !== null ? fmtPct(pctMeta) : "—"} />
-            </div>
-          </div>
-
-          {/* Situação do dia */}
-          <div className="bg-card border border-border rounded-xl p-4 space-y-3 animate-fade-in" style={{ animationDelay: "350ms" }}>
-            <p className="text-sm font-semibold text-foreground">Situação Atual</p>
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between py-2.5 border-b border-border/60">
-                <div className="flex items-center gap-2.5 text-sm">
-                  <div className="p-1.5 rounded-lg bg-primary/10"><BarChart3 className="h-3.5 w-3.5 text-primary" /></div>
-                  <span className="text-muted-foreground">Média diária</span>
-                </div>
-                <span className="text-sm font-semibold text-foreground tabular-nums">{fmtShort(diasPassados > 0 ? realizado.faturamento / diasPassados : 0)}</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5 border-b border-border/60">
-                <div className="flex items-center gap-2.5 text-sm">
-                  <div className="p-1.5 rounded-lg bg-warning/10"><Clock className="h-3.5 w-3.5 text-warning" /></div>
-                  <span className="text-muted-foreground">Dias restantes</span>
-                </div>
-                <span className="text-sm font-semibold text-foreground tabular-nums">{diasRestantes} dias</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5 border-b border-border/60">
-                <div className="flex items-center gap-2.5 text-sm">
-                  <div className="p-1.5 rounded-lg bg-success/10"><TrendingUp className="h-3.5 w-3.5 text-success" /></div>
-                  <span className="text-muted-foreground">Projeção do mês</span>
-                </div>
-                <span className="text-sm font-semibold text-foreground tabular-nums">{fmtShort(projecao)}</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <div className="flex items-center gap-2.5 text-sm">
-                  <div className="p-1.5 rounded-lg bg-muted"><ShoppingBag className="h-3.5 w-3.5 text-muted-foreground" /></div>
-                  <span className="text-muted-foreground">Comandas abertas</span>
-                </div>
-                <span className={`text-sm font-semibold tabular-nums ${comandasAbertas > 0 ? "text-warning" : "text-muted-foreground"}`}>{comandasAbertas}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Operational quick info (non-admin) ── */}
-      {!isAdmin && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-warning/10"><ShoppingBag className="h-5 w-5 text-warning" /></div>
             <div>
-              <p className="text-2xl font-bold text-foreground tabular-nums">{comandasAbertas}</p>
-              <p className="text-sm text-muted-foreground">Comandas abertas</p>
+              <h1 className="text-xl font-bold leading-tight text-white">Financeiro</h1>
+              <p className="text-xs text-zinc-500 capitalize">{mesNome} · Dia {diasPassados}/{totalDias}</p>
             </div>
           </div>
-          <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-primary/10"><ChefHat className="h-5 w-5 text-primary" /></div>
-            <div>
-              <p className="text-sm font-semibold text-foreground">Use o menu</p>
-              <p className="text-xs text-muted-foreground">para navegar entre os módulos</p>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* ── Chart ── */}
-      {isAdmin && chartData.length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-4 animate-fade-in" style={{ animationDelay: "400ms" }}>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm font-semibold text-foreground">Faturamento Diário</p>
-              <p className="text-xs text-muted-foreground capitalize">{format(inicioMes, "MMMM", { locale: ptBR })} vs. mês anterior</p>
+          <div className="flex items-center gap-3 rounded-full border border-zinc-800 bg-zinc-900 py-1.5 pl-1.5 pr-4">
+            <div className="h-9 w-9 overflow-hidden rounded-full bg-lime-400 flex items-center justify-center text-xs font-bold text-black">
+              {usuario.nome.charAt(0)}
             </div>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5 rounded bg-primary" /> Atual</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5 rounded bg-muted-foreground opacity-50" /> Anterior</span>
+            <div className="hidden text-left sm:block">
+              <p className="text-sm font-bold leading-none text-white">{usuario.nome.split(" ")[0]}</p>
+              <p className="text-xs text-zinc-500 capitalize">{usuario.tipo}</p>
             </div>
+            <ChevronDown className="h-4 w-4 text-zinc-500" />
           </div>
-          <ResponsiveContainer width="100%" height={180}>
-            <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="gradAtual" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(243,75%,59%)" stopOpacity={0.25} />
-                  <stop offset="100%" stopColor="hsl(243,75%,59%)" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="gradAnterior" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(215,20%,57%)" stopOpacity={0.15} />
-                  <stop offset="100%" stopColor="hsl(215,20%,57%)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
-              <XAxis dataKey="data" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-              <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} tickFormatter={fmtShort} width={52} />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="anterior" name="Mês anterior" stroke="hsl(215,20%,57%)" strokeWidth={1.5} strokeDasharray="4 4" fill="url(#gradAnterior)" dot={false} />
-              <Area type="monotone" dataKey="atual" name="Mês atual" stroke="hsl(243,75%,59%)" strokeWidth={2} fill="url(#gradAtual)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "hsl(var(--background))" }} />
-            </AreaChart>
-          </ResponsiveContainer>
+        </header>
+
+        {/* Greeting */}
+        <div className="mb-8">
+          <h1 className="text-3xl md:text-5xl font-light text-white">
+            Olá, <span className="font-bold text-lime-400">{usuario.nome.split(" ")[0]}</span> 👋
+          </h1>
+          <p className="mt-2 text-zinc-400 capitalize">{format(hoje, "MMMM 'de' yyyy", { locale: ptBR })} · Resumo financeiro da unidade.</p>
         </div>
-      )}
-    </div>
-  );
-}
+
+        {/* Alert */}
+        {isAdmin && alertMsg && (
+          <div className="mb-6">
+            <AlertBanner type={alertMsg.type} msg={alertMsg.msg} />
+          </div>
+        )}
+
+        {isAdmin ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:grid-rows-[auto_auto]">
+
+            {/* Hero Card */}
+            <div className="md:col-span-4 lg:col-span-3 md:row-span-
