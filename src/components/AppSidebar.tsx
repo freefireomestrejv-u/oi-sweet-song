@@ -352,8 +352,12 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean;
 
   return (
     <>
+      {/* Overlay mobile */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm md:hidden animate-in fade-in" onClick={onMobileClose} />
+        <div
+          className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm md:hidden animate-in fade-in"
+          onClick={onMobileClose}
+        />
       )}
 
       {/* Mobile drawer */}
@@ -366,7 +370,7 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean;
 
       {/* Desktop sidebar */}
       <aside className={cn(
-        "hidden md:flex flex-col h-screen sticky top-0 bg-[#09090b] border-r border-zinc-800 transition-all duration-300 ease-in-out shrink-0",
+        "hidden md:flex flex-col h-screen sticky top-0 bg-[#09090b] border-r border-zinc-800 transition-all duration-300 ease-in-out shrink-0 overflow-hidden",
         collapsed ? "w-16" : "w-72"
       )}>
         <SidebarContent
