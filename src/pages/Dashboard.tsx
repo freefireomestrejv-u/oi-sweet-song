@@ -1,4 +1,91 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import {
+  MoreHorizontal, CheckCircle2, Flame, TrendingDown, Zap,
+  LayoutGrid, ChevronDown, CreditCard, UtensilsCrossed, Users,
+  PieChart, ChefHat, AlertTriangle,
+} from "lucide-react";
+import {
+  format, startOfMonth, endOfMonth, differenceInDays,
+  eachDayOfInterval,
+} from "date-fns";
+import { ptBR } from "date-fns/locale";
+import {
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
+} from "recharts";
+import { useAuth } from "@/hooks/useAuth";
+import { useUnidades } from "@/hooks/useUnidades";
+import { supabase } from "@/integrations/supabase/client";
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+const fmt = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 });
+const fmtShort = (v: number) => {
+  if (v >= 1_000_000) return `R$${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 1_000) return `R$${(v / 1_000).toFixed(1)}K`;
+  return fmt(v);
+};
+
+// ── HeroCard ──────────────────────────────────────────────────────────────
+function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number; lucro: number; variacaoMensal?: number }) {
+  const up = variacaoMensal != null && variacaoMensal >= 0;
+  return (
+    <div className="flex flex-col rounded-[2.5rem] bg-lime-400 p-6 text-black h-full min-h-[220px]">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest opacity-60">Faturamento</p>
+          <h2 className="mt-1 text-4xl font-black tracking-tight">{fmtShort(faturamento)}</h2>
+        </div>
+        {variacaoMensal != null && (
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${up ? "bg-black/10" : "bg-black/20"}`}>
+            {up ? "+" : ""}{variacaoMensal.toFixed(1)}%
+          </span>
+        )}
+      </div>
+      <div className="mt-auto border-t border-black/10 pt-4">
+        <p className="text-xs font-bold uppercase tracking-widest opacity-60">Lucro Líquido</p>
+        <p className="text-2xl font-black">{fmtShort(lucro)}</p>
+      </div>
+    </div>
+  );
+}
+
+// ── ChartCard ─────────────────────────────────────────────────────────────
+function ChartCard({ data }: { data: { data: string; atual: number; anterior: number }[] }) {
+  return (
+    <div className="flex h-full flex-col rounded-[2.5rem] border border-zinc-800 bg-zinc-900/30 p-6 backdrop-blur-md">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-lg font-bold text-white">Faturamento Diário</h3>
+        <div className="flex items-center gap-3 text-xs text-zinc-500">
+          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-lime-400 inline-block" /> Atual</span>
+          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-zinc-600 inline-block" /> Anterior</span>
+        </div>
+      </div>
+      <ResponsiveContainer width="100%" height={220}>
+        <AreaChart data={data} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="gradAtual" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#a3e635" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="#a3e635" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+          <XAxis dataKey="data" tick={{ fill: "#71717a", fontSize: 11 }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fill: "#71717a", fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => fmtShort(v)} width={60} />
+          <Tooltip
+            contentStyle={{ background: "#18181b", border: "1px solid #3f3f46", borderRadius: "12px", color: "#fff" }}
+            formatter={(v: number) => [fmt(v)]}
+          />
+          <Area type="monotone" dataKey="anterior" stroke="#52525b" strokeWidth={1.5} fill="none" dot={false} />
+          <Area type="monotone" dataKey="atual" stroke="#a3e635" strokeWidth={2.5} fill="url(#gradAtual)" dot={false} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 // ── Stat Block ────────────────────────────────────────────────────────────
+
 function StatBlock({ icon: Icon, label, value, sub, color = "zinc" }: {
   icon: React.ElementType; label: string; value: string | number; sub?: string; color?: "zinc" | "white" | "dark";
 }) {
