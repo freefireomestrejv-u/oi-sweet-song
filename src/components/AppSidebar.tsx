@@ -1,26 +1,15 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  // Navigation & system
   ChevronDown, ChevronRight, LogOut, Menu,
-  // Dashboard / overview
   LayoutGrid, BarChart2, Gauge, Target,
-  // Operations
   ScrollText, BellRing, Flame, Banknote,
-  // Menu / catalog
-  UtensilsCrossed,
-  // Financial
-  PiggyBank, LineChart,
-  // Stock & production
+  UtensilsCrossed, PiggyBank, LineChart,
   PackageSearch, Boxes, FlaskConical,
-  // Settings
-  SlidersHorizontal,
-  // Units
-  Store, Plus, Check, Loader2, Globe,
+  SlidersHorizontal, Store, Plus, Check, Loader2, Globe,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnidades } from "@/hooks/useUnidades";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -29,7 +18,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-// ── Types ──────────────────────────────────────────────────
+// ── Types ──────────────────────────────────────────────────────────────────
+
 interface MenuItem {
   icon: React.ElementType;
   label: string;
@@ -42,7 +32,8 @@ interface MenuGroup {
   items: MenuItem[];
 }
 
-// ── Sidebar Nav Item ───────────────────────────────────────
+// ── Sidebar Nav Item ───────────────────────────────────────────────────────
+
 function SidebarItem({
   icon: Icon, label, path, badge, highlight, collapsed, onClick,
 }: MenuItem & { collapsed: boolean; onClick?: () => void }) {
@@ -55,35 +46,40 @@ function SidebarItem({
       onClick={() => { navigate(path); onClick?.(); }}
       title={collapsed ? label : undefined}
       className={cn(
-        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all duration-150 group relative",
+        "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 group relative",
         isActive
-          ? "bg-primary/10 text-primary font-semibold"
+          ? "bg-lime-400 text-black font-bold shadow-[0_0_15px_rgba(163,230,53,0.3)]"
           : highlight
-          ? "text-foreground hover:bg-primary/5"
-          : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+          ? "text-zinc-100 hover:bg-zinc-800"
+          : "text-zinc-400 hover:bg-zinc-800 hover:text-white",
         collapsed && "justify-center px-2"
       )}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : highlight ? "text-primary/70" : "")} />
+      <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-black" : "group-hover:text-lime-400 transition-colors")} />
       {!collapsed && (
         <>
           <span className="text-sm flex-1 truncate">{label}</span>
-          {badge && <Badge variant="secondary" className="text-xs px-1.5 py-0 h-4 shrink-0">{badge}</Badge>}
+          {badge && (
+            <span className={cn(
+              "text-[10px] font-bold px-1.5 py-0.5 rounded-md",
+              isActive ? "bg-black/20 text-black" : "bg-lime-400/20 text-lime-400"
+            )}>
+              {badge}
+            </span>
+          )}
         </>
-      )}
-      {isActive && !collapsed && (
-        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-primary rounded-r-full" />
       )}
     </button>
   );
 }
 
-// ── Units panel (inline in sidebar) ───────────────────────
+// ── Units Panel ────────────────────────────────────────────────────────────
+
 function UnitsPanel({ collapsed }: { collapsed: boolean }) {
   const { usuario } = useAuth();
   const { unidades, unidadeAtiva, selecionarUnidade, recarregar } = useUnidades();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [openDialog, setOpenDialog] = useState(false);
   const [nomeNova, setNomeNova] = useState("");
   const [criando, setCriando] = useState(false);
@@ -121,50 +117,55 @@ function UnitsPanel({ collapsed }: { collapsed: boolean }) {
       <button
         onClick={() => navigate("/selecionar-unidade")}
         title="Gerenciar unidades"
-        className="flex items-center justify-center px-2 py-2.5 rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-all w-full"
+        className="flex items-center justify-center px-2 py-2.5 rounded-xl text-zinc-400 hover:bg-zinc-800 hover:text-white transition-all w-full border border-transparent hover:border-zinc-700"
       >
-        <Store className="h-4 w-4 shrink-0" />
+        <Store className="h-5 w-5 shrink-0" />
       </button>
     );
   }
 
   return (
     <>
-      <div className="rounded-lg border border-border/60 overflow-hidden bg-background/40">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 overflow-hidden mb-4">
         <button
           onClick={() => setOpen(o => !o)}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+          className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-zinc-800/50"
         >
-          <Store className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-400/10 text-lime-400">
+            <Store className="h-4 w-4 shrink-0" />
+          </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">{unidadeAtiva?.nome ?? "Unidade"}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm font-bold text-white truncate">{unidadeAtiva?.nome ?? "Unidade"}</p>
+            <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">
               {unidades.length} {unidades.length === 1 ? "unidade" : "unidades"}
             </p>
           </div>
-          {open ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
+          {open
+            ? <ChevronDown className="h-4 w-4 text-zinc-500" />
+            : <ChevronRight className="h-4 w-4 text-zinc-500" />
+          }
         </button>
 
         {open && (
-          <div className="border-t border-border/60 divide-y divide-border/40">
+          <div className="border-t border-zinc-800 divide-y divide-zinc-800/50 bg-zinc-950/30">
             {unidades.map(u => (
               <button
                 key={u.id}
                 onClick={() => selecionarUnidade(u)}
                 className={cn(
-                  "w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors",
+                  "w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-sm transition-colors",
                   unidadeAtiva?.id === u.id
-                    ? "bg-primary/5 text-primary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                    ? "bg-lime-400/5 text-lime-400 font-medium"
+                    : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
                 )}
               >
                 {unidadeAtiva?.id === u.id
-                  ? <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
-                  : <Store className="h-3.5 w-3.5 shrink-0" />
+                  ? <Check className="h-3.5 w-3.5 shrink-0 text-lime-400" />
+                  : <div className="h-3.5 w-3.5" />
                 }
                 <span className="flex-1 truncate">{u.nome}</span>
                 {!u.parent_id && unidades.length > 1 && (
-                  <span className="text-xs text-muted-foreground">Matriz</span>
+                  <span className="text-[10px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded">Matriz</span>
                 )}
               </button>
             ))}
@@ -172,7 +173,7 @@ function UnitsPanel({ collapsed }: { collapsed: boolean }) {
             {isAdmin && (
               <button
                 onClick={() => setOpenDialog(true)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm text-primary hover:bg-primary/5 transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-sm text-lime-400 hover:bg-lime-400/5 transition-colors font-medium"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" />
                 <span>Nova unidade</span>
@@ -183,22 +184,27 @@ function UnitsPanel({ collapsed }: { collapsed: boolean }) {
       </div>
 
       <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Nova Unidade</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-sm border-zinc-800 bg-zinc-950 text-white sm:rounded-[2rem]">
+          <DialogHeader>
+            <DialogTitle className="text-white">Nova Unidade</DialogTitle>
+          </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1">
-              <Label>Nome da unidade</Label>
+              <Label className="text-zinc-400">Nome da unidade</Label>
               <Input
                 value={nomeNova}
                 onChange={e => setNomeNova(e.target.value)}
                 placeholder="Ex: Filial Centro"
                 onKeyDown={e => e.key === "Enter" && handleCriar()}
+                className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenDialog(false)}>Cancelar</Button>
-            <Button onClick={handleCriar} disabled={criando || !nomeNova.trim()}>
+            <Button variant="outline" onClick={() => setOpenDialog(false)} className="border-zinc-800 bg-transparent text-white hover:bg-zinc-900">
+              Cancelar
+            </Button>
+            <Button onClick={handleCriar} disabled={criando || !nomeNova.trim()} className="bg-lime-400 text-black hover:bg-lime-300">
               {criando ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Criando...</> : "Criar"}
             </Button>
           </DialogFooter>
@@ -208,11 +214,11 @@ function UnitsPanel({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-// ── Sidebar Content ────────────────────────────────────────
+// ── Sidebar Content ────────────────────────────────────────────────────────
+
 function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { usuario, signOut } = useAuth();
   const { isGrupo } = useUnidades();
-  const navigate = useNavigate();
 
   if (!usuario) return null;
 
@@ -221,7 +227,6 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
 
   const groups: MenuGroup[] = [];
 
-  // VISÃO GERAL
   const visaoItems: MenuItem[] = [
     { icon: LayoutGrid, label: "Dashboard", path: "/" },
   ];
@@ -230,7 +235,6 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   if (isAdmin) visaoItems.push({ icon: Target, label: "Metas & Projeção", path: "/metas", badge: "Novo", highlight: true });
   groups.push({ label: "Visão Geral", items: visaoItems });
 
-  // OPERAÇÕES
   const opItems: MenuItem[] = [];
   if (!isBalconista) opItems.push({ icon: ScrollText, label: "Comandas", path: "/comandas" });
   if (isAdmin || isBalconista) opItems.push({ icon: BellRing, label: "Central do Balcão", path: "/central-balcao" });
@@ -238,50 +242,40 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   opItems.push({ icon: Banknote, label: "Caixa", path: "/caixa" });
   if (opItems.length > 0) groups.push({ label: "Operações", items: opItems });
 
-  // CARDÁPIO
   if (isAdmin) groups.push({ label: "Cardápio", items: [{ icon: UtensilsCrossed, label: "Cardápio", path: "/cardapio" }] });
 
-  // FINANCEIRO
   const finItems: MenuItem[] = [];
   if (isAdmin) finItems.push({ icon: PiggyBank, label: "Gestão de Gastos", path: "/gastos-financeiros" });
   if (isAdmin) finItems.push({ icon: LineChart, label: "Relatórios", path: "/relatorios" });
   if (finItems.length > 0) groups.push({ label: "Financeiro", items: finItems });
 
-  // ESTOQUE & PRODUÇÃO
   const estItems: MenuItem[] = [];
   if (isAdmin) estItems.push({ icon: PackageSearch, label: "Estoque", path: "/estoque" });
   if (isAdmin) estItems.push({ icon: Boxes, label: "Insumos", path: "/insumos" });
   if (isAdmin) estItems.push({ icon: FlaskConical, label: "Preparos", path: "/preparos" });
   if (estItems.length > 0) groups.push({ label: "Estoque & Produção", items: estItems });
 
-  // SISTEMA
   if (isAdmin) groups.push({ label: "Sistema", items: [{ icon: SlidersHorizontal, label: "Configurações", path: "/configuracoes" }] });
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-[#09090b] text-zinc-100">
       {/* Brand */}
-      <div className={cn("flex items-center gap-3 px-4 py-5 border-b border-border/60 shrink-0", collapsed && "justify-center px-2")}>
-        <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center shrink-0">
-          <BarChart2 className="h-4 w-4 text-primary-foreground" />
+      <div className={cn("flex items-center gap-3 px-4 py-6 shrink-0", collapsed && "justify-center px-2")}>
+        <div className="h-10 w-10 rounded-2xl bg-lime-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(163,230,53,0.4)]">
+          <BarChart2 className="h-6 w-6 text-black" />
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="text-sm font-bold text-foreground leading-none truncate">RestaurantOS</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Gestão inteligente</p>
+            <p className="text-lg font-bold text-white leading-none tracking-tight">RestaurantOS</p>
+            <p className="text-xs text-zinc-500 mt-1 font-medium">Gestão Inteligente</p>
           </div>
         )}
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 overflow-y-auto py-3 px-2 space-y-5">
-        {/* Units switcher — shown to all if grupo, or to admins always */}
+      <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6">
         {(isGrupo || isAdmin) && (
-          <div className="space-y-1.5">
-            {!collapsed && (
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 mb-1.5">
-                Unidade Ativa
-              </p>
-            )}
+          <div className="space-y-2">
             <UnitsPanel collapsed={collapsed} />
           </div>
         )}
@@ -289,11 +283,11 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
         {groups.map(group => (
           <div key={group.label}>
             {!collapsed && (
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 mb-1.5">
+              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-3 mb-2">
                 {group.label}
               </p>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {group.items.map(item => (
                 <SidebarItem key={item.path} {...item} collapsed={collapsed} onClick={onNavigate} />
               ))}
@@ -303,45 +297,55 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
       </div>
 
       {/* Footer */}
-      <div className={cn("border-t border-border/60 p-3 shrink-0 space-y-1", collapsed && "flex flex-col items-center gap-1")}>
+      <div className={cn("border-t border-zinc-800 p-4 shrink-0 space-y-1 bg-zinc-900/20", collapsed && "flex flex-col items-center gap-1")}>
         <button
           onClick={signOut}
           title={collapsed ? "Sair" : undefined}
           className={cn(
-            "flex items-center gap-2.5 px-3 py-2 rounded-lg w-full text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors",
+            "flex items-center gap-3 px-3 py-2.5 rounded-xl w-full text-sm font-medium text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors",
             collapsed && "justify-center px-2 w-auto"
           )}
         >
-          <LogOut className="h-4 w-4 shrink-0" />
+          <LogOut className="h-5 w-5 shrink-0" />
           {!collapsed && <span>Sair</span>}
         </button>
         {!collapsed && (
-          <p className="text-xs text-muted-foreground px-3 py-0.5 truncate">{usuario.nome} · {usuario.tipo}</p>
+          <div className="px-3 pt-2">
+            <div className="flex items-center gap-3 p-2 rounded-xl bg-zinc-900/50 border border-zinc-800">
+              <div className="h-8 w-8 rounded-full bg-lime-400/20 text-lime-400 flex items-center justify-center font-bold text-xs">
+                {usuario.nome.charAt(0)}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">{usuario.nome}</p>
+                <p className="text-[10px] text-zinc-500 capitalize">{usuario.tipo}</p>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-// ── Exported component ─────────────────────────────────────
+// ── Exported Component ─────────────────────────────────────────────────────
+
 export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
   return (
     <>
-      {/* Mobile overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm md:hidden" onClick={onMobileClose} />
+        <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm md:hidden animate-in fade-in" onClick={onMobileClose} />
       )}
 
       {/* Mobile drawer */}
       <aside className={cn(
-        "fixed top-0 left-0 h-full z-50 w-72 bg-card border-r border-border shadow-2xl transition-transform duration-300 ease-in-out md:hidden",
+        "fixed top-0 left-0 h-full z-50 w-72 bg-[#09090b] border-r border-zinc-800 shadow-2xl transition-transform duration-300 ease-in-out md:hidden",
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <SidebarContent collapsed={false} onNavigate={onMobileClose} />
       </aside>
 
-      {/* Desktop sidebar — always open, never collapsible */}
-      <aside className="hidden md:flex flex-col h-screen sticky top-0 bg-card border-r border-border w-64 shrink-0">
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex flex-col h-screen sticky top-0 bg-[#09090b] border-r border-zinc-800 w-72 shrink-0">
         <SidebarContent collapsed={false} />
       </aside>
     </>
