@@ -6,6 +6,8 @@
 
 @layer base {
   :root {
+  }
+}
     /* Light Mode */
     --background: 210 40% 98%;         /* #F8FAFC */
     --foreground: 222 47% 11%;         /* #0F172A */
