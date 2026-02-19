@@ -32,7 +32,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
 
           {/* Hambúrguer — só mobile */}
           <button
-            className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
+            className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0 z-10"
             onClick={() => setMobileOpen(true)}
             aria-label="Abrir menu"
           >
