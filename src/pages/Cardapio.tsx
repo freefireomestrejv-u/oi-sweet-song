@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Navigate, Link } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Navigate, Link, useNavigate } from "react-router-dom";
 import CategoriasTab from "@/components/cardapio/CategoriasTab";
 import ProdutosTab from "@/components/cardapio/ProdutosTab";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Tag, UtensilsCrossed } from "lucide-react";
 
 export default function Cardapio() {
   const { usuario, loading } = useAuth();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("produtos");
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando...</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#09090b]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-lime-400 border-t-transparent" />
       </div>
     );
   }
@@ -23,36 +23,61 @@ export default function Cardapio() {
   const isAdmin = usuario.tipo === "admin";
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b px-4 py-3 flex items-center gap-3">
-        <Link to="/">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <h1 className="text-xl font-bold text-foreground">Cardápio</h1>
-      </header>
+    <div className="min-h-screen bg-[#09090b] p-4 font-sans text-zinc-100 sm:p-6 lg:p-8 selection:bg-lime-400 selection:text-black">
+      <div className="mx-auto max-w-[1400px]">
 
-      <div className="max-w-4xl mx-auto p-4">
-        <Tabs defaultValue="produtos">
-          <TabsList>
-            {isAdmin && <TabsTrigger value="categorias">Categorias</TabsTrigger>}
-            <TabsTrigger value="produtos">Produtos</TabsTrigger>
-          </TabsList>
+        {/* Header */}
+        <header className="mb-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate("/")}
+              className="flex h-12 w-12 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div>
+              <h1 className="text-3xl font-bold leading-tight text-white">Cardápio</h1>
+              <p className="text-xs text-zinc-500">Gerencie seus produtos e categorias</p>
+            </div>
+          </div>
+        </header>
 
-          {isAdmin && (
-            <TabsContent value="categorias">
-              <CategoriasTab estabelecimentoId={usuario.estabelecimento_id} />
-            </TabsContent>
-          )}
+        {/* Tabs */}
+        <div className="sticky top-4 z-20 mb-8 flex rounded-[2rem] border border-zinc-800 bg-zinc-900/80 p-2 backdrop-blur-xl shadow-2xl">
+          <div className="flex w-full rounded-[1.5rem] bg-black/40 p-1.5">
+            <button
+              onClick={() => setActiveTab("produtos")}
+              className={`flex-1 flex items-center justify-center gap-2 rounded-[1.2rem] px-6 py-3 text-sm font-bold transition-all ${activeTab === "produtos" ? "bg-zinc-800 text-white shadow-lg" : "text-zinc-500 hover:text-zinc-300"}`}
+            >
+              <UtensilsCrossed className={`h-4 w-4 ${activeTab === "produtos" ? "text-lime-400" : ""}`} />
+              Produtos
+            </button>
 
-          <TabsContent value="produtos">
+            {isAdmin && (
+              <button
+                onClick={() => setActiveTab("categorias")}
+                className={`flex-1 flex items-center justify-center gap-2 rounded-[1.2rem] px-6 py-3 text-sm font-bold transition-all ${activeTab === "categorias" ? "bg-zinc-800 text-white shadow-lg" : "text-zinc-500 hover:text-zinc-300"}`}
+              >
+                <Tag className={`h-4 w-4 ${activeTab === "categorias" ? "text-lime-400" : ""}`} />
+                Categorias
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900/30 p-4 md:p-8 backdrop-blur-sm min-h-[500px]">
+          {activeTab === "produtos" && (
             <ProdutosTab
               estabelecimentoId={usuario.estabelecimento_id}
               isAdmin={isAdmin}
             />
-          </TabsContent>
-        </Tabs>
+          )}
+          {isAdmin && activeTab === "categorias" && (
+            <CategoriasTab estabelecimentoId={usuario.estabelecimento_id} />
+          )}
+        </div>
+
       </div>
     </div>
   );
