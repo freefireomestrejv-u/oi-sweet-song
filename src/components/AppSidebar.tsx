@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ChevronDown, ChevronRight, LogOut, Menu,
+  ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen,
   LayoutGrid, BarChart2, Gauge, Target,
   ScrollText, BellRing, Flame, Banknote,
   UtensilsCrossed, PiggyBank, LineChart,
@@ -216,7 +216,13 @@ function UnitsPanel({ collapsed }: { collapsed: boolean }) {
 
 // ── Sidebar Content ────────────────────────────────────────────────────────
 
-function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+function SidebarContent({
+  collapsed, onNavigate, onToggleCollapse,
+}: {
+  collapsed: boolean;
+  onNavigate?: () => void;
+  onToggleCollapse?: () => void;
+}) {
   const { usuario, signOut } = useAuth();
   const { isGrupo } = useUnidades();
 
@@ -259,16 +265,28 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
 
   return (
     <div className="flex flex-col h-full bg-[#09090b] text-zinc-100">
-      {/* Brand */}
+      {/* Brand + Toggle */}
       <div className={cn("flex items-center gap-3 px-4 py-6 shrink-0", collapsed && "justify-center px-2")}>
         <div className="h-10 w-10 rounded-2xl bg-lime-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(163,230,53,0.4)]">
           <BarChart2 className="h-6 w-6 text-black" />
         </div>
         {!collapsed && (
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-lg font-bold text-white leading-none tracking-tight">RestaurantOS</p>
             <p className="text-xs text-zinc-500 mt-1 font-medium">Gestão Inteligente</p>
           </div>
+        )}
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            title={collapsed ? "Expandir sidebar" : "Recolher sidebar"}
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-lime-400 hover:bg-zinc-800 transition-colors shrink-0"
+          >
+            {collapsed
+              ? <PanelLeftOpen className="h-4 w-4" />
+              : <PanelLeftClose className="h-4 w-4" />
+            }
+          </button>
         )}
       </div>
 
@@ -330,6 +348,8 @@ function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavig
 // ── Exported Component ─────────────────────────────────────────────────────
 
 export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
+  const [collapsed, setCollapsed] = useState(false);
+
   return (
     <>
       {mobileOpen && (
@@ -345,8 +365,14 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean;
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex flex-col h-screen sticky top-0 bg-[#09090b] border-r border-zinc-800 w-72 shrink-0">
-        <SidebarContent collapsed={false} />
+      <aside className={cn(
+        "hidden md:flex flex-col h-screen sticky top-0 bg-[#09090b] border-r border-zinc-800 transition-all duration-300 ease-in-out shrink-0",
+        collapsed ? "w-16" : "w-72"
+      )}>
+        <SidebarContent
+          collapsed={collapsed}
+          onToggleCollapse={() => setCollapsed(c => !c)}
+        />
       </aside>
     </>
   );
