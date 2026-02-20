@@ -457,28 +457,28 @@ export default function Preparos() {
                               <div><span className="text-muted-foreground">Estoque atual:</span> <span className={`font-medium ${estoqueAlerta ? "text-destructive" : ""}`}>{formatQtdDisplay(estoqueAtual, prep.unidade_medida)}</span></div>
                               <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {Number(prep.custo_unitario_calculado).toFixed(4)}/{prep.unidade_medida}</span></div>
                             </div>
-                            <div className="flex gap-2 flex-wrap">
+                            <div className="flex flex-wrap gap-2">
                               <Button
-                                size="sm" variant="default" className="h-7 text-xs"
+                                size="sm" variant="default" className="gap-1 whitespace-nowrap"
                                 onClick={(e) => { e.stopPropagation(); openProduzirMais(prep); }}
                               >
-                                <Play className="h-3 w-3 mr-1" /> Produzir Mais
+                                <Play className="h-3.5 w-3.5 shrink-0" /> Produzir Mais
                               </Button>
                               <Button
-                                size="sm" variant="outline" className="h-7 text-xs"
+                                size="sm" variant="outline" className="gap-1 whitespace-nowrap"
                                 onClick={(e) => { e.stopPropagation(); openEditRecipe(prep); }}
                               >
-                                <Pencil className="h-3 w-3 mr-1" /> Editar Receita
+                                <Pencil className="h-3.5 w-3.5 shrink-0" /> Editar Receita
                               </Button>
                               <Button
-                                size="sm" variant="destructive" className="h-7 text-xs"
+                                size="sm" variant="destructive" className="gap-1 whitespace-nowrap"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (confirm(`Excluir "${prep.nome}"? Esta ação não pode ser desfeita.`)) deleteMutation.mutate(prep.id);
                                 }}
                                 disabled={deleteMutation.isPending}
                               >
-                                <Trash2 className="h-3 w-3 mr-1" /> Excluir
+                                <Trash2 className="h-3.5 w-3.5 shrink-0" /> Excluir
                               </Button>
                             </div>
                           </div>
