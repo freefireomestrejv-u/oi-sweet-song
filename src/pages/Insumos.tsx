@@ -482,18 +482,18 @@ export default function Insumos() {
                               <div className="col-span-2"><span className="text-muted-foreground">Usado em:</span> <span className="font-medium">{deps.join(", ")}</span></div>
                             )}
                           </div>
-                          <div className="flex gap-2 flex-wrap">
-                            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEdit(ins)}>
-                              <Pencil className="h-3 w-3 mr-1" /> Editar
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="outline" className="gap-1 whitespace-nowrap" onClick={() => openEdit(ins)}>
+                              <Pencil className="h-3.5 w-3.5 shrink-0" /> Editar
                             </Button>
-                            <Button size="sm" className="h-7 text-xs" onClick={() => openReposicao(ins)}>
-                              <ShoppingCart className="h-3 w-3 mr-1" /> Repor Estoque
+                            <Button size="sm" className="gap-1 whitespace-nowrap" onClick={() => openReposicao(ins)}>
+                              <ShoppingCart className="h-3.5 w-3.5 shrink-0" /> Repor Estoque
                             </Button>
                             <Button
-                              size="sm" variant="destructive" className="h-7 text-xs ml-auto"
+                              size="sm" variant="destructive" className="gap-1 whitespace-nowrap ml-auto"
                               onClick={() => setExcluirInsumo(ins)}
                             >
-                              <Trash2 className="h-3 w-3 mr-1" /> Excluir
+                              <Trash2 className="h-3.5 w-3.5 shrink-0" /> Excluir
                             </Button>
                           </div>
                         </div>
