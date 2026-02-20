@@ -352,88 +352,89 @@ export default function Dashboard() {
               <ChartCard data={chartData} />
             </div>
 
-            {/* ── ROW 2: Stats + Gastos + Comandas + Meta + Painel ── */}
+            {/* ── ROW 2: Vendas Totais + Gastos Totais + Comandas Abertas ── */}
 
             {/* Vendas Totais */}
-            <div className="lg:col-span-2">
-              <StatBlock
-                icon={UtensilsCrossed}
-                label="Vendas Totais"
-                value={realizado.qtdVendas}
-                sub="Pedidos Fechados"
-                color="white"
-              />
-            </div>
-
-            {/* Ticket Médio */}
-            <div className="lg:col-span-2">
-              <StatBlock
-                icon={Users}
-                label="Ticket Médio"
-                value={fmt(realizado.ticketMedio)}
-                sub="Por venda"
-                color="zinc"
-              />
-            </div>
-
-            {/* Gastos */}
-            <div className="lg:col-span-2">
-              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full">
+            <div className="lg:col-span-4">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-700/60 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1">
                 <div className="flex justify-between items-start">
-                  <PieChart className="w-5 h-5 opacity-60" />
+                  <div className="flex items-center gap-2">
+                    <UtensilsCrossed className="w-5 h-5 text-lime-400" />
+                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">Vendas Totais</span>
+                  </div>
                   <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
                 </div>
-                <div>
-                  <p className="text-2xl font-bold text-white">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
-                  <p className="text-xs text-zinc-500 mt-1">Gastos Totais (Fixos + Var)</p>
+                <div className="mt-4">
+                  <p className="text-4xl font-black text-white">{realizado.qtdVendas}</p>
+                  <p className="text-xs text-zinc-500 mt-1">Pedidos fechados no mês</p>
                 </div>
-                <div className="w-full bg-zinc-800 h-1.5 rounded-full mt-4 overflow-hidden">
-                  <div className="bg-indigo-400 h-full rounded-full" style={{ width: "100%" }} />
+                <div className="mt-4 border-t border-zinc-700 pt-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-zinc-500">Ticket Médio</p>
+                    <p className="text-sm font-bold text-zinc-200">{fmt(realizado.ticketMedio)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-zinc-500">Média/dia</p>
+                    <p className="text-sm font-bold text-zinc-200">{diasPassados > 0 ? (realizado.qtdVendas / diasPassados).toFixed(1) : "0"} pedidos</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Gastos Totais */}
+            <div className="lg:col-span-4">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-2">
+                    <PieChart className="w-5 h-5 text-indigo-400" />
+                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">Gastos Totais</span>
+                  </div>
+                  <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
+                </div>
+                <div className="mt-4">
+                  <p className="text-4xl font-black text-white">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
+                  <p className="text-xs text-zinc-500 mt-1">Fixos + Variáveis</p>
+                </div>
+                <div className="mt-4 border-t border-zinc-700 pt-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-zinc-500">Fixos</p>
+                    <p className="text-sm font-bold text-zinc-200">{fmtShort(gastos.fixos)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-zinc-500">Variáveis</p>
+                    <p className="text-sm font-bold text-zinc-200">{fmtShort(gastos.variaveis)}</p>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Comandas Abertas */}
-            <div className="lg:col-span-2">
-              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full">
+            <div className="lg:col-span-4">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1">
                 <div className="flex justify-between items-start">
-                  <ChefHat className="w-5 h-5 opacity-60" />
-                  <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Agora</span>
+                  <div className="flex items-center gap-2">
+                    <ChefHat className="w-5 h-5 text-emerald-400" />
+                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wide">Comandas Abertas</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {comandasAbertas > 0 && <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
+                    <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Agora</span>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-2xl font-bold text-white">{comandasAbertas}</p>
-                  <p className="text-xs text-zinc-500 mt-1">Comandas Abertas</p>
+                <div className="mt-4">
+                  <p className="text-4xl font-black text-white">{comandasAbertas}</p>
+                  <p className="text-xs text-zinc-500 mt-1">{comandasAbertas === 0 ? "Nenhuma comanda em aberto" : "Mesas/pedidos em andamento"}</p>
                 </div>
-                <div className="flex items-center gap-2 mt-4">
-                  {comandasAbertas > 0 && <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
-                  <p className="text-xs text-zinc-500">{diasRestantes} dias restantes no ciclo</p>
+                <div className="mt-4 border-t border-zinc-700 pt-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-zinc-500">Ciclo atual</p>
+                    <p className="text-sm font-bold text-zinc-200">{diasRestantes} dias restantes</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-zinc-500">Progresso</p>
+                    <p className="text-sm font-bold text-zinc-200">Dia {diasPassados}/{totalDias}</p>
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Meta */}
-            <div className="lg:col-span-3">
-              {metaMensal ? (
-                <MetaCard meta={metaMensal.valor_meta} atual={realizado.faturamento} navigate={navigate} />
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full rounded-[2.5rem] border border-dashed border-zinc-800 bg-zinc-900/30 p-6 text-center">
-                  <AlertTriangle className="mb-2 h-8 w-8 text-zinc-600" />
-                  <p className="text-sm text-zinc-500">Sem meta definida</p>
-                  <button className="mt-2 text-xs font-bold text-lime-400 hover:underline" onClick={() => navigate("/metas")}>
-                    Configurar →
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Painel Gerencial */}
-            <div className="lg:col-span-3">
-              <div className="flex flex-col rounded-[2.5rem] bg-zinc-900/30 border border-zinc-800/50 p-6 justify-center items-center text-center h-full">
-                <CreditCard className="w-6 h-6 text-lime-400 mb-3" />
-                <p className="text-white font-bold">Painel Gerencial</p>
-                <button className="text-lime-400 text-xs mt-1 hover:underline" onClick={() => navigate("/financeiro")}>
-                  Acessar completo →
-                </button>
               </div>
             </div>
 
