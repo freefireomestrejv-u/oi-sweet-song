@@ -4,12 +4,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
+import { Eye, EyeOff, Mail, Lock, ChefHat } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -57,49 +58,103 @@ export default function Login() {
         }}
       />
 
-      <Card className="w-full max-w-md relative z-10">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Entrar</CardTitle>
-          <CardDescription>Acesse sua conta para continuar</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu@email.com"
-                required
-              />
+      {/* Card */}
+      <div className="relative z-10 w-full max-w-md animate-fade-in">
+        <div
+          className="rounded-2xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-premium-lg p-8"
+          style={{ boxShadow: "0 0 0 1px hsl(0 0% 100% / 0.04), 0 8px 40px hsl(0 0% 0% / 0.4)" }}
+        >
+          {/* Logo / Icon */}
+          <div className="flex flex-col items-center mb-8">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary shadow-lg">
+              <ChefHat className="h-7 w-7 text-primary-foreground" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-              />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Entrando..." : "Entrar"}
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Não tem conta?{" "}
-              <Link to="/cadastro" className="text-primary underline">
-                Cadastre-se
-              </Link>
+            <h1 className="text-2xl font-black tracking-tight text-foreground">Bem-vindo de volta</h1>
+            <p className="mt-1 text-sm text-muted-foreground text-center">
+              Acesse sua conta para continuar gerenciando
             </p>
-          </CardFooter>
-        </form>
-      </Card>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Email */}
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                E-mail
+              </Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  required
+                  className="pl-10 h-11 bg-secondary/60 border-border/60 focus-visible:border-primary focus-visible:ring-primary/20 placeholder:text-muted-foreground/50 transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Senha */}
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Senha
+              </Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="pl-10 pr-10 h-11 bg-secondary/60 border-border/60 focus-visible:border-primary focus-visible:ring-primary/20 placeholder:text-muted-foreground/50 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  tabIndex={-1}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Submit */}
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full h-11 mt-2 font-bold text-sm tracking-wide bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-all duration-150 shadow-md"
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
+                  Entrando...
+                </span>
+              ) : (
+                "Acessar plataforma"
+              )}
+            </Button>
+          </form>
+
+          {/* Divider + Cadastro */}
+          <div className="mt-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-border/50" />
+            <span className="text-xs text-muted-foreground">ou</span>
+            <div className="h-px flex-1 bg-border/50" />
+          </div>
+
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Não tem conta?{" "}
+            <Link to="/cadastro" className="font-semibold text-primary hover:underline underline-offset-4 transition-colors">
+              Criar conta gratuita
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
