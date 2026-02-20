@@ -28,8 +28,36 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 relative overflow-hidden">
+      {/* Grid background pattern with fade */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: `
+            linear-gradient(to right, hsl(0 0% 100% / 0.06) 1px, transparent 1px),
+            linear-gradient(to bottom, hsl(0 0% 100% / 0.06) 1px, transparent 1px)
+          `,
+          backgroundSize: "40px 40px",
+          maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 30%, rgba(0,0,0,0) 65%)",
+          WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.6) 30%, rgba(0,0,0,0) 65%)",
+        }}
+      />
+
+      {/* White light flare — left side, diagonal toward center */}
+      <div
+        className="absolute pointer-events-none"
+        style={{
+          top: "-10%",
+          left: "-20%",
+          width: "70%",
+          height: "80%",
+          background: "radial-gradient(ellipse at 20% 20%, hsl(0 0% 100% / 0.13) 0%, hsl(0 0% 100% / 0.05) 40%, transparent 70%)",
+          transform: "rotate(-20deg)",
+          filter: "blur(24px)",
+        }}
+      />
+
+      <Card className="w-full max-w-md relative z-10">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Entrar</CardTitle>
           <CardDescription>Acesse sua conta para continuar</CardDescription>
