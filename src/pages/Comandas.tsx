@@ -11,6 +11,7 @@ import {
   UtensilsCrossed, ChevronDown, Filter, Receipt,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useSidebarState } from "@/contexts/SidebarStateContext";
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 function fmt(val: number) {
@@ -19,19 +20,18 @@ function fmt(val: number) {
 
 // ── Status Badge ──────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
+  const { collapsed } = useSidebarState();
+
   if (status === "aberta") {
     return (
-      <span className="inline-flex items-center rounded-full border border-lime-400/20 bg-lime-400/10 px-2.5 py-0.5 text-xs font-bold text-lime-400 uppercase tracking-wide">
-        <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-lime-400 animate-pulse" />
-        Aberta
+      <span className="inline-flex items-center shrink-0 rounded-full border border-lime-400/20 bg-lime-400/10 px-2.5 py-0.5 text-xs font-bold text-lime-400 uppercase tracking-wide">
+        <span className="h-1.5 w-1.5 rounded-full bg-lime-400 animate-pulse shrink-0" />
+        {!collapsed && <span className="ml-1.5">Aberta</span>}
       </span>
     );
   }
-  return (
-    <span className="inline-flex items-center rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-0.5 text-xs font-bold text-zinc-400 uppercase tracking-wide">
-      Fechada
-    </span>
-  );
+  // Para fechadas, não renderiza badge nenhum
+  return null;
 }
 
 // ── Comanda Card ──────────────────────────────────────────────────────────
@@ -48,13 +48,13 @@ function ComandaCard({ data, onClick, responsavel }: { data: any; onClick: () =>
       onClick={onClick}
       className="group relative flex flex-col justify-between overflow-hidden rounded-[2rem] border border-zinc-800 bg-zinc-900/50 p-5 backdrop-blur-xl transition-all hover:bg-zinc-900 hover:border-zinc-700 hover:shadow-2xl cursor-pointer"
     >
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className={`flex h-10 w-10 items-center justify-center rounded-full ${isAberta ? "bg-lime-400 text-black" : "bg-zinc-800 text-zinc-500"}`}>
+      <div className="flex items-start justify-between mb-4 gap-2 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className={`flex h-10 w-10 items-center justify-center rounded-full shrink-0 ${isAberta ? "bg-lime-400 text-black" : "bg-zinc-800 text-zinc-500"}`}>
             <Receipt className="h-5 w-5" />
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-white leading-none truncate max-w-[150px]">{titulo}</h3>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-bold text-white leading-none truncate">{titulo}</h3>
             <p className="text-xs text-zinc-500 mt-1">#{data.numero_diario || data.numero}</p>
           </div>
         </div>
@@ -63,11 +63,11 @@ function ComandaCard({ data, onClick, responsavel }: { data: any; onClick: () =>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between border-t border-zinc-800/50 pt-3">
-          <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-            <User className="h-3 w-3" />
-            <span>{responsavel}</span>
+          <div className="flex items-center gap-1.5 text-xs text-zinc-500 min-w-0">
+            <User className="h-3 w-3 shrink-0" />
+            <span className="truncate">{responsavel}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-zinc-500">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-500 shrink-0">
             <Clock className="h-3 w-3" />
             <span>{format(new Date(data.created_at), "HH:mm")}</span>
           </div>
@@ -82,6 +82,7 @@ function ComandaCard({ data, onClick, responsavel }: { data: any; onClick: () =>
     </div>
   );
 }
+
 
 // ── Main ──────────────────────────────────────────────────────────────────
 export default function Comandas() {
