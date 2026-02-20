@@ -29,10 +29,12 @@ const fmtShort = (v: number) => {
 // ── HeroCard ──────────────────────────────────────────────────────────────
 function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number; lucro: number; variacaoMensal?: number }) {
   const up = variacaoMensal != null && variacaoMensal >= 0;
+  const cardStyle = { padding: "1.25rem 1.5rem" };
+  const numStyle: React.CSSProperties = { fontSize: "clamp(2.8rem, 5vw, 4rem)", marginTop: "0.25rem", lineHeight: 1 };
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-4">
       {/* Card verde — Faturamento */}
-      <div className="flex flex-col flex-1 rounded-[2.5rem] bg-lime-400 text-black" style={{ padding: "1.25rem 1.5rem" }}>
+      <div className="flex flex-col rounded-[2.5rem] bg-lime-400 text-black" style={cardStyle}>
         <div className="flex items-center gap-2">
           <p className="text-xs font-black uppercase tracking-widest opacity-60">Faturamento</p>
           {variacaoMensal != null && (
@@ -41,18 +43,15 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
             </span>
           )}
         </div>
-        <h2
-          className="font-black tracking-tight whitespace-nowrap leading-none"
-          style={{ fontSize: "clamp(2.8rem, 5vw, 4rem)", marginTop: "0.25rem" }}
-        >
+        <h2 className="font-black tracking-tight whitespace-nowrap" style={numStyle}>
           {fmtShort(faturamento)}
         </h2>
       </div>
 
       {/* Card escuro — Lucro Líquido */}
-      <div className="flex flex-col flex-1 rounded-[2.5rem] border border-zinc-800 bg-zinc-900" style={{ padding: "1.25rem 1.5rem" }}>
+      <div className="flex flex-col rounded-[2.5rem] border border-zinc-800 bg-zinc-900" style={cardStyle}>
         <p className="text-xs font-black uppercase tracking-widest text-lime-400">Lucro Líquido</p>
-        <p className="font-black text-white" style={{ fontSize: "clamp(2.8rem, 5vw, 4rem)", marginTop: "0.25rem" }}>{fmtShort(lucro)}</p>
+        <p className="font-black text-white" style={numStyle}>{fmtShort(lucro)}</p>
       </div>
     </div>
   );
