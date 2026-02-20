@@ -250,7 +250,7 @@ export default function Configuracoes() {
         </div>
 
         {/* ── Módulos Externos ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <CardOS className="p-6 flex flex-col border border-dashed border-white/20 hover:border-white/40 transition-colors">
             <AdicionaisConfig />
           </CardOS>
