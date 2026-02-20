@@ -30,27 +30,31 @@ const fmtShort = (v: number) => {
 function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number; lucro: number; variacaoMensal?: number }) {
   const up = variacaoMensal != null && variacaoMensal >= 0;
   return (
-    <div className="flex flex-col rounded-[2.5rem] bg-lime-400 p-6 text-black h-full min-h-[220px]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-widest opacity-60">Faturamento</p>
-          {/* Número grande — nunca quebra linha, usa clamp responsivo */}
-          <h2
-            className="mt-1 font-black tracking-tight whitespace-nowrap leading-none"
-            style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}
-          >
-            {fmtShort(faturamento)}
-          </h2>
-        </div>
+    <div className="flex flex-col rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 text-white h-full min-h-[220px] justify-between">
+      {/* Topo: label + badge de variação */}
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">Faturamento</p>
         {variacaoMensal != null && (
-          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${up ? "bg-black/10" : "bg-black/20"}`}>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${up ? "bg-lime-400/20 text-lime-400" : "bg-red-400/20 text-red-400"}`}>
             {up ? "+" : ""}{variacaoMensal.toFixed(1)}%
           </span>
         )}
       </div>
-      <div className="mt-auto border-t border-black/10 pt-4">
-        <p className="text-xs font-bold uppercase tracking-widest opacity-60">Lucro Líquido</p>
-        <p className="text-2xl font-black">{fmtShort(lucro)}</p>
+
+      {/* Bloco verde apenas em volta do valor */}
+      <div className="inline-flex items-center justify-center self-start rounded-2xl bg-lime-400 px-5 py-3 mb-5">
+        <h2
+          className="font-black tracking-tight whitespace-nowrap leading-none text-black"
+          style={{ fontSize: "clamp(2rem, 4vw, 3.5rem)" }}
+        >
+          {fmtShort(faturamento)}
+        </h2>
+      </div>
+
+      {/* Lucro Líquido abaixo, fora do verde */}
+      <div className="border-t border-zinc-800 pt-4">
+        <p className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-1">Lucro Líquido</p>
+        <p className="font-black text-white" style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)" }}>{fmtShort(lucro)}</p>
       </div>
     </div>
   );
