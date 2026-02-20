@@ -461,4 +461,164 @@ ${pedido.comanda_observacoes ? `<div class="obs-geral">Obs: ${pedido.comanda_obs
             <div className="py-20 flex justify-center">
               <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs animate-pulse">A Sincronizar Fila...</p>
             </div>
+          )}
+
+          {!isLoading && pedidosFiltrados.length === 0 && (
+            <div className="text-center py-20 bg-[#141414]/30 border border-dashed border-white/10 rounded-[2rem]">
+              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CheckSquare className="h-8 w-8 text-zinc-600" />
+              </div>
+              <p className="text-lg font-extrabold text-white">Nenhum Pedido na Fila</p>
+              <p className="text-xs font-medium text-zinc-500 mt-2">A aguardar a entrada de novas comandas do salão.</p>
+            </div>
+          )}
+
+          {pedidosFiltrados.map((pedido) => (
+            <CardOS
+              key={pedido.id}
+              variant={pedido.status === "novo" ? "neonOutline" : pedido.status === "visualizado" ? "blue" : "dark"}
+              className="cursor-pointer hover:border-white/20 hover:-translate-y-0.5"
+              onClick={() => abrirPedido(pedido)}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                    pedido.status === "novo" ? "bg-[#a3e635] text-zinc-950 border-transparent shadow-[0_0_15px_rgba(163,230,53,0.3)]" :
+                    pedido.status === "visualizado" ? "bg-blue-500/20 text-blue-400 border-blue-500/30" :
+                    "bg-white/5 text-zinc-500 border-white/5"
+                  }`}>
+                    {pedido.status === "novo" ? <Bell className="h-5 w-5" /> : pedido.status === "visualizado" ? <Utensils className="h-5 w-5" /> : <CheckCircle className="h-5 w-5" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1.5">
+                      <span className="font-extrabold text-white text-lg truncate">{comandaLabel(pedido)}</span>
+                      {statusBadge(pedido.status)}
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px] font-bold text-zinc-500 uppercase tracking-widest flex-wrap">
+                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {format(new Date(pedido.criado_em), "HH:mm")}</span>
+                      <span className="w-1 h-1 bg-zinc-700 rounded-full" />
+                      <span>{pedido.criado_por_nome}</span>
+                      {pedido.itens && pedido.itens.length > 0 && (
+                        <>
+                          <span className="w-1 h-1 bg-zinc-700 rounded-full" />
+                          <span className="text-white">{pedido.itens.length} Items</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center justify-end pl-16 sm:pl-0 text-zinc-500">
+                  <Eye className="h-5 w-5 hover:text-white transition-colors" />
+                </div>
+              </div>
+            </CardOS>
+          ))}
+        </div>
+      </main>
+
+      {/* ── Modal ── */}
+      <ModalOS
+        open={!!pedidoModal}
+        onClose={() => setPedidoModal(null)}
+        title={pedidoModal ? comandaLabel(pedidoModal) : ""}
+        headerContent={pedidoModal ? statusBadge(pedidoModal.status) : null}
+        footer={
+          pedidoModal && (
+            <ButtonOS
+              className="w-full sm:w-auto gap-2"
+              variant={pedidoModal.status === "impresso" ? "secondary" : "default"}
+              onClick={() => imprimirPedido(pedidoModal)}
+              disabled={imprimindo}
+            >
+              <Printer className="h-5 w-5" />
+              {imprimindo ? "A Conectar Impressora..." : pedidoModal.status === "impresso" ? "Reimprimir Comprovativo" : "Imprimir Pedido de Preparação"}
+            </ButtonOS>
           )
+        }
+      >
+        {pedidoModal && (
+          <div className="space-y-6">
+
+            {/* Meta Info */}
+            <div className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Hora de Chegada</p>
+                <p className="text-sm font-bold text-white flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-[#a3e635]" />
+                  {format(new Date(pedidoModal.criado_em), "HH:mm:ss")}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Responsável</p>
+                <p className="text-sm font-bold text-white">{pedidoModal.criado_por_nome}</p>
+              </div>
+            </div>
+
+            {/* Itens agrupados */}
+            <div className="space-y-6">
+              {(["aqui", "viagem"] as const).map((modo) => {
+                const itensModo = pedidoModal.itens?.filter((i) => i.modo === modo) ?? [];
+                if (!itensModo.length) return null;
+                return (
+                  <div key={modo}>
+                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#a3e635] mb-3 flex items-center gap-2">
+                      {modo === "aqui" ? <Utensils className="h-3.5 w-3.5" /> : <ShoppingBag className="h-3.5 w-3.5" />}
+                      {modo === "aqui" ? "Consumo no Local" : "Embalar para Viagem"}
+                    </p>
+                    <div className="space-y-2">
+                      {itensModo.map((item) => (
+                        <div key={item.id} className="flex items-start gap-4 p-4 rounded-2xl bg-[#141414] border border-white/5">
+                          <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                            <span className="font-extrabold text-white">{item.quantidade}x</span>
+                          </div>
+                          <div className="flex-1 min-w-0 pt-1">
+                            <p className="font-bold text-white text-base leading-tight">{item.nome_produto}</p>
+                            {item.observacao_item && (
+                              <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded-lg inline-block">
+                                <p className="text-xs font-bold text-red-400">⚠️ {item.observacao_item}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Observações gerais */}
+            {pedidoModal.comanda_observacoes && (
+              <div className="border border-amber-500/20 bg-amber-500/5 rounded-2xl p-4">
+                <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Nota Global da Comanda
+                </p>
+                <p className="text-sm font-medium text-amber-100/90">{pedidoModal.comanda_observacoes}</p>
+              </div>
+            )}
+
+            {/* Adicionais */}
+            {pedidoModal.comanda_adicionais && Object.keys(pedidoModal.comanda_adicionais).length > 0 && (
+              <div className="border border-white/10 bg-black/20 rounded-2xl p-4">
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                  <FileText className="h-3.5 w-3.5" /> Extras Solicitados
+                </p>
+                <div className="space-y-2">
+                  {Object.entries(pedidoModal.comanda_adicionais).map(([k, v]) => (
+                    <div key={k} className="flex justify-between items-center text-sm border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                      <span className="font-medium text-zinc-400">{k}</span>
+                      <span className="font-bold text-white text-right max-w-[60%]">
+                        {Array.isArray(v) ? v.join(", ") : String(v)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+          </div>
+        )}
+      </ModalOS>
+    </div>
+  );
+}
