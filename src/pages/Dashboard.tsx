@@ -84,7 +84,7 @@ function ChartCard({ data }: { data: { data: string; atual: number; anterior: nu
   );
 }
 
-// ── Stat Block ────────────────────────────────────────────────────────────
+// ── Stat Block ─────────────────────────────────────────────────────────────
 
 function StatBlock({ icon: Icon, label, value, sub, color = "zinc" }: {
   icon: React.ElementType; label: string; value: string | number; sub?: string; color?: "zinc" | "white" | "dark";
