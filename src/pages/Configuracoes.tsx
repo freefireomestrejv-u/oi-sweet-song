@@ -3,16 +3,56 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowLeft, Settings, Wallet } from "lucide-react";
+import { ArrowLeft, Settings, Wallet, Save, CheckCircle2 } from "lucide-react";
 import AdicionaisConfig from "@/components/configuracoes/AdicionaisConfig";
 import CargosConfig from "@/components/configuracoes/CargosConfig";
 import UsuariosConfig from "@/components/configuracoes/UsuariosConfig";
+
+// ── Design System ──────────────────────────────────────────
+
+const CardOS = ({ children, className = "", variant = "dark" }: { children: React.ReactNode; className?: string; variant?: "dark" | "green" | "outline" }) => {
+  const variants = {
+    dark: "bg-[#141414] border border-white/5 text-white",
+    green: "bg-[#a3e635] text-zinc-950",
+    outline: "bg-transparent border border-white/10 text-white",
+  };
+  return (
+    <div className={`rounded-[2rem] p-6 lg:p-8 flex flex-col relative overflow-hidden ${variants[variant]} ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+const ButtonOS = ({ children, variant = "default", size = "default", className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "default" | "outline" | "ghost"; size?: "default" | "sm" | "icon" }) => {
+  const base = "inline-flex items-center justify-center font-bold transition-all focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none rounded-full";
+  const sizes = { default: "h-12 px-6 py-2 text-sm", sm: "h-10 px-5 text-xs", icon: "h-10 w-10" };
+  const variants = {
+    default: "bg-[#a3e635] text-zinc-950 hover:bg-[#92cf2f] shadow-[0_0_15px_rgba(163,230,53,0.2)]",
+    outline: "border border-white/10 bg-transparent text-white hover:bg-white/5",
+    ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
+  };
+  return (
+    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const InputOS = ({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) => (
+  <input
+    className={`flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm text-white focus:outline-none focus:border-[#a3e635] focus:ring-1 focus:ring-[#a3e635] transition-all ${className}`}
+    {...props}
+  />
+);
+
+const LabelOS = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <label className={`text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2 block ${className}`}>
+    {children}
+  </label>
+);
+
+// ── Main Component ─────────────────────────────────────────
 
 export default function Configuracoes() {
   const { usuario, loading } = useAuth();
@@ -34,7 +74,6 @@ export default function Configuracoes() {
     },
   });
 
-  // Load financial config
   useEffect(() => {
     if (!usuario) return;
     supabase
@@ -57,7 +96,7 @@ export default function Configuracoes() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["estabelecimento"] });
-      toast.success("Configuração salva");
+      toast.success("Configuração salva com sucesso!");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -88,7 +127,7 @@ export default function Configuracoes() {
           .insert({ estabelecimento_id: usuario!.estabelecimento_id, dia_fechamento: dia } as any);
         if (error) throw error;
       }
-      toast.success("Dia de fechamento salvo.");
+      toast.success("Dia de fecho guardado.");
     } catch (err: any) {
       toast.error(err.message ?? "Erro ao salvar.");
     } finally {
@@ -96,112 +135,134 @@ export default function Configuracoes() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando...</p>
-      </div>
-    );
-  }
+  if (loading) return (
+    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 font-bold uppercase tracking-widest">
+      A Carregar...
+    </div>
+  );
   if (!usuario) return <Navigate to="/login" replace />;
   if (usuario.tipo !== "admin") return <Navigate to="/" replace />;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b px-4 py-3 flex items-center gap-3">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20">
+
+      {/* ── Header ── */}
+      <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-10 px-6 py-4 flex items-center gap-4">
         <Link to="/">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+          <ButtonOS variant="outline" size="icon" className="h-10 w-10 shrink-0 border-white/10 rounded-xl">
+            <ArrowLeft className="h-5 w-5" />
+          </ButtonOS>
         </Link>
-        <h1 className="text-xl font-bold text-foreground">Configurações</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-white tracking-tight">Definições do Sistema</h1>
+          <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-widest mt-0.5">Administração Global</p>
+        </div>
       </header>
 
-      <div className="max-w-2xl mx-auto p-4 space-y-4">
-        {loadingEstab ? (
-          <p className="text-muted-foreground text-sm">Carregando...</p>
-        ) : (
-          <Card>
-            <CardContent className="py-4 px-4 space-y-4">
-              <div className="flex items-center gap-2 mb-1">
-                <Settings className="h-4 w-4 text-primary" />
-                <span className="text-sm font-semibold text-foreground">Geral</span>
-              </div>
-              <div className="space-y-2">
-                <Label>Estilo de Comanda</Label>
-                <Select
-                  value={estabelecimento?.estilo_comanda ?? "numero_sequencial"}
-                  onValueChange={(v) => updateEstabMutation.mutate(v)}
-                  disabled={updateEstabMutation.isPending}
-                >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="numero_sequencial">Número Sequencial</SelectItem>
-                    <SelectItem value="numero_mesa">Número da Mesa</SelectItem>
-                    <SelectItem value="nome_cliente">Nome do Cliente</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  Define como novas comandas serão identificadas.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+      <main className="max-w-5xl mx-auto p-6 space-y-6">
 
-        {/* Financeiro */}
-        <Card>
-          <CardContent className="py-4 px-4 space-y-4">
-            <div className="flex items-center gap-2 mb-1">
-              <Wallet className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-foreground">Financeiro</span>
-            </div>
-            <div className="space-y-2">
-              <Label>Qual dia fecha seu mês financeiro?</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min={1}
-                  max={28}
-                  value={diaFechamento}
-                  onChange={(e) => setDiaFechamento(e.target.value)}
-                  className="w-24"
-                  placeholder="1"
-                />
-                <Button onClick={saveDiaFechamento} disabled={savingDia} size="sm">
-                  {savingDia ? "Salvando..." : "Salvar"}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Seu mês financeiro será encerrado automaticamente nesse dia.
-                Todos os gastos variáveis serão arquivados no histórico.
-                Os gastos fixos serão reaplicados automaticamente para o novo mês.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        {/* ── Geral & Financeiro ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-        {/* Adicionais configuráveis */}
-        <Card>
-          <CardContent className="py-4 px-4">
+          {/* Operação */}
+          <CardOS className="flex flex-col h-full justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
+                  <Settings className="h-6 w-6 text-[#a3e635]" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-white tracking-tight">Operação</h2>
+                  <p className="text-xs font-medium text-zinc-500">Configuração de comandas e mesas.</p>
+                </div>
+              </div>
+
+              {loadingEstab ? (
+                <div className="h-12 w-full bg-white/5 rounded-2xl animate-pulse" />
+              ) : (
+                <div className="space-y-4 bg-black/20 p-5 rounded-[1.5rem] border border-white/5">
+                  <div>
+                    <LabelOS>Padrão de Abertura de Comanda</LabelOS>
+                    <select
+                      value={estabelecimento?.estilo_comanda ?? "numero_sequencial"}
+                      onChange={(e) => updateEstabMutation.mutate(e.target.value)}
+                      disabled={updateEstabMutation.isPending}
+                      className="flex h-12 w-full rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer disabled:opacity-50"
+                      style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 20 20\'%3E%3Cpath stroke=\'%2371717a\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1.5\' d=\'M6 8l4 4 4-4\'/%3E%3C/svg%3E")', backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.2em 1.2em' }}
+                    >
+                      <option value="numero_sequencial" className="bg-[#141414]">Geração Sequencial Automática</option>
+                      <option value="numero_mesa" className="bg-[#141414]">Atribuir ao Número da Mesa</option>
+                      <option value="nome_cliente" className="bg-[#141414]">Identificar pelo Nome do Cliente</option>
+                    </select>
+                  </div>
+                  <div className="flex items-start gap-2 text-zinc-500 pt-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#a3e635]/70" />
+                    <p className="text-[10px] uppercase tracking-widest font-bold leading-relaxed">
+                      Determina a lógica principal usada pela equipa no momento em que registam um novo cliente no salão.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardOS>
+
+          {/* Financeiro */}
+          <CardOS className="flex flex-col h-full justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
+                  <Wallet className="h-6 w-6 text-[#a3e635]" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-white tracking-tight">Financeiro</h2>
+                  <p className="text-xs font-medium text-zinc-500">Ciclos, fechos e métricas.</p>
+                </div>
+              </div>
+
+              <div className="space-y-4 bg-black/20 p-5 rounded-[1.5rem] border border-white/5">
+                <div>
+                  <LabelOS>Dia de Fecho do Mês</LabelOS>
+                  <div className="flex gap-3">
+                    <InputOS
+                      type="number"
+                      min={1}
+                      max={28}
+                      value={diaFechamento}
+                      onChange={(e) => setDiaFechamento(e.target.value)}
+                      className="w-24 text-center text-lg font-bold"
+                      placeholder="1"
+                    />
+                    <ButtonOS onClick={saveDiaFechamento} disabled={savingDia} className="flex-1 gap-2">
+                      <Save className="h-4 w-4" />
+                      {savingDia ? "A Guardar..." : "Guardar Ciclo"}
+                    </ButtonOS>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2 text-zinc-500 pt-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#a3e635]/70" />
+                  <p className="text-[10px] uppercase tracking-widest font-bold leading-relaxed">
+                    Neste dia exato, o sistema compila o relatório mensal e transita todas as despesas fixas para o período seguinte.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardOS>
+        </div>
+
+        {/* ── Módulos Externos ── */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <CardOS className="p-6 flex flex-col border border-dashed border-white/20 hover:border-white/40 transition-colors">
             <AdicionaisConfig />
-          </CardContent>
-        </Card>
-
-        {/* Cargos */}
-        <Card>
-          <CardContent className="py-4 px-4">
+          </CardOS>
+          <CardOS className="p-6 flex flex-col border border-dashed border-white/20 hover:border-white/40 transition-colors">
             <CargosConfig />
-          </CardContent>
-        </Card>
-
-        {/* Usuários / Funcionários */}
-        <Card>
-          <CardContent className="py-4 px-4">
+          </CardOS>
+          <CardOS className="p-6 flex flex-col border border-dashed border-white/20 hover:border-white/40 transition-colors">
             <UsuariosConfig />
-          </CardContent>
-        </Card>
-      </div>
+          </CardOS>
+        </div>
+
+      </main>
     </div>
   );
 }
