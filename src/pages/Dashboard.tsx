@@ -334,33 +334,28 @@ export default function Dashboard() {
         )}
 
         {isAdmin ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:grid-rows-[auto_auto]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
-            {/* Hero Card */}
-            <div className="md:col-span-4 lg:col-span-5 md:row-span-2">
-              <div className="h-full flex flex-col gap-6">
-                <HeroCard
-                  faturamento={realizado.faturamento}
-                  lucro={realizado.lucro}
-                  variacaoMensal={variacaoMensal}
-                />
-                <div className="hidden md:flex flex-1 rounded-[2.5rem] bg-zinc-900/30 border border-zinc-800/50 p-6 flex-col justify-center items-center text-center">
-                  <CreditCard className="w-6 h-6 text-lime-400 mb-3" />
-                  <p className="text-white font-bold">Painel Gerencial</p>
-                  <button className="text-lime-400 text-xs mt-1 hover:underline" onClick={() => navigate("/financeiro")}>
-                    Acessar completo →
-                  </button>
-                </div>
-              </div>
+            {/* ── ROW 1: Hero + Chart ── */}
+
+            {/* Hero Card — ocupa só 1 linha, expande horizontalmente */}
+            <div className="lg:col-span-5">
+              <HeroCard
+                faturamento={realizado.faturamento}
+                lucro={realizado.lucro}
+                variacaoMensal={variacaoMensal}
+              />
             </div>
 
-            {/* Chart */}
-            <div className="md:col-span-8 lg:col-span-4 min-h-[300px]">
+            {/* Chart — encolhe para dar espaço ao Hero */}
+            <div className="lg:col-span-7 min-h-[300px]">
               <ChartCard data={chartData} />
             </div>
 
-            {/* Stats */}
-            <div className="md:col-span-12 lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-4">
+            {/* ── ROW 2: Stats + Gastos + Comandas + Meta + Painel ── */}
+
+            {/* Vendas Totais */}
+            <div className="lg:col-span-2">
               <StatBlock
                 icon={UtensilsCrossed}
                 label="Vendas Totais"
@@ -368,6 +363,10 @@ export default function Dashboard() {
                 sub="Pedidos Fechados"
                 color="white"
               />
+            </div>
+
+            {/* Ticket Médio */}
+            <div className="lg:col-span-2">
               <StatBlock
                 icon={Users}
                 label="Ticket Médio"
@@ -377,45 +376,43 @@ export default function Dashboard() {
               />
             </div>
 
-            {/* Linha Inferior */}
-            <div className="md:col-span-8 lg:col-span-4">
-              <div className="grid grid-cols-2 gap-4 h-full">
-
-                {/* Gastos */}
-                <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-                    <PieChart className="w-5 h-5 opacity-60" />
-                    <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
-                    <p className="text-xs text-zinc-500 mt-1">Gastos Totais (Fixos + Var)</p>
-                  </div>
-                  <div className="w-full bg-zinc-800 h-1.5 rounded-full mt-4 overflow-hidden">
-                    <div className="bg-indigo-400 h-full rounded-full" style={{ width: "100%" }} />
-                  </div>
+            {/* Gastos */}
+            <div className="lg:col-span-2">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full">
+                <div className="flex justify-between items-start">
+                  <PieChart className="w-5 h-5 opacity-60" />
+                  <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
                 </div>
+                <div>
+                  <p className="text-2xl font-bold text-white">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
+                  <p className="text-xs text-zinc-500 mt-1">Gastos Totais (Fixos + Var)</p>
+                </div>
+                <div className="w-full bg-zinc-800 h-1.5 rounded-full mt-4 overflow-hidden">
+                  <div className="bg-indigo-400 h-full rounded-full" style={{ width: "100%" }} />
+                </div>
+              </div>
+            </div>
 
-                {/* Comandas Abertas */}
-                <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-                    <ChefHat className="w-5 h-5 opacity-60" />
-                    <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Agora</span>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">{comandasAbertas}</p>
-                    <p className="text-xs text-zinc-500 mt-1">Comandas Abertas</p>
-                  </div>
-                  <div className="flex items-center gap-2 mt-4">
-                    {comandasAbertas > 0 && <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
-                    <p className="text-xs text-zinc-500">{diasRestantes} dias restantes no ciclo</p>
-                  </div>
+            {/* Comandas Abertas */}
+            <div className="lg:col-span-2">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full">
+                <div className="flex justify-between items-start">
+                  <ChefHat className="w-5 h-5 opacity-60" />
+                  <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Agora</span>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-white">{comandasAbertas}</p>
+                  <p className="text-xs text-zinc-500 mt-1">Comandas Abertas</p>
+                </div>
+                <div className="flex items-center gap-2 mt-4">
+                  {comandasAbertas > 0 && <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />}
+                  <p className="text-xs text-zinc-500">{diasRestantes} dias restantes no ciclo</p>
                 </div>
               </div>
             </div>
 
             {/* Meta */}
-            <div className="md:col-span-4 lg:col-span-3">
+            <div className="lg:col-span-3">
               {metaMensal ? (
                 <MetaCard meta={metaMensal.valor_meta} atual={realizado.faturamento} navigate={navigate} />
               ) : (
@@ -427,6 +424,17 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
+            </div>
+
+            {/* Painel Gerencial */}
+            <div className="lg:col-span-3">
+              <div className="flex flex-col rounded-[2.5rem] bg-zinc-900/30 border border-zinc-800/50 p-6 justify-center items-center text-center h-full">
+                <CreditCard className="w-6 h-6 text-lime-400 mb-3" />
+                <p className="text-white font-bold">Painel Gerencial</p>
+                <button className="text-lime-400 text-xs mt-1 hover:underline" onClick={() => navigate("/financeiro")}>
+                  Acessar completo →
+                </button>
+              </div>
             </div>
 
           </div>
