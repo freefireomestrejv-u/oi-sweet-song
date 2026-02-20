@@ -26,7 +26,7 @@ function StatusBadge({ status }: { status: string }) {
     return (
       <span className="inline-flex items-center shrink-0 rounded-full border border-lime-400/20 bg-lime-400/10 px-2.5 py-0.5 text-xs font-bold text-lime-400 uppercase tracking-wide">
         <span className="h-1.5 w-1.5 rounded-full bg-lime-400 animate-pulse shrink-0" />
-        {!collapsed && <span className="ml-1.5">Aberta</span>}
+        {collapsed && <span className="ml-1.5">Aberta</span>}
       </span>
     );
   }
