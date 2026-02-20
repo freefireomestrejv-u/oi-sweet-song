@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSidebarState } from "@/contexts/SidebarStateContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen,
@@ -351,7 +352,7 @@ function SidebarContent({
 // ── Exported Component ─────────────────────────────────────────────────────
 
 export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const { collapsed, setCollapsed } = useSidebarState();
 
   return (
     <>
@@ -378,7 +379,7 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean;
       )}>
         <SidebarContent
           collapsed={collapsed}
-          onToggleCollapse={() => setCollapsed(c => !c)}
+          onToggleCollapse={() => setCollapsed(!collapsed)}
         />
       </aside>
     </>
