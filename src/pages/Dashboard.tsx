@@ -42,8 +42,8 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
           )}
         </div>
         <h2
-          className="font-black tracking-tight whitespace-nowrap leading-none mt-3"
-          style={{ fontSize: "clamp(2rem, 3.5vw, 3rem)" }}
+          className="font-black tracking-tight whitespace-nowrap leading-none mt-1"
+          style={{ fontSize: "clamp(2.8rem, 5vw, 4rem)" }}
         >
           {fmtShort(faturamento)}
         </h2>
@@ -52,7 +52,7 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
       {/* Card escuro — Lucro Líquido */}
       <div className="flex flex-col flex-1 rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 justify-between">
         <p className="text-xs font-black uppercase tracking-widest text-lime-400">Lucro Líquido</p>
-        <p className="font-black text-white mt-3" style={{ fontSize: "clamp(2rem, 3.5vw, 3rem)" }}>{fmtShort(lucro)}</p>
+        <p className="font-black text-white mt-1" style={{ fontSize: "clamp(2.8rem, 5vw, 4rem)" }}>{fmtShort(lucro)}</p>
       </div>
     </div>
   );
