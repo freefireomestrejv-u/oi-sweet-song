@@ -32,9 +32,15 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
   return (
     <div className="flex flex-col rounded-[2.5rem] bg-lime-400 p-6 text-black h-full min-h-[220px]">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-widest opacity-60">Faturamento</p>
-          <h2 className="mt-1 text-5xl font-black tracking-tight whitespace-nowrap">{fmtShort(faturamento)}</h2>
+          {/* Número grande — nunca quebra linha, usa clamp responsivo */}
+          <h2
+            className="mt-1 font-black tracking-tight whitespace-nowrap leading-none"
+            style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}
+          >
+            {fmtShort(faturamento)}
+          </h2>
         </div>
         {variacaoMensal != null && (
           <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${up ? "bg-black/10" : "bg-black/20"}`}>
@@ -331,7 +337,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:grid-rows-[auto_auto]">
 
             {/* Hero Card */}
-            <div className="md:col-span-4 lg:col-span-4 md:row-span-2">
+            <div className="md:col-span-4 lg:col-span-5 md:row-span-2">
               <div className="h-full flex flex-col gap-6">
                 <HeroCard
                   faturamento={realizado.faturamento}
@@ -349,7 +355,7 @@ export default function Dashboard() {
             </div>
 
             {/* Chart */}
-            <div className="md:col-span-8 lg:col-span-5 min-h-[300px]">
+            <div className="md:col-span-8 lg:col-span-4 min-h-[300px]">
               <ChartCard data={chartData} />
             </div>
 
@@ -372,7 +378,7 @@ export default function Dashboard() {
             </div>
 
             {/* Linha Inferior */}
-            <div className="md:col-span-8 lg:col-span-5">
+            <div className="md:col-span-8 lg:col-span-4">
               <div className="grid grid-cols-2 gap-4 h-full">
 
                 {/* Gastos */}
