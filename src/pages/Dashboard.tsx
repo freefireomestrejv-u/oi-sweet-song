@@ -91,13 +91,13 @@ function StatBlock({ icon: Icon, label, value, sub, color = "zinc" }: {
 }) {
   const colors = {
     zinc:  "bg-zinc-900/50 border-zinc-800 text-white",
-    white: "bg-white text-black border-white",
+    white: "bg-zinc-700/60 border-zinc-600 text-white",
     dark:  "bg-black border-zinc-800 text-white",
   }[color];
   return (
     <div className={`flex flex-col justify-between rounded-[2rem] border p-5 backdrop-blur-sm transition-all hover:-translate-y-1 ${colors}`}>
       <div className="flex items-start justify-between">
-        <div className={`rounded-full p-2.5 ${color === "white" ? "bg-black/10" : "bg-white/10"}`}>
+        <div className={`rounded-full p-2.5 bg-white/10`}>
           <Icon className="h-5 w-5" />
         </div>
         <button className="text-current opacity-40 hover:opacity-100"><MoreHorizontal className="h-5 w-5" /></button>
