@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, GripVertical, X } from "lucide-react";
+import { Plus, Pencil, Trash2, GripVertical, X, ClipboardList } from "lucide-react";
 
 type Adicional = {
   id: string;
@@ -166,9 +166,14 @@ export default function AdicionaisConfig() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-foreground">Adicionais da Comanda</span>
+        <div className="flex items-center gap-2">
+          <ClipboardList className="h-4 w-4 text-primary" />
+          <span className="text-sm font-semibold text-foreground">Adicionais da Comanda</span>
+        </div>
         <Button size="sm" onClick={openNew}>
-          <Plus className="h-4 w-4 mr-1" /> Novo Adicional
+          <Plus className="h-4 w-4 mr-1" />
+          <span className="hidden sm:inline">Novo Adicional</span>
+          <span className="sm:hidden">Novo</span>
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">

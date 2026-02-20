@@ -311,7 +311,8 @@ export default function UsuariosConfig() {
         </div>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4 mr-1" />
-          Novo Funcionário
+          <span className="hidden sm:inline">Novo Funcionário</span>
+          <span className="sm:hidden">Novo</span>
         </Button>
       </div>
 
