@@ -97,8 +97,8 @@ function StatBlock({ icon: Icon, label, value, sub, color = "zinc" }: {
   return (
     <div className={`flex flex-col justify-between rounded-[2rem] border p-5 backdrop-blur-sm transition-all hover:-translate-y-1 ${colors}`}>
       <div className="flex items-start justify-between">
-        <div className={`rounded-full p-2.5 bg-white/10`}>
-          <Icon className="h-5 w-5" />
+        <div>
+          <Icon className="h-5 w-5 opacity-70" />
         </div>
         <button className="text-current opacity-40 hover:opacity-100"><MoreHorizontal className="h-5 w-5" /></button>
       </div>
@@ -339,9 +339,7 @@ export default function Dashboard() {
                   variacaoMensal={variacaoMensal}
                 />
                 <div className="hidden md:flex flex-1 rounded-[2.5rem] bg-zinc-900/30 border border-zinc-800/50 p-6 flex-col justify-center items-center text-center">
-                  <div className="bg-lime-400/10 p-4 rounded-full mb-3">
-                    <CreditCard className="w-6 h-6 text-lime-400" />
-                  </div>
+                  <CreditCard className="w-6 h-6 text-lime-400 mb-3" />
                   <p className="text-white font-bold">Painel Gerencial</p>
                   <button className="text-lime-400 text-xs mt-1 hover:underline" onClick={() => navigate("/financeiro")}>
                     Acessar completo →
@@ -380,9 +378,7 @@ export default function Dashboard() {
                 {/* Gastos */}
                 <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between">
                   <div className="flex justify-between items-start">
-                    <div className="p-3 bg-indigo-500/10 rounded-2xl">
-                      <PieChart className="w-6 h-6 text-indigo-400" />
-                    </div>
+                    <PieChart className="w-5 h-5 opacity-60" />
                     <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
                   </div>
                   <div>
@@ -397,9 +393,7 @@ export default function Dashboard() {
                 {/* Comandas Abertas */}
                 <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between">
                   <div className="flex justify-between items-start">
-                    <div className="p-3 bg-pink-500/10 rounded-2xl">
-                      <ChefHat className="w-6 h-6 text-pink-400" />
-                    </div>
+                    <ChefHat className="w-5 h-5 opacity-60" />
                     <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Agora</span>
                   </div>
                   <div>
