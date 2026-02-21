@@ -61,9 +61,22 @@ export default function Login() {
       {/* Card */}
       <div className="relative z-10 w-full max-w-md animate-fade-in">
         <div
-          className="rounded-2xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-premium-lg p-8"
-          style={{ boxShadow: "0 0 0 1px hsl(0 0% 100% / 0.04), 0 8px 40px hsl(0 0% 0% / 0.4)" }}
+          className="relative rounded-2xl bg-card/30 backdrop-blur-2xl p-8 overflow-hidden"
+          style={{
+            boxShadow: "0 8px 40px hsl(0 0% 0% / 0.5)",
+          }}
         >
+          {/* Gradient border overlay */}
+          <div
+            className="pointer-events-none absolute inset-0 rounded-2xl"
+            style={{
+              padding: "1px",
+              background: "linear-gradient(135deg, hsl(82 90% 58% / 0.35) 0%, hsl(82 90% 58% / 0.08) 40%, hsl(0 0% 100% / 0.04) 100%)",
+              WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+              WebkitMaskComposite: "xor",
+              maskComposite: "exclude",
+            }}
+          />
           {/* Logo / Icon */}
           <div className="flex flex-col items-center mb-8">
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary shadow-lg">
