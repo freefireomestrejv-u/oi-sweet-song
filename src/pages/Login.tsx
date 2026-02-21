@@ -61,7 +61,7 @@ export default function Login() {
       {/* Card */}
       <div className="relative z-10 w-full max-w-md animate-fade-in">
         <div
-          className="relative rounded-2xl bg-card/30 backdrop-blur-2xl p-8 overflow-hidden"
+          className="relative rounded-2xl bg-card/50 backdrop-blur-2xl p-8 overflow-hidden"
           style={{
             boxShadow: "0 8px 40px hsl(0 0% 0% / 0.5)",
           }}
