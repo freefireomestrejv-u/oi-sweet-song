@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   MoreHorizontal, CheckCircle2, Flame, TrendingDown, Zap,
@@ -238,20 +238,25 @@ export default function Dashboard() {
 
   const [variacaoMensal, setVariacaoMensal] = useState<number | undefined>(undefined);
 
-  // Realtime
+  // Debounced realtime
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debouncedFetch = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => fetchFinanceiro(), 1500);
+  }, [fetchFinanceiro]);
+
   useEffect(() => {
     if (!usuario) return;
     const channel = supabase
       .channel("dashboard-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "configuracoes_financeiras" }, () => fetchFinanceiro())
-      .on("postgres_changes", { event: "*", schema: "public", table: "pagamentos" }, () => fetchFinanceiro())
-      .on("postgres_changes", { event: "*", schema: "public", table: "comandas" }, () => fetchFinanceiro())
-      .on("postgres_changes", { event: "*", schema: "public", table: "metas_financeiras" }, () => fetchFinanceiro())
-      .on("postgres_changes", { event: "*", schema: "public", table: "gastos_fixos" }, () => fetchFinanceiro())
-      .on("postgres_changes", { event: "*", schema: "public", table: "gastos_variaveis" }, () => fetchFinanceiro())
+      .on("postgres_changes", { event: "*", schema: "public", table: "pagamentos" }, debouncedFetch)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comandas" }, debouncedFetch)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [usuario, fetchFinanceiro]);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [usuario, debouncedFetch]);
 
   useEffect(() => { if (usuario) fetchFinanceiro(); }, [usuario, fetchFinanceiro]);
 
