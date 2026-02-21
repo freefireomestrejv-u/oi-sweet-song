@@ -312,16 +312,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-full border border-zinc-800 bg-zinc-900 py-1.5 pl-1.5 pr-4">
-            <div className="h-9 w-9 overflow-hidden rounded-full bg-lime-400 flex items-center justify-center text-xs font-bold text-black">
-              {usuario.nome.charAt(0)}
-            </div>
-            <div className="hidden text-left sm:block">
-              <p className="text-sm font-bold leading-none text-white">{usuario.nome.split(" ")[0]}</p>
-              <p className="text-xs text-zinc-500 capitalize">{usuario.tipo}</p>
-            </div>
-            <ChevronDown className="h-4 w-4 text-zinc-500" />
-          </div>
         </header>
 
         {/* Greeting */}
