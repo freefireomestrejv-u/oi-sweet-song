@@ -276,7 +276,7 @@ function SidebarContent({
         </div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-bold text-white leading-none tracking-tight">RestaurantOS</p>
+            <p className="text-lg font-bold text-white leading-none tracking-tight">VAIBLY</p>
             <p className="text-xs text-zinc-500 mt-1 font-medium">Gestão Inteligente</p>
           </div>
         )}

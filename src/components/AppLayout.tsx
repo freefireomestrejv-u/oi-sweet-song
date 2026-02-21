@@ -48,7 +48,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
               ) : (
                 <div className="flex items-center gap-2 min-w-0">
                   <p className="text-sm font-semibold text-foreground truncate">
-                    Olá, {usuario?.nome.split(" ")[0]} 👋
+                    Bem-vindo, {usuario?.nome.split(" ")[0]}
                   </p>
                   {isGrupo && unidadeAtiva && (
                     <Badge variant="outline" className="text-xs shrink-0">

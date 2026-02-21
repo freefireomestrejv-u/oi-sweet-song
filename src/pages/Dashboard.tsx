@@ -327,7 +327,7 @@ export default function Dashboard() {
         {/* Greeting */}
         <div className="mb-8">
           <h1 className="text-3xl md:text-5xl font-light text-white">
-            Olá, <span className="font-bold text-lime-400">{usuario.nome.split(" ")[0]}</span> 👋
+            Veja seus resultados, <span className="font-bold text-lime-400">{usuario.nome.split(" ")[0]}</span>
           </h1>
           <p className="mt-2 text-zinc-400 capitalize">{format(hoje, "MMMM 'de' yyyy", { locale: ptBR })} · Resumo financeiro da unidade.</p>
         </div>
