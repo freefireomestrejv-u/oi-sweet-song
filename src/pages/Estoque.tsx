@@ -222,7 +222,7 @@ export default function Estoque() {
       <main className="max-w-4xl mx-auto p-6 space-y-6">
 
         {/* ── Tabs ── */}
-        <div className="flex gap-2 border-b border-white/10 pb-4 overflow-x-auto">
+        <div className="flex gap-2 border-b border-white/10 pb-6 overflow-x-auto">
           {[
             { id: "estoque" as const, label: "Estoque Atual", icon: Package },
             { id: "perdas" as const, label: "Registo de Perdas", icon: AlertTriangle },
