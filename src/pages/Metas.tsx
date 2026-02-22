@@ -174,9 +174,9 @@ function MetaProgressCard({ meta, realizado }: { meta: Meta; realizado: DadosRea
       </div>
 
       <div className="space-y-3">
-        <div className="flex items-end justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1">
           <span className={`text-3xl font-extrabold tracking-tight ${statusColor}`}>{display}</span>
-          <span className="text-sm font-medium text-zinc-500 mb-1">de {metaDisplay}</span>
+          <span className="text-sm font-medium text-zinc-500 sm:mb-1">de {metaDisplay}</span>
         </div>
         <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/5 border border-white/5">
           <div className={`h-full transition-all duration-1000 rounded-full ${progressColor}`} style={{ width: `${pct}%` }} />
