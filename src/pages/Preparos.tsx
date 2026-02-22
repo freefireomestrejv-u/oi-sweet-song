@@ -3,18 +3,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, Pencil, Trash2, ChevronDown, ChevronRight,
-  FlaskConical, AlertCircle, Package, Play, AlertTriangle,
+  FlaskConical, AlertCircle, Package, Play, AlertTriangle, X, Layers,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -48,23 +40,20 @@ type Preparo = {
 
 const UNIDADES = ["g", "kg", "ml", "litro", "unidade", "porção"];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Opções de unidade de entrada dado a unidade BASE do insumo (g, ml, unidade) */
 function getUnidadesInput(unidadeBase: string): string[] {
   if (unidadeBase === "g")  return ["g", "kg"];
   if (unidadeBase === "ml") return ["ml", "l"];
   return [unidadeBase];
 }
 
-/** Converte quantidade digitada para a unidade BASE do insumo */
 function converterParaBase(qtd: number, unidadeBase: string, unidadeUsada: string): number {
   if (unidadeBase === "g"  && unidadeUsada === "kg") return qtd * 1000;
   if (unidadeBase === "ml" && unidadeUsada === "l")  return qtd * 1000;
   return qtd;
 }
 
-/** Formata quantidade para exibição inteligente */
 function formatQtdDisplay(qtd: number, unidade: string): string {
   if (unidade === "g" && qtd >= 1000) {
     const kg = qtd / 1000;
@@ -77,48 +66,102 @@ function formatQtdDisplay(qtd: number, unidade: string): string {
   return `${qtd % 1 === 0 ? qtd.toFixed(0) : qtd.toFixed(3).replace(/\.?0+$/, "")} ${unidade}`;
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// ─── Design System ────────────────────────────────────────────────────────────
+
+const CardOS = ({ children, className = "", variant = "dark", onClick }: { children: React.ReactNode; className?: string; variant?: "dark" | "green" | "dashed"; onClick?: () => void }) => {
+  const variants = { dark: "bg-[#141414] border border-white/5 text-white", green: "bg-[#a3e635] text-zinc-950", dashed: "bg-transparent border border-dashed border-white/20 text-white" };
+  return <div onClick={onClick} className={`rounded-[2rem] p-6 flex flex-col relative overflow-hidden ${variants[variant]} ${className}`}>{children}</div>;
+};
+
+const ButtonOS = ({ children, variant = "default", size = "default", className = "", ...props }: any) => {
+  const base = "inline-flex items-center justify-center font-bold transition-all focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none rounded-full";
+  const sizes: Record<string, string> = { default: "h-12 px-6 py-2 text-sm", sm: "h-10 px-5 text-xs", icon: "h-10 w-10" };
+  const variants: Record<string, string> = {
+    default: "bg-[#a3e635] text-zinc-950 hover:bg-[#92cf2f] shadow-[0_0_15px_rgba(163,230,53,0.2)]",
+    outline: "border border-white/10 bg-transparent text-white hover:bg-white/5",
+    ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
+    danger: "bg-red-500 text-white hover:bg-red-600",
+  };
+  return <button className={`${base} ${sizes[size]} ${variants[variant] ?? variants.default} ${className}`} {...props}>{children}</button>;
+};
+
+const InputOS = ({ className = "", ...props }: any) => (
+  <input className={`flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] focus:ring-1 focus:ring-[#a3e635] transition-all ${className}`} {...props} />
+);
+
+const LabelOS = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <label className={`text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2 block ${className}`}>{children}</label>
+);
+
+const BadgeOS = ({ children, variant = "default", className = "" }: { children: React.ReactNode; variant?: "default" | "success" | "warning" | "danger"; className?: string }) => {
+  const variants = { default: "bg-white/10 text-zinc-300", success: "bg-[#a3e635]/20 text-[#a3e635]", warning: "bg-amber-400/10 text-amber-400", danger: "bg-red-500/20 text-red-400" };
+  return <span className={`px-2.5 py-1 text-[10px] uppercase tracking-widest font-bold rounded-md ${variants[variant]} ${className}`}>{children}</span>;
+};
+
+const ModalOS = ({ open, onClose, title, children, footer, headerIcon: HeaderIcon }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer: React.ReactNode; headerIcon?: React.ElementType }) => {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-[#141414] border border-white/10 rounded-[2rem] w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+        <div className="p-6 border-b border-white/5 flex items-center justify-between bg-black/20">
+          <div className="flex items-center gap-3">
+            {HeaderIcon && <HeaderIcon className="h-5 w-5 text-[#a3e635]" />}
+            <h2 className="text-xl font-extrabold text-white tracking-tight">{title}</h2>
+          </div>
+          <button onClick={onClose} className="p-2 text-zinc-500 hover:text-white transition-colors rounded-full hover:bg-white/5 shrink-0"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="p-6 space-y-6 overflow-y-auto">{children}</div>
+        <div className="p-6 border-t border-white/5 bg-black/20 flex flex-col sm:flex-row justify-end gap-3">{footer}</div>
+      </div>
+    </div>
+  );
+};
+
+const SelectOS = ({ value, onChange, options, placeholder, className = "" }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder: string; className?: string }) => (
+  <select
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+    className={`flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer ${className}`}
+    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2371717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E")`, backgroundPosition: "right 0.75rem center", backgroundRepeat: "no-repeat", backgroundSize: "1.2em 1.2em" }}
+  >
+    <option value="" disabled className="bg-[#141414] text-zinc-500">{placeholder}</option>
+    {options.map((opt) => <option key={opt.value} value={opt.value} className="bg-[#141414]">{opt.label}</option>)}
+  </select>
+);
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function Preparos() {
   const { usuario, loading } = useAuth();
   const queryClient = useQueryClient();
 
-  // ── List expand ──
   const [expandedId, setExpandedId] = useState<string | null>(null);
-
-  // ── Dialog: Criar / Editar ──
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [isEditingRecipe, setIsEditingRecipe] = useState(false); // editar receita de preparo existente
+  const [isEditingRecipe, setIsEditingRecipe] = useState(false);
 
-  // ── Form fields ──
   const [nome, setNome] = useState("");
   const [rendimento, setRendimento] = useState("");
   const [unidade, setUnidade] = useState("unidade");
-  const [qtdProducaoInicial, setQtdProducaoInicial] = useState(""); // para novo preparo
+  const [qtdProducaoInicial, setQtdProducaoInicial] = useState("");
 
-  // ── Ingredients ──
   const [itens, setItens] = useState<PreparoItem[]>([]);
   const [insumoSel, setInsumoSel] = useState("");
   const [qtdUsada, setQtdUsada] = useState("");
   const [unidadeInput, setUnidadeInput] = useState("");
 
-  // ── Dialog: Produzir Mais ──
   const [produzirOpen, setProduzirOpen] = useState(false);
   const [produzirPreparoId, setProduzirPreparoId] = useState<string | null>(null);
   const [produzirPreparo, setProduzirPreparo] = useState<Preparo | null>(null);
   const [qtdProduzir, setQtdProduzir] = useState("");
 
-  // ── Queries ──
+  // ── Queries ──────────────────────────────────────────────────────────────────
+
   const { data: preparos = [], isLoading } = useQuery({
     queryKey: ["preparos", usuario?.estabelecimento_id],
     enabled: !!usuario,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("preparos")
-        .select("*")
-        .eq("estabelecimento_id", usuario!.estabelecimento_id)
-        .order("nome");
+      const { data, error } = await supabase.from("preparos").select("*").eq("estabelecimento_id", usuario!.estabelecimento_id).order("nome");
       if (error) throw error;
       return data as Preparo[];
     },
@@ -128,83 +171,42 @@ export default function Preparos() {
     queryKey: ["insumos", usuario?.estabelecimento_id],
     enabled: !!usuario,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("insumos")
-        .select("id, nome, unidade_medida, custo_unitario_atual, estoque_atual, controla_estoque")
-        .eq("estabelecimento_id", usuario!.estabelecimento_id)
-        .order("nome");
+      const { data, error } = await supabase.from("insumos").select("id, nome, unidade_medida, custo_unitario_atual, estoque_atual, controla_estoque").eq("estabelecimento_id", usuario!.estabelecimento_id).order("nome");
       if (error) throw error;
       return data as Insumo[];
     },
   });
 
-  // Load items when editing
-  const loadItens = async (preparoId: string) => {
-    const { data, error } = await supabase
-      .from("preparo_itens")
-      .select("id, insumo_id, quantidade_usada, insumos(id, nome, unidade_medida, custo_unitario_atual, estoque_atual, controla_estoque)")
-      .eq("preparo_id", preparoId);
+  const loadItens = async (preparoId: string): Promise<PreparoItem[]> => {
+    const { data, error } = await supabase.from("preparo_itens").select("id, insumo_id, quantidade_usada, insumos(id, nome, unidade_medida, custo_unitario_atual, estoque_atual, controla_estoque)").eq("preparo_id", preparoId);
     if (error) throw error;
-    return (data ?? []).map((d: any) => ({
-      id: d.id,
-      insumo_id: d.insumo_id,
-      quantidade_usada: d.quantidade_usada,
-      insumo: d.insumos,
-    })) as PreparoItem[];
+    return (data ?? []).map((d: any) => ({ id: d.id, insumo_id: d.insumo_id, quantidade_usada: d.quantidade_usada, insumo: d.insumos }));
   };
 
-  // ── Save mutation (criar novo preparo COM produção inicial) ──
+  // ── Mutations ─────────────────────────────────────────────────────────────────
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const rend = parseFloat(rendimento);
       const qtdInicial = parseFloat(qtdProducaoInicial);
-
       if (!nome.trim()) throw new Error("Informe o nome do preparo");
       if (!rend || rend <= 0) throw new Error("Rendimento base deve ser maior que zero");
       if (itens.length === 0) throw new Error("Adicione pelo menos um insumo");
-      if (!editId) {
-        // Novo preparo: produção inicial obrigatória
-        if (!qtdInicial || qtdInicial <= 0) throw new Error("Informe a quantidade a produzir");
-      }
+      if (!editId && (!qtdInicial || qtdInicial <= 0)) throw new Error("Informe a quantidade a produzir");
 
       if (editId && isEditingRecipe) {
-        // ── Editar somente a receita (não afeta produções passadas) ──
-        const { error } = await supabase.from("preparos").update({
-          nome: nome.trim(),
-          rendimento_total: rend,
-          unidade_medida: unidade,
-        }).eq("id", editId);
+        const { error } = await supabase.from("preparos").update({ nome: nome.trim(), rendimento_total: rend, unidade_medida: unidade }).eq("id", editId);
         if (error) throw error;
-
         await supabase.from("preparo_itens").delete().eq("preparo_id", editId);
-        const { error: errItems } = await supabase.from("preparo_itens").insert(
-          itens.map(it => ({ preparo_id: editId, insumo_id: it.insumo_id, quantidade_usada: it.quantidade_usada }))
-        );
+        const { error: errItems } = await supabase.from("preparo_itens").insert(itens.map(it => ({ preparo_id: editId, insumo_id: it.insumo_id, quantidade_usada: it.quantidade_usada })));
         if (errItems) throw errItems;
       } else {
-        // ── Criar novo preparo ──
-        const { data: preparo, error: errPrep } = await supabase.from("preparos").insert({
-          estabelecimento_id: usuario!.estabelecimento_id,
-          nome: nome.trim(),
-          rendimento_total: rend,
-          unidade_medida: unidade,
-        }).select().single();
+        const { data: preparo, error: errPrep } = await supabase.from("preparos").insert({ estabelecimento_id: usuario!.estabelecimento_id, nome: nome.trim(), rendimento_total: rend, unidade_medida: unidade }).select().single();
         if (errPrep) throw errPrep;
-
-        const { error: errItems } = await supabase.from("preparo_itens").insert(
-          itens.map(it => ({ preparo_id: preparo.id, insumo_id: it.insumo_id, quantidade_usada: it.quantidade_usada }))
-        );
+        const { error: errItems } = await supabase.from("preparo_itens").insert(itens.map(it => ({ preparo_id: preparo.id, insumo_id: it.insumo_id, quantidade_usada: it.quantidade_usada })));
         if (errItems) throw errItems;
-
-        // Executar produção inicial atomicamente
-        const { data: result, error: errProd } = await supabase
-          .rpc("executar_producao_preparo", {
-            p_preparo_id: preparo.id,
-            p_quantidade: qtdInicial,
-            p_usuario_id: usuario!.id,
-          } as any);
+        const { error: errProd } = await supabase.rpc("executar_producao_preparo", { p_preparo_id: preparo.id, p_quantidade: qtdInicial, p_usuario_id: usuario!.id } as any);
         if (errProd) {
-          // Rollback manual: deletar o preparo criado
           await supabase.from("preparos").delete().eq("id", preparo.id);
           throw new Error(errProd.message);
         }
@@ -219,14 +221,9 @@ export default function Preparos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  // ── Produzir Mais mutation ──
   const produzirMaisMutation = useMutation({
     mutationFn: async ({ preparoId, quantidade, usuarioId }: { preparoId: string; quantidade: number; usuarioId: string }) => {
-      const { error } = await supabase.rpc("executar_producao_preparo", {
-        p_preparo_id: preparoId,
-        p_quantidade: quantidade,
-        p_usuario_id: usuarioId,
-      } as any);
+      const { error } = await supabase.rpc("executar_producao_preparo", { p_preparo_id: preparoId, p_quantidade: quantidade, p_usuario_id: usuarioId } as any);
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
@@ -239,7 +236,6 @@ export default function Preparos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  // ── Delete mutation ──
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("preparos").delete().eq("id", id);
@@ -252,45 +248,27 @@ export default function Preparos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  // ── Helpers ──
+  // ── Handlers ──────────────────────────────────────────────────────────────────
+
   const resetForm = () => {
-    setDialogOpen(false);
-    setEditId(null);
-    setIsEditingRecipe(false);
-    setNome("");
-    setRendimento("");
-    setUnidade("unidade");
-    setQtdProducaoInicial("");
-    setItens([]);
-    setInsumoSel("");
-    setQtdUsada("");
-    setUnidadeInput("");
+    setDialogOpen(false); setEditId(null); setIsEditingRecipe(false);
+    setNome(""); setRendimento(""); setUnidade("unidade"); setQtdProducaoInicial("");
+    setItens([]); setInsumoSel(""); setQtdUsada(""); setUnidadeInput("");
   };
 
-  const openCreate = () => {
-    resetForm();
-    setDialogOpen(true);
-  };
+  const openCreate = () => { resetForm(); setDialogOpen(true); };
 
   const openEditRecipe = async (prep: Preparo) => {
-    setEditId(prep.id);
-    setIsEditingRecipe(true);
-    setNome(prep.nome);
-    setRendimento(String(prep.rendimento_total));
-    setUnidade(prep.unidade_medida);
-    setQtdProducaoInicial("");
-    setInsumoSel("");
-    setQtdUsada("");
+    setEditId(prep.id); setIsEditingRecipe(true); setNome(prep.nome);
+    setRendimento(String(prep.rendimento_total)); setUnidade(prep.unidade_medida);
+    setQtdProducaoInicial(""); setInsumoSel(""); setQtdUsada("");
     const loaded = await loadItens(prep.id);
     setItens(loaded);
     setDialogOpen(true);
   };
 
   const openProduzirMais = (prep: Preparo) => {
-    setProduzirPreparoId(prep.id);
-    setProduzirPreparo(prep);
-    setQtdProduzir("");
-    setProduzirOpen(true);
+    setProduzirPreparoId(prep.id); setProduzirPreparo(prep); setQtdProduzir(""); setProduzirOpen(true);
   };
 
   const addItem = () => {
@@ -303,43 +281,24 @@ export default function Preparos() {
     const unidadeUsada = unidadeInput || unidadeBase;
     const qtdConvertida = converterParaBase(qtd, unidadeBase, unidadeUsada);
     setItens(prev => [...prev, { insumo_id: insumoSel, quantidade_usada: qtdConvertida, insumo: ins }]);
-    setInsumoSel("");
-    setQtdUsada("");
-    setUnidadeInput("");
+    setInsumoSel(""); setQtdUsada(""); setUnidadeInput("");
   };
 
   const removeItem = (insumo_id: string) => setItens(prev => prev.filter(i => i.insumo_id !== insumo_id));
 
   const updateItemQtd = (insumo_id: string, val: string) => {
     const v = parseFloat(val);
-    setItens(prev => prev.map(i =>
-      i.insumo_id === insumo_id ? { ...i, quantidade_usada: isNaN(v) ? 0 : v } : i
-    ));
+    setItens(prev => prev.map(i => i.insumo_id === insumo_id ? { ...i, quantidade_usada: isNaN(v) ? 0 : v } : i));
   };
 
-  // ── Preview: what can be produced with current stock ──
-  const calcMaxProducao = (items: PreparoItem[], rend: number): number => {
-    if (!items.length || rend <= 0) return 0;
-    let maxFactor = Infinity;
-    for (const it of items) {
-      const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
-      if (!ins || !ins.controla_estoque) continue;
-      const qtdPorRend = it.quantidade_usada / rend;
-      if (qtdPorRend > 0) maxFactor = Math.min(maxFactor, ins.estoque_atual / qtdPorRend);
-    }
-    return maxFactor === Infinity ? Infinity : maxFactor;
-  };
+  // ── Guards ────────────────────────────────────────────────────────────────────
 
-  // ── Guards ──
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <p className="text-muted-foreground">Carregando...</p>
-    </div>
-  );
+  if (loading) return <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-zinc-500 font-bold uppercase tracking-widest">A Carregar...</div>;
   if (!usuario) return <Navigate to="/login" replace />;
   if (usuario.tipo !== "admin") return <Navigate to="/" replace />;
 
-  // ── Derived values for form ──
+  // ── Derived ───────────────────────────────────────────────────────────────────
+
   const custoTotalForm = itens.reduce((acc, it) => {
     const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
     return acc + (ins?.custo_unitario_atual ?? 0) * it.quantidade_usada;
@@ -347,482 +306,374 @@ export default function Preparos() {
   const rendNum = parseFloat(rendimento) || 0;
   const custoUnitForm = rendNum > 0 ? custoTotalForm / rendNum : 0;
   const selectedInsumo = insumos.find(i => i.id === insumoSel);
-
-  // Preview for "Produzir Mais"
   const qtdProdNum = parseFloat(qtdProduzir) || 0;
-  const fatorProd = produzirPreparo && produzirPreparo.rendimento_total > 0
-    ? qtdProdNum / produzirPreparo.rendimento_total : 0;
-
-  // Preview: insumos necessários para a produção solicitada
-  const insumosNecessarios = produzirPreparoId ? [] : [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b px-4 py-3 flex items-center gap-3">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20">
+
+      {/* Header */}
+      <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-10 px-6 py-4 flex items-center gap-4">
         <Link to="/configuracoes">
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
+          <ButtonOS variant="outline" size="icon" className="h-10 w-10 shrink-0 border-white/10 rounded-xl">
+            <ArrowLeft className="h-5 w-5" />
+          </ButtonOS>
         </Link>
-        <h1 className="text-xl font-bold text-foreground flex-1">Preparos</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-white tracking-tight">Fichas Técnicas & Preparos</h1>
+          <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-widest mt-0.5">Criação e Gestão de Subprodutos</p>
+        </div>
         {insumos.length > 0 && (
-          <Button size="sm" onClick={openCreate}>
-            <Plus className="h-4 w-4 mr-1" /> Novo Preparo
-          </Button>
+          <ButtonOS size="sm" onClick={openCreate} className="gap-2 shrink-0">
+            <Plus className="h-4 w-4" /> Novo Preparo
+          </ButtonOS>
         )}
       </header>
 
-      <div className="max-w-2xl mx-auto p-4 space-y-4">
+      <main className="max-w-4xl mx-auto p-6 space-y-6">
 
-        {/* ── Empty insumos warning ── */}
+        {/* Empty state: sem insumos */}
         {insumos.length === 0 && (
-          <Card className="border-dashed">
-            <CardContent className="py-10 flex flex-col items-center gap-3 text-center">
-              <AlertCircle className="h-10 w-10 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">Nenhum insumo cadastrado</p>
-              <p className="text-xs text-muted-foreground">
-                Cadastre pelo menos um insumo antes de criar um preparo.
-              </p>
-              <Link to="/configuracoes">
-                <Button size="sm" variant="outline">Ir para Configurações → Insumos</Button>
-              </Link>
-            </CardContent>
-          </Card>
+          <CardOS variant="dashed" className="py-20 flex flex-col items-center gap-3 text-center bg-[#141414]/30 border-white/10">
+            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-2">
+              <AlertCircle className="h-8 w-8 text-zinc-500" />
+            </div>
+            <p className="text-lg font-extrabold text-white tracking-tight">Nenhum Insumo Cadastrado</p>
+            <p className="text-sm font-medium text-zinc-400 max-w-sm leading-relaxed mb-4">Para criar preparos e receitas, precisa de ter pelo menos um insumo no sistema.</p>
+            <Link to="/configuracoes"><ButtonOS variant="outline">Ir para Configurações → Insumos</ButtonOS></Link>
+          </CardOS>
         )}
 
-        {/* ── List ── */}
+        {/* Lista de preparos */}
         {insumos.length > 0 && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <FlaskConical className="h-4 w-4 text-primary" />
-                Preparos Cadastrados
-                {preparos.length > 0 && (
-                  <Badge variant="secondary" className="ml-1">{preparos.length}</Badge>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          <CardOS className="p-0 overflow-hidden flex flex-col border-zinc-800 bg-[#141414]/80">
+            <div className="p-5 border-b border-white/5 flex justify-between items-center bg-[#141414]">
+              <div>
+                <h3 className="text-white font-extrabold tracking-tight flex items-center gap-2">
+                  <FlaskConical className="h-5 w-5 text-[#a3e635]" /> Preparos Cadastrados
+                </h3>
+                <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold mt-1">({preparos.length} itens)</p>
+              </div>
+            </div>
+
+            <div className="p-4 space-y-3">
               {isLoading ? (
-                <p className="text-sm text-muted-foreground text-center py-4">Carregando...</p>
+                <div className="py-12 flex justify-center"><p className="text-zinc-500 font-bold uppercase tracking-widest text-xs animate-pulse">A Carregar Receitas...</p></div>
               ) : preparos.length === 0 ? (
-                <div className="text-center py-8 space-y-2">
-                  <Package className="h-10 w-10 text-muted-foreground mx-auto" />
-                  <p className="text-sm text-muted-foreground">Nenhum preparo criado ainda.</p>
-                  <p className="text-xs text-muted-foreground">Clique em "Novo Preparo" para começar.</p>
+                <div className="text-center py-12 px-4 space-y-4">
+                  <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto"><Layers className="h-8 w-8 text-zinc-600" /></div>
+                  <div>
+                    <p className="text-base font-extrabold text-white">Nenhum Preparo</p>
+                    <p className="text-xs font-medium text-zinc-500 mt-2 max-w-sm mx-auto leading-relaxed">Transforme os seus insumos em preparos (ex: Massa, Molhos) para agilizar o controle de estoque e custo.</p>
+                  </div>
                 </div>
               ) : (
-                <div className="space-y-1">
-                  {preparos.map((prep, i) => {
-                    const expanded = expandedId === prep.id;
-                    const estoqueAtual = Number(prep.estoque_atual ?? 0);
-                    const estoqueAlerta = estoqueAtual < prep.rendimento_total * 0.5;
-                    return (
-                      <div key={prep.id}>
-                        {i > 0 && <Separator className="my-1" />}
-                        <div
-                          className="py-2 cursor-pointer"
-                          onClick={() => setExpandedId(expanded ? null : prep.id)}
-                        >
-                          <div className="flex items-center gap-3">
-                            <FlaskConical className="h-4 w-4 shrink-0 text-primary" />
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-foreground">{prep.nome}</p>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <p className="text-xs text-muted-foreground">
-                                  Estoque: {formatQtdDisplay(estoqueAtual, prep.unidade_medida)}
-                                </p>
-                                {estoqueAlerta && (
-                                  <span className="text-xs text-destructive flex items-center gap-0.5">
-                                    <AlertTriangle className="h-3 w-3" /> baixo
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-xs font-semibold text-foreground bg-secondary rounded px-2 py-0.5">
-                                R$ {Number(prep.custo_unitario_calculado).toFixed(2)}/{prep.unidade_medida}
+                preparos.map((prep) => {
+                  const expanded = expandedId === prep.id;
+                  const estoqueAtual = Number(prep.estoque_atual ?? 0);
+                  const estoqueAlerta = estoqueAtual < prep.rendimento_total * 0.5;
+
+                  return (
+                    <div key={prep.id} className={`rounded-2xl border transition-colors ${expanded ? "bg-[#1a1a1a] border-white/10" : "bg-black/20 border-white/5 hover:border-white/10"}`}>
+                      <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer" onClick={() => setExpandedId(expanded ? null : prep.id)}>
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border ${expanded ? "bg-[#a3e635]/10 text-[#a3e635] border-[#a3e635]/20" : "bg-white/5 text-zinc-400 border-white/5"}`}>
+                            <FlaskConical className="h-5 w-5" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-base font-bold text-white truncate">{prep.nome}</p>
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                Stock: <strong className={estoqueAlerta ? "text-red-400" : "text-white"}>{formatQtdDisplay(estoqueAtual, prep.unidade_medida)}</strong>
                               </span>
-                              {expanded
-                                ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                                : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                              }
+                              {estoqueAlerta && <BadgeOS variant="danger" className="text-[8px] px-1.5 py-0">BAIXO</BadgeOS>}
                             </div>
                           </div>
                         </div>
+                        <div className="flex items-center gap-3 shrink-0 pl-14 sm:pl-0">
+                          <span className="text-xs font-extrabold text-[#a3e635] bg-[#a3e635]/10 px-3 py-1.5 rounded-lg">
+                            R$ {Number(prep.custo_unitario_calculado).toFixed(2)} / {prep.unidade_medida}
+                          </span>
+                          <div className="w-8 h-8 rounded-full flex items-center justify-center bg-white/5 text-zinc-400">
+                            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                          </div>
+                        </div>
+                      </div>
 
-                        {expanded && (
-                          <div className="ml-7 mb-2 space-y-2 pb-1">
-                            <div className="grid grid-cols-2 gap-2 text-xs bg-muted rounded-md p-2">
-                              <div><span className="text-muted-foreground">Unidade base:</span> <span className="font-medium">{prep.unidade_medida}</span></div>
-                              <div><span className="text-muted-foreground">Rendimento base:</span> <span className="font-medium">{formatQtdDisplay(prep.rendimento_total, prep.unidade_medida)}</span></div>
-                              <div><span className="text-muted-foreground">Estoque atual:</span> <span className={`font-medium ${estoqueAlerta ? "text-destructive" : ""}`}>{formatQtdDisplay(estoqueAtual, prep.unidade_medida)}</span></div>
-                              <div><span className="text-muted-foreground">Custo unitário:</span> <span className="font-medium">R$ {Number(prep.custo_unitario_calculado).toFixed(4)}/{prep.unidade_medida}</span></div>
+                      {expanded && (
+                        <div className="px-4 pb-4 pt-2">
+                          <div className="border-t border-white/5 pt-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-5">
+                              {[
+                                { label: "Unidade Base", value: prep.unidade_medida, color: "" },
+                                { label: "Rend. Base", value: formatQtdDisplay(prep.rendimento_total, prep.unidade_medida), color: "" },
+                                { label: "Stock Atual", value: formatQtdDisplay(estoqueAtual, prep.unidade_medida), color: estoqueAlerta ? "text-red-400" : "text-white" },
+                                { label: "Custo/Un", value: `R$ ${Number(prep.custo_unitario_calculado).toFixed(4)}`, color: "text-[#a3e635]", labelColor: "text-[#a3e635]" },
+                              ].map(({ label, value, color, labelColor }) => (
+                                <div key={label} className="bg-[#141414] p-3 rounded-xl border border-white/5">
+                                  <span className={`block text-[10px] font-bold uppercase tracking-widest mb-1 ${(labelColor as string) || "text-zinc-500"}`}>{label}</span>
+                                  <span className={`font-bold ${color || "text-white"}`}>{value}</span>
+                                </div>
+                              ))}
                             </div>
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                size="sm" variant="default" className="gap-1 whitespace-nowrap"
-                                onClick={(e) => { e.stopPropagation(); openProduzirMais(prep); }}
-                              >
-                                <Play className="h-3.5 w-3.5 shrink-0" /> Produzir Mais
-                              </Button>
-                              <Button
-                                size="sm" variant="outline" className="gap-1 whitespace-nowrap"
-                                onClick={(e) => { e.stopPropagation(); openEditRecipe(prep); }}
-                              >
-                                <Pencil className="h-3.5 w-3.5 shrink-0" /> Editar Receita
-                              </Button>
-                              <Button
-                                size="sm" variant="destructive" className="gap-1 whitespace-nowrap"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (confirm(`Excluir "${prep.nome}"? Esta ação não pode ser desfeita.`)) deleteMutation.mutate(prep.id);
-                                }}
+                            <div className="flex flex-wrap items-center gap-3">
+                              <ButtonOS size="sm" onClick={() => openProduzirMais(prep)} className="gap-2">
+                                <Play className="h-4 w-4" /> Nova Produção
+                              </ButtonOS>
+                              <ButtonOS size="sm" variant="outline" onClick={() => openEditRecipe(prep)} className="gap-2 border-white/10 text-white">
+                                <Pencil className="h-4 w-4 text-zinc-400" /> Editar Receita
+                              </ButtonOS>
+                              <ButtonOS size="sm" variant="outline" className="gap-2 border-red-500/20 text-red-400 hover:bg-red-500/10 ml-auto"
+                                onClick={() => { if (confirm(`Deseja mesmo excluir "${prep.nome}"?`)) deleteMutation.mutate(prep.id); }}
                                 disabled={deleteMutation.isPending}
                               >
-                                <Trash2 className="h-3.5 w-3.5 shrink-0" /> Excluir
-                              </Button>
+                                <Trash2 className="h-4 w-4" /> Excluir
+                              </ButtonOS>
                             </div>
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </CardOS>
         )}
-      </div>
+      </main>
 
-      {/* ═══════════════════ Dialog: Criar / Editar Receita ═══════════════════ */}
-      <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) resetForm(); }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FlaskConical className="h-4 w-4 text-primary" />
-              {isEditingRecipe ? "Editar Receita do Preparo" : "Novo Preparo"}
-            </DialogTitle>
-          </DialogHeader>
+      {/* ── Modal: Criar / Editar Receita ─────────────────────────────────────── */}
+      <ModalOS
+        open={dialogOpen}
+        onClose={resetForm}
+        title={isEditingRecipe ? "Editar Ficha Técnica" : "Nova Ficha Técnica"}
+        headerIcon={FlaskConical}
+        footer={
+          <>
+            <ButtonOS variant="ghost" onClick={resetForm}>Cancelar</ButtonOS>
+            <ButtonOS onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="sm:w-auto w-full">
+              {saveMutation.isPending ? "A Guardar..." : isEditingRecipe ? "Guardar Alterações" : "Criar & Produzir"}
+            </ButtonOS>
+          </>
+        }
+      >
+        {isEditingRecipe && (
+          <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/20 rounded-xl p-4">
+            <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" />
+            <p className="text-xs font-medium text-amber-100/80 leading-relaxed">As alterações na receita afetarão <strong>apenas as produções futuras</strong>. O stock atual não será recalculado.</p>
+          </div>
+        )}
 
-          {isEditingRecipe && (
-            <div className="flex items-start gap-2 bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2 text-xs text-destructive">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <p>Alterações na receita afetarão apenas produções futuras. Produções já realizadas não serão alteradas.</p>
-            </div>
-          )}
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <LabelOS>Nome do Preparo</LabelOS>
+            <InputOS value={nome} onChange={(e: any) => setNome(e.target.value)} placeholder="Ex: Base para Pizzas" maxLength={120} />
+          </div>
 
-          <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-5">
-            {/* Nome */}
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Nome do preparo</Label>
-              <Input
-                value={nome}
-                onChange={e => setNome(e.target.value)}
-                placeholder="Ex: Recheio de Frango"
-                required maxLength={120}
-              />
+              <LabelOS>Unidade Base</LabelOS>
+              <SelectOS value={unidade} onChange={setUnidade} options={UNIDADES.map(u => ({ value: u, label: u.toUpperCase() }))} placeholder="Selecione" />
             </div>
-
-            {/* Unidade + Rendimento */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Unidade de rendimento</Label>
-                <Select value={unidade} onValueChange={setUnidade}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {UNIDADES.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Rendimento base ({unidade})</Label>
-                <Input
-                  type="number" step="0.001" min="0.001"
-                  value={rendimento}
-                  onChange={e => setRendimento(e.target.value)}
-                  placeholder={`Ex: 5 ${unidade}`}
-                  required
-                />
-              </div>
+            <div className="space-y-2">
+              <LabelOS>Rendimento (Por Lote)</LabelOS>
+              <InputOS type="number" step="0.001" min="0.001" value={rendimento} onChange={(e: any) => setRendimento(e.target.value)} placeholder="Ex: 5" />
             </div>
+          </div>
 
-            {/* Produção inicial (somente ao criar) */}
-            {!isEditingRecipe && (
-              <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
-                <Label className="text-sm font-semibold text-primary">
-                  Produção inicial ({unidade})
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  Informe a quantidade que você já produziu. Os insumos serão debitados automaticamente.
-                </p>
-                <Input
-                  type="number" step="0.001" min="0.001"
-                  value={qtdProducaoInicial}
-                  onChange={e => setQtdProducaoInicial(e.target.value)}
-                  placeholder={`Ex: 5 ${unidade}`}
-                  required
-                />
-                {itens.length > 0 && rendNum > 0 && qtdProducaoInicial && (
-                  <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
-                    <p className="font-medium">Insumos que serão debitados:</p>
+          {!isEditingRecipe && (
+            <div className="p-5 rounded-2xl bg-[#a3e635]/5 border border-[#a3e635]/20 space-y-4">
+              <div>
+                <LabelOS className="text-[#a3e635]">Estoque Inicial Produzido ({unidade})</LabelOS>
+                <p className="text-[10px] font-medium text-zinc-400 leading-relaxed mb-3">Para iniciar, informe quanto produziu agora. Os insumos serão deduzidos do inventário automaticamente.</p>
+                <InputOS type="number" step="0.001" min="0.001" value={qtdProducaoInicial} onChange={(e: any) => setQtdProducaoInicial(e.target.value)} placeholder="Ex: 10" className="text-lg font-bold" />
+              </div>
+              {itens.length > 0 && rendNum > 0 && qtdProducaoInicial && (
+                <div className="pt-3 border-t border-white/5">
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Insumos que serão deduzidos:</p>
+                  <div className="space-y-1.5">
                     {itens.map(it => {
                       const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
                       const fator = (parseFloat(qtdProducaoInicial) || 0) / rendNum;
                       const qtdNec = it.quantidade_usada * fator;
                       const semEstoque = ins?.controla_estoque && (ins?.estoque_atual ?? 0) < qtdNec;
                       return (
-                        <p key={it.insumo_id} className={semEstoque ? "text-destructive" : ""}>
-                          • {ins?.nome ?? "?"}: {ins ? formatQtdDisplay(qtdNec, ins.unidade_medida) : qtdNec.toFixed(3)}
-                          {semEstoque && ins && ` (disponível: ${formatQtdDisplay(ins.estoque_atual, ins.unidade_medida)})`}
-                        </p>
+                        <div key={it.insumo_id} className="flex justify-between items-center text-xs">
+                          <span className={semEstoque ? "text-red-400 font-medium" : "text-zinc-300"}>{ins?.nome ?? "?"}</span>
+                          <span className={`font-bold ${semEstoque ? "text-red-400" : "text-white"}`}>
+                            -{ins ? formatQtdDisplay(qtdNec, ins.unidade_medida) : qtdNec.toFixed(3)}{semEstoque && " (Sem Stock)"}
+                          </span>
+                        </div>
                       );
                     })}
                   </div>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
+          )}
 
-            <Separator />
-
-            {/* Add ingredient */}
-            <div className="rounded-lg border p-3 space-y-3">
-              <p className="text-sm font-medium text-foreground">Adicionar insumo</p>
-              <div className="space-y-2">
-                <Label className="text-xs">Insumo</Label>
-                <Select value={insumoSel} onValueChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o insumo" /></SelectTrigger>
-                  <SelectContent>
-                    {insumos
-                      .filter(i => !itens.some(it => it.insumo_id === i.id))
-                      .map(i => (
-                        <SelectItem key={i.id} value={i.id}>
-                          {i.nome} · R$ {i.custo_unitario_atual.toFixed(2)}/{i.unidade_medida}
-                          {i.controla_estoque ? ` (est: ${Number(i.estoque_atual).toFixed(2)})` : ""}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex gap-2">
-                <div className="flex-1 space-y-2">
-                  <Label className="text-xs">Quantidade</Label>
-                  <Input
-                    type="number" step="0.001" min="0.001"
-                    value={qtdUsada}
-                    onChange={e => setQtdUsada(e.target.value)}
-                    placeholder="Ex: 150"
-                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addItem(); } }}
+          {/* Composição */}
+          <div className="space-y-4 pt-2">
+            <h4 className="text-sm font-extrabold text-white tracking-tight border-b border-white/5 pb-2">Composição da Receita</h4>
+            <div className="grid grid-cols-[1fr_auto] gap-3 items-end bg-[#141414] p-4 rounded-2xl border border-white/5">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <LabelOS>Ingrediente</LabelOS>
+                  <SelectOS
+                    value={insumoSel}
+                    onChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}
+                    placeholder="Procurar insumo..."
+                    options={insumos.filter(i => !itens.some(it => it.insumo_id === i.id)).map(i => ({ value: i.id, label: `${i.nome} (R$ ${i.custo_unitario_atual.toFixed(2)}/${i.unidade_medida})` }))}
                   />
                 </div>
-
-                {selectedInsumo && (() => {
-                  const opts = getUnidadesInput(selectedInsumo.unidade_medida);
-                  const currentUnit = unidadeInput || opts[0];
-                  if (opts.length === 1) {
-                    return (
-                      <div className="space-y-2">
-                        <Label className="text-xs">Unidade</Label>
-                        <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground">{opts[0]}</div>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div className="space-y-2">
-                      <Label className="text-xs">Unidade</Label>
-                      <Select value={currentUnit} onValueChange={setUnidadeInput}>
-                        <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {opts.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  );
-                })()}
-
-                {insumoSel && qtdUsada && selectedInsumo && (
+                <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label className="text-xs">Custo parcial</Label>
-                    <div className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm font-medium whitespace-nowrap">
-                      R$ {(selectedInsumo.custo_unitario_atual * converterParaBase(parseFloat(qtdUsada) || 0, selectedInsumo.unidade_medida, unidadeInput || getUnidadesInput(selectedInsumo.unidade_medida)[0])).toFixed(2)}
-                    </div>
+                    <LabelOS>Qtd. na Receita</LabelOS>
+                    <InputOS type="number" step="0.001" min="0.001" value={qtdUsada} onChange={(e: any) => setQtdUsada(e.target.value)} placeholder="0" />
                   </div>
-                )}
+                  {selectedInsumo && (() => {
+                    const opts = getUnidadesInput(selectedInsumo.unidade_medida);
+                    const currentUnit = unidadeInput || opts[0];
+                    if (opts.length === 1) return (
+                      <div className="space-y-2"><LabelOS>Medida</LabelOS><div className="flex h-12 items-center rounded-2xl border border-white/5 bg-black/20 px-4 text-sm font-bold text-zinc-500 uppercase">{opts[0]}</div></div>
+                    );
+                    return (
+                      <div className="space-y-2"><LabelOS>Medida</LabelOS><SelectOS value={currentUnit} onChange={setUnidadeInput} options={opts.map(o => ({ value: o, label: o }))} placeholder="" /></div>
+                    );
+                  })()}
+                </div>
               </div>
-
-              <Button
-                type="button" size="sm" variant="outline" className="w-full"
-                onClick={addItem} disabled={!insumoSel || !qtdUsada}
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
-              </Button>
+              <div className="h-full flex items-end">
+                <ButtonOS type="button" onClick={addItem} disabled={!insumoSel || !qtdUsada} className="h-[104px] w-14 rounded-2xl p-0">
+                  <Plus className="h-6 w-6" />
+                </ButtonOS>
+              </div>
             </div>
 
-            {/* Ingredient list */}
             {itens.length > 0 && (
               <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">Insumos do preparo</p>
                 {itens.map((it) => {
                   const ins = insumos.find(i => i.id === it.insumo_id) ?? it.insumo;
                   const custoP = (ins?.custo_unitario_atual ?? 0) * it.quantidade_usada;
                   return (
-                    <div key={it.insumo_id} className="flex items-center gap-2 text-sm">
+                    <div key={it.insumo_id} className="flex items-center gap-3 bg-black/20 border border-white/5 p-3 rounded-xl">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground truncate">{ins?.nome ?? "—"}</p>
-                        <p className="text-xs text-muted-foreground">R$ {custoP.toFixed(2)}</p>
+                        <p className="font-bold text-white text-sm truncate">{ins?.nome ?? "—"}</p>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">R$ {custoP.toFixed(2)}</p>
                       </div>
-                      <Input
-                        type="number" step="0.001" min="0.001"
-                        value={String(it.quantidade_usada)}
-                        onChange={e => updateItemQtd(it.insumo_id, e.target.value)}
-                        className="w-24 h-8 text-sm"
-                      />
-                      <span className="text-xs text-muted-foreground w-10 shrink-0">{ins?.unidade_medida}</span>
-                      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => removeItem(it.insumo_id)}>
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <InputOS type="number" step="0.001" min="0.001" value={String(it.quantidade_usada)} onChange={(e: any) => updateItemQtd(it.insumo_id, e.target.value)} className="w-20 h-10 text-center px-1" />
+                        <span className="text-[10px] font-bold text-zinc-600 uppercase w-6">{ins?.unidade_medida}</span>
+                        <button type="button" onClick={() => removeItem(it.insumo_id)} className="w-8 h-8 flex items-center justify-center rounded-full text-red-400 hover:bg-red-500/20 transition-colors"><Trash2 className="h-4 w-4" /></button>
+                      </div>
                     </div>
                   );
                 })}
               </div>
             )}
 
-            {/* Cost summary */}
             {itens.length > 0 && (
-              <>
-                <Separator />
-                <div className="bg-muted rounded-md p-3 space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Custo total (receita base)</span>
-                    <span className="font-semibold text-foreground">R$ {custoTotalForm.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Rendimento base</span>
-                    <span className="font-semibold text-foreground">{rendNum > 0 ? `${rendNum} ${unidade}` : "—"}</span>
-                  </div>
-                  <Separator />
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground font-medium">Custo por {unidade || "un"}</span>
-                    <span className="font-bold text-foreground">
-                      {rendNum > 0 ? `R$ ${custoUnitForm.toFixed(2)}` : "—"}
-                    </span>
-                  </div>
+              <div className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-3">
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-zinc-400 font-medium">Custo Total do Lote</span>
+                  <span className="font-bold text-white">R$ {custoTotalForm.toFixed(2)}</span>
                 </div>
-              </>
+                <div className="h-px w-full bg-white/5" />
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635]">Custo Unitário (por {unidade || "un"})</span>
+                  <span className="text-xl font-extrabold text-[#a3e635]">{rendNum > 0 ? `R$ ${custoUnitForm.toFixed(2)}` : "—"}</span>
+                </div>
+              </div>
             )}
+          </div>
+        </div>
+      </ModalOS>
 
-            <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
-              {saveMutation.isPending
-                ? "Salvando..."
-                : isEditingRecipe
-                  ? "Salvar alterações na receita"
-                  : "Salvar e Produzir"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* ═══════════════════ Dialog: Produzir Mais ════════════════════════════ */}
-      <Dialog open={produzirOpen} onOpenChange={(o) => { if (!o) { setProduzirOpen(false); setQtdProduzir(""); } }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Play className="h-4 w-4 text-primary" />
-              Produzir Mais: {produzirPreparo?.nome}
-            </DialogTitle>
-          </DialogHeader>
-
-          {produzirPreparo && (
-            <div className="space-y-4">
-              <div className="bg-muted rounded-md p-3 text-xs space-y-1">
-                <p><span className="text-muted-foreground">Estoque atual:</span> <span className="font-semibold">{formatQtdDisplay(Number(produzirPreparo.estoque_atual), produzirPreparo.unidade_medida)}</span></p>
-                <p><span className="text-muted-foreground">Rendimento base da receita:</span> <span className="font-semibold">{formatQtdDisplay(produzirPreparo.rendimento_total, produzirPreparo.unidade_medida)}</span></p>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Quantidade a produzir ({produzirPreparo.unidade_medida})</Label>
-                <Input
-                  type="number" step="0.001" min="0.001"
-                  value={qtdProduzir}
-                  onChange={e => setQtdProduzir(e.target.value)}
-                  placeholder={`Ex: ${produzirPreparo.rendimento_total}`}
-                  autoFocus
-                />
-              </div>
-
-              {/* Preview dos insumos necessários */}
-              {qtdProdNum > 0 && produzirPreparo.rendimento_total > 0 && (
-                <div className="rounded-md border p-3 space-y-1.5 text-xs">
-                  <p className="font-medium text-foreground">Insumos necessários:</p>
-                  <InsumoPreview
-                    preparoId={produzirPreparoId!}
-                    qtdProduzir={qtdProdNum}
-                    rendimentoBase={produzirPreparo.rendimento_total}
-                    insumos={insumos}
-                  />
+      {/* ── Modal: Produzir Mais ──────────────────────────────────────────────── */}
+      <ModalOS
+        open={produzirOpen}
+        onClose={() => { setProduzirOpen(false); setQtdProduzir(""); }}
+        title={`Produzir: ${produzirPreparo?.nome}`}
+        headerIcon={Play}
+        footer={
+          <>
+            <ButtonOS variant="ghost" onClick={() => { setProduzirOpen(false); setQtdProduzir(""); }}>Cancelar</ButtonOS>
+            <ButtonOS
+              onClick={() => {
+                if (!qtdProdNum || qtdProdNum <= 0) { toast.error("Informe uma quantidade válida"); return; }
+                produzirMaisMutation.mutate({ preparoId: produzirPreparoId!, quantidade: qtdProdNum, usuarioId: usuario!.id });
+              }}
+              disabled={produzirMaisMutation.isPending || !qtdProduzir}
+              className="sm:w-auto w-full"
+            >
+              {produzirMaisMutation.isPending ? "A Processar..." : "Registar Produção"}
+            </ButtonOS>
+          </>
+        }
+      >
+        {produzirPreparo && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                { label: "Rend. Receita", value: formatQtdDisplay(produzirPreparo.rendimento_total, produzirPreparo.unidade_medida) },
+                { label: "Stock Atual", value: formatQtdDisplay(Number(produzirPreparo.estoque_atual), produzirPreparo.unidade_medida) },
+              ].map(({ label, value }) => (
+                <div key={label} className="bg-[#141414] border border-white/5 rounded-2xl p-4">
+                  <span className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{label}</span>
+                  <span className="font-extrabold text-white text-lg">{value}</span>
                 </div>
-              )}
-
-              <Button
-                className="w-full"
-                onClick={() => {
-                  if (!qtdProdNum || qtdProdNum <= 0) { toast.error("Informe uma quantidade válida"); return; }
-                  produzirMaisMutation.mutate({
-                    preparoId: produzirPreparoId!,
-                    quantidade: qtdProdNum,
-                    usuarioId: usuario!.id,
-                  });
-                }}
-                disabled={produzirMaisMutation.isPending || !qtdProduzir}
-              >
-                {produzirMaisMutation.isPending ? "Produzindo..." : "Confirmar Produção"}
-              </Button>
+              ))}
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            <div className="space-y-3">
+              <LabelOS>Quanto produziu agora? ({produzirPreparo.unidade_medida})</LabelOS>
+              <InputOS type="number" step="0.001" min="0.001" value={qtdProduzir} onChange={(e: any) => setQtdProduzir(e.target.value)} placeholder={`Ex: ${produzirPreparo.rendimento_total}`} className="text-2xl h-16 font-extrabold" autoFocus />
+            </div>
+            {qtdProdNum > 0 && produzirPreparo.rendimento_total > 0 && (
+              <div className="border border-white/10 bg-black/20 rounded-2xl p-5">
+                <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-4">Ingredientes que serão consumidos</h4>
+                <div className="space-y-3">
+                  <InsumoPreview preparoId={produzirPreparoId!} qtdProduzir={qtdProdNum} rendimentoBase={produzirPreparo.rendimento_total} insumos={insumos} />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </ModalOS>
     </div>
   );
 }
 
-// ─── Sub-component: Preview dos insumos para produção ────────────────────────
+// ─── Sub-component: Preview de insumos ───────────────────────────────────────
 
-function InsumoPreview({
-  preparoId, qtdProduzir, rendimentoBase, insumos
-}: {
-  preparoId: string;
-  qtdProduzir: number;
-  rendimentoBase: number;
-  insumos: Insumo[];
-}) {
+function InsumoPreview({ preparoId, qtdProduzir, rendimentoBase, insumos }: { preparoId: string; qtdProduzir: number; rendimentoBase: number; insumos: Insumo[] }) {
   const fator = qtdProduzir / rendimentoBase;
 
-  const { data: items = [] } = useQuery({
+  const { data: items = [], isLoading } = useQuery({
     queryKey: ["preparo-itens-preview", preparoId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("preparo_itens")
-        .select("insumo_id, quantidade_usada")
-        .eq("preparo_id", preparoId);
+      const { data, error } = await supabase.from("preparo_itens").select("insumo_id, quantidade_usada").eq("preparo_id", preparoId);
       if (error) throw error;
       return data;
     },
   });
 
-  if (!items.length) return <p className="text-muted-foreground">Nenhum insumo carregado.</p>;
+  if (isLoading) return <p className="text-xs font-bold text-zinc-600 uppercase tracking-widest animate-pulse">A calcular...</p>;
+  if (!items.length) return <p className="text-xs font-medium text-zinc-500">Sem insumos registados nesta receita.</p>;
 
   return (
     <>
-      {items.map((it) => {
+      {items.map((it: any) => {
         const ins = insumos.find(i => i.id === it.insumo_id);
         const qtdNec = it.quantidade_usada * fator;
         const semEstoque = ins?.controla_estoque && (ins?.estoque_atual ?? 0) < qtdNec;
         return (
-          <div key={it.insumo_id} className={`flex justify-between ${semEstoque ? "text-destructive" : "text-foreground"}`}>
-            <span>{ins?.nome ?? it.insumo_id}</span>
-            <span className="font-medium">
-              {ins ? formatQtdDisplay(qtdNec, ins.unidade_medida) : `${qtdNec.toFixed(3)}`}
-              {semEstoque && ins && ` ⚠ (disp: ${formatQtdDisplay(ins.estoque_atual, ins.unidade_medida)})`}
-            </span>
+          <div key={it.insumo_id} className="flex justify-between items-center text-sm border-b border-white/5 pb-2 last:border-0 last:pb-0">
+            <span className={semEstoque ? "text-red-400 font-bold" : "text-zinc-300 font-medium"}>{ins?.nome ?? "Desconhecido"}</span>
+            <div className="text-right">
+              <span className={`font-extrabold ${semEstoque ? "text-red-400" : "text-white"}`}>
+                {ins ? formatQtdDisplay(qtdNec, ins.unidade_medida) : `${qtdNec.toFixed(3)}`}
+              </span>
+              {semEstoque && ins && <p className="text-[10px] font-bold text-red-500/70 uppercase tracking-widest mt-0.5">Disp: {formatQtdDisplay(ins.estoque_atual, ins.unidade_medida)}</p>}
+            </div>
           </div>
         );
       })}
