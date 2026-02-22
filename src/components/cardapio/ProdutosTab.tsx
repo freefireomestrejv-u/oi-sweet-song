@@ -10,6 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Plus, Pencil, FlaskConical, TrendingUp, GripVertical } from "lucide-react";
+import { formatBRL } from "@/utils/format";
 import FichaTecnicaModal, { Ingrediente } from "./FichaTecnicaModal";
 import {
   DndContext,
@@ -332,7 +333,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                         <p className="text-sm font-medium">Ficha Técnica</p>
                         <p className="text-xs text-muted-foreground">
                           {ingredientesPendentes.length > 0 || (editId && custoInsumos > 0)
-                            ? `Custo calculado: R$ ${custoAtual.toFixed(2)}`
+                            ? `Custo calculado: ${formatBRL(custoAtual)}`
                             : "Nenhum ingrediente adicionado"}
                         </p>
                       </div>
@@ -356,12 +357,12 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                   <div className="rounded-xl border border-border bg-card p-3 text-sm space-y-1">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Custo</span>
-                      <span className="font-medium">R$ {custoAtual.toFixed(2)}</span>
+                      <span className="font-medium">{formatBRL(custoAtual)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Lucro estimado</span>
                       <span className={`font-bold ${lucroEstimado >= 0 ? "text-primary" : "text-destructive"}`}>
-                        R$ {lucroEstimado.toFixed(2)} ({margemEstimada.toFixed(1)}%)
+                        {formatBRL(lucroEstimado)} ({margemEstimada.toFixed(1)}%)
                       </span>
                     </div>
                   </div>
@@ -432,12 +433,12 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                         {isAdmin && (
                           <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
                             <TrendingUp className="h-3 w-3 shrink-0" />
-                            <span className="truncate">C: R${Number(custoP).toFixed(2)} · Margem: {margemP.toFixed(1)}%</span>
+                            <span className="truncate">C: {formatBRL(Number(custoP))} · Margem: {margemP.toFixed(1)}%</span>
                           </div>
                         )}
 
                         <div className="flex items-center justify-between border-t border-border/50 pt-3">
-                          <span className="text-lg font-bold text-primary whitespace-nowrap">R$ {Number(p.preco_venda).toFixed(2)}</span>
+                          <span className="text-lg font-bold text-primary whitespace-nowrap">{formatBRL(Number(p.preco_venda))}</span>
 
                           {isAdmin && (
                             <div className="flex items-center gap-1">

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Minus, Plus, ArrowLeft, CreditCard, Wallet, QrCode, Banknote, Receipt } from "lucide-react";
+import { formatBRL } from "@/utils/format";
 
 type ComandaItem = {
   id: string;
@@ -136,7 +137,7 @@ export function DividirFechamentoModal({
     const valor = parseFloat(valorInput.replace(",", "."));
     if (!metodoPagamento) { toast.error("Selecione a forma de pagamento"); return; }
     if (isNaN(valor) || valor <= 0) { toast.error("Informe um valor válido"); return; }
-    if (valor > valorRestante + 0.01) { toast.error(`Valor excede o restante (R$ ${valorRestante.toFixed(2)})`); return; }
+    if (valor > valorRestante + 0.01) { toast.error(`Valor excede o restante (${formatBRL(valorRestante)})`); return; }
     if (!caixaId) { toast.error("Abra o caixa antes de registrar pagamentos"); return; }
 
     setLoading(true);
@@ -226,16 +227,16 @@ export function DividirFechamentoModal({
         <div className="rounded-lg border bg-muted/40 p-3 space-y-1.5 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Total da comanda</span>
-            <span className="font-semibold">R$ {valorTotal.toFixed(2)}</span>
+            <span className="font-semibold">{formatBRL(valorTotal)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Já pago</span>
-            <span className="font-semibold text-primary">R$ {valorPago.toFixed(2)}</span>
+            <span className="font-semibold text-primary">{formatBRL(valorPago)}</span>
           </div>
           <div className="flex justify-between border-t pt-1.5">
             <span className="font-medium">Restante</span>
             <span className={`font-bold text-base ${valorRestante > 0 ? "text-destructive" : "text-primary"}`}>
-              R$ {valorRestante.toFixed(2)}
+              {formatBRL(valorRestante)}
             </span>
           </div>
           {comanda.status_pagamento === "parcial" && (
@@ -259,7 +260,7 @@ export function DividirFechamentoModal({
                       {new Date(p.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                  <span className="font-semibold">R$ {Number(p.valor).toFixed(2)}</span>
+                  <span className="font-semibold">{formatBRL(Number(p.valor))}</span>
                 </div>
               ))}
             </div>
@@ -306,7 +307,7 @@ export function DividirFechamentoModal({
                 max={valorRestante}
                 value={valorInput}
                 onChange={(e) => setValorInput(e.target.value)}
-                placeholder={`Máx: R$ ${valorRestante.toFixed(2)}`}
+                placeholder={`Máx: ${formatBRL(valorRestante)}`}
                 autoFocus
               />
               <div className="flex gap-2 flex-wrap">
@@ -318,7 +319,7 @@ export function DividirFechamentoModal({
                     className="text-xs"
                     onClick={() => setValorInput(v.toFixed(2))}
                   >
-                    {i === 0 ? "Metade" : "Total"} (R$ {v.toFixed(2)})
+                    {i === 0 ? "Metade" : "Total"} ({formatBRL(v)})
                   </Button>
                 ))}
               </div>
@@ -367,7 +368,7 @@ export function DividirFechamentoModal({
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{item.nome_produto}</p>
                       <p className="text-xs text-muted-foreground">
-                        R$ {Number(item.preco_unitario).toFixed(2)} × restante: {item.quantidade_restante}
+                        {formatBRL(Number(item.preco_unitario))} × restante: {item.quantidade_restante}
                         {item.quantidade_ja_paga > 0 && (
                           <span className="ml-1 text-primary">(já pago: {item.quantidade_ja_paga})</span>
                         )}
@@ -402,7 +403,7 @@ export function DividirFechamentoModal({
             {subtotalItensSelecionados > 0 && (
               <div className="rounded-lg bg-primary/10 border border-primary/20 p-3 flex justify-between items-center">
                 <span className="text-sm font-medium">Subtotal selecionado</span>
-                <span className="text-lg font-bold text-primary">R$ {subtotalItensSelecionados.toFixed(2)}</span>
+                <span className="text-lg font-bold text-primary">{formatBRL(subtotalItensSelecionados)}</span>
               </div>
             )}
 
@@ -431,14 +432,14 @@ export function DividirFechamentoModal({
                   <div key={itemId} className="flex justify-between items-center px-3 py-2">
                     <span className="truncate mr-2">{item.nome_produto} ×{sel.quantidade}</span>
                     <span className="font-medium shrink-0">
-                      R$ {(Number(item.preco_unitario) * sel.quantidade).toFixed(2)}
+                      {formatBRL(Number(item.preco_unitario) * sel.quantidade)}
                     </span>
                   </div>
                 );
               })}
               <div className="flex justify-between items-center px-3 py-2 font-bold bg-muted/30">
                 <span>Total</span>
-                <span>R$ {subtotalItensSelecionados.toFixed(2)}</span>
+                <span>{formatBRL(subtotalItensSelecionados)}</span>
               </div>
             </div>
 

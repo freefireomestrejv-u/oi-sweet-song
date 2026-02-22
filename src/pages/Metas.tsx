@@ -23,14 +23,9 @@ import {
 } from "lucide-react";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-
-function fmt(val: number) {
-  return `R$ ${Number(val).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-function fmtShort(val: number) {
-  if (val >= 1000) return `R$ ${(val / 1000).toFixed(1)}k`;
-  return `R$ ${val.toFixed(0)}`;
-}
+import { formatBRL, formatBRLShort } from "@/utils/format";
+const fmt = formatBRL;
+const fmtShort = formatBRLShort;
 function fmtPct(val: number) {
   return `${Number(val).toFixed(1)}%`;
 }

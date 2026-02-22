@@ -8,10 +8,9 @@ import { Lock, TrendingUp, TrendingDown, CheckCircle2, ChevronDown, ChevronRight
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Caixa } from "@/hooks/useCaixaAtivo";
+import { formatBRL } from "@/utils/format";
 
-function fmt(val: number) {
-  return `R$ ${Number(val).toFixed(2)}`;
-}
+const fmt = formatBRL;
 
 function getMonthKey(dateStr: string) {
   return format(new Date(dateStr), "yyyy-MM");
