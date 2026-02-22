@@ -26,11 +26,11 @@ const fmtShort = formatBRLShort;
 function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number; lucro: number; variacaoMensal?: number }) {
   const up = variacaoMensal != null && variacaoMensal >= 0;
   const cardStyle = { padding: "1.25rem 1.5rem" };
-  const numStyle: React.CSSProperties = { fontSize: "clamp(1.75rem, 4vw, 4rem)", marginTop: "0.25rem", lineHeight: 1 };
+  const numStyle: React.CSSProperties = { fontSize: "clamp(1.75rem, 3.5vw, 3.5rem)", marginTop: "0.25rem", lineHeight: 1 };
   return (
     <div className="flex flex-col gap-4 h-full">
       {/* Card verde — Faturamento */}
-      <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] bg-lime-400 text-black overflow-hidden" style={cardStyle}>
+      <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] bg-lime-400 text-black" style={cardStyle}>
         <div className="flex items-center gap-2">
           <p className="text-xs font-black uppercase tracking-widest opacity-60">Faturamento</p>
           {variacaoMensal != null && (
@@ -39,15 +39,15 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
             </span>
           )}
         </div>
-        <h2 className="font-black tracking-tight whitespace-nowrap overflow-hidden text-ellipsis" style={numStyle}>
+        <h2 className="font-black tracking-tight" style={numStyle}>
           {fmtShort(faturamento)}
         </h2>
       </div>
 
       {/* Card escuro — Lucro Líquido */}
-      <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] border border-zinc-800 bg-zinc-900 overflow-hidden" style={cardStyle}>
+      <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] border border-zinc-800 bg-zinc-900" style={cardStyle}>
         <p className="text-xs font-black uppercase tracking-widest text-lime-400">Lucro Líquido</p>
-        <p className="font-black text-white whitespace-nowrap overflow-hidden text-ellipsis" style={numStyle}>{fmtShort(lucro)}</p>
+        <p className="font-black text-white" style={numStyle}>{fmtShort(lucro)}</p>
       </div>
     </div>
   );
@@ -331,7 +331,7 @@ export default function Dashboard() {
             {/* ── ROW 1: Hero + Chart ── */}
 
             {/* Hero Card — mesma altura que o gráfico */}
-            <div className="lg:col-span-4 lg:row-span-1">
+            <div className="lg:col-span-5 lg:row-span-1">
               <HeroCard
                 faturamento={realizado.faturamento}
                 lucro={realizado.lucro}
@@ -339,8 +339,8 @@ export default function Dashboard() {
               />
             </div>
 
-            {/* Chart — encolhe para dar espaço ao Hero */}
-            <div className="lg:col-span-8 min-h-[300px]">
+            {/* Chart */}
+            <div className="lg:col-span-7 min-h-[300px]">
               <ChartCard data={chartData} />
             </div>
 
