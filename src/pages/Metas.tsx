@@ -581,7 +581,7 @@ export default function Metas() {
               </div>
             </CardOS>
 
-            <div className="md:col-span-3 grid grid-cols-2 gap-4">
+            <div className="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <CardOS className="justify-center">
                 <div className="w-10 h-10 bg-[#a3e635]/10 rounded-2xl flex items-center justify-center mb-4 border border-[#a3e635]/20">
                   <TrendingUp className="h-5 w-5 text-[#a3e635]" />
