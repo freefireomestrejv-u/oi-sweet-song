@@ -326,28 +326,30 @@ export default function Dashboard() {
         )}
 
         {isAdmin ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6">
 
             {/* ── ROW 1: Hero + Chart ── */}
+            <div className="flex flex-col lg:flex-row gap-6">
+              {/* Hero Card — proporção dinâmica */}
+              <div className="w-full min-w-0 lg:flex-[1.5]">
+                <HeroCard
+                  faturamento={realizado.faturamento}
+                  lucro={realizado.lucro}
+                  variacaoMensal={variacaoMensal}
+                />
+              </div>
 
-            {/* Hero Card — mesma altura que o gráfico */}
-            <div className="lg:col-span-5 lg:row-span-1 w-full min-w-0">
-              <HeroCard
-                faturamento={realizado.faturamento}
-                lucro={realizado.lucro}
-                variacaoMensal={variacaoMensal}
-              />
-            </div>
-
-            {/* Chart */}
-            <div className="lg:col-span-7 min-h-[300px]">
-              <ChartCard data={chartData} />
+              {/* Chart — encolhe proporcionalmente */}
+              <div className="w-full min-w-0 lg:flex-[1] lg:min-w-[280px] min-h-[300px]">
+                <ChartCard data={chartData} />
+              </div>
             </div>
 
             {/* ── ROW 2: Vendas Totais + Gastos Totais + Comandas Abertas ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             {/* Vendas Totais */}
-            <div className="lg:col-span-4 w-full min-w-0">
+            <div className="w-full min-w-0">
               <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-700/60 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1 w-full min-w-0">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
@@ -374,7 +376,7 @@ export default function Dashboard() {
             </div>
 
             {/* Gastos Totais */}
-            <div className="lg:col-span-4 w-full min-w-0">
+            <div className="w-full min-w-0">
               <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1 w-full min-w-0">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
@@ -401,7 +403,7 @@ export default function Dashboard() {
             </div>
 
             {/* Comandas Abertas */}
-            <div className="lg:col-span-4 w-full min-w-0">
+            <div className="w-full min-w-0">
               <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1 w-full min-w-0">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
@@ -430,6 +432,7 @@ export default function Dashboard() {
               </div>
             </div>
 
+            </div>
           </div>
         ) : (
           // Visão Operacional
