@@ -494,16 +494,16 @@ export default function Relatorios() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 text-xs text-muted-foreground font-medium mb-2">
+                  <div className="grid grid-cols-[1fr_3.5rem_5.5rem_5.5rem] gap-x-2 text-xs text-muted-foreground font-medium mb-2">
                     <span>Atendente</span>
                     <span className="text-right">Cmd</span>
-                    <span className="text-right">Ticket Médio</span>
+                    <span className="text-right">Ticket</span>
                     <span className="text-right">Total</span>
                   </div>
                   <Separator />
                   {atendentes.map((a) => (
-                    <div key={a.nome} className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 py-2 text-sm items-center">
-                      <span className="text-foreground">{a.nome}</span>
+                    <div key={a.nome} className="grid grid-cols-[1fr_3.5rem_5.5rem_5.5rem] gap-x-2 py-2 text-sm items-center">
+                      <span className="text-foreground truncate">{a.nome}</span>
                       <span className="text-right text-muted-foreground">{a.qtd_comandas}</span>
                       <span className="text-right text-muted-foreground">{fmt(a.ticket_medio)}</span>
                       <span className="text-right font-semibold text-foreground">{fmt(a.total_vendido)}</span>
