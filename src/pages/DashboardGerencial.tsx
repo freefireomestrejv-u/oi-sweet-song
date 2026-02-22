@@ -274,7 +274,7 @@ export default function DashboardGerencial() {
 
         {/* Filtros */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-none">
             {PERIODO_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
@@ -311,7 +311,7 @@ export default function DashboardGerencial() {
             </div>
             <div>
               <p className="text-sm font-bold opacity-70 mb-1 tracking-wide uppercase">Total Vendido</p>
-              <h2 className="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-none mb-6">
+              <h2 className="font-extrabold tracking-tighter leading-none mb-6" style={{ fontSize: "clamp(1.75rem, 6vw, 3.75rem)" }}>
                 {resumo ? fmt(resumo.total_vendido) : "—"}
               </h2>
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-black/10">
@@ -343,7 +343,7 @@ export default function DashboardGerencial() {
             </div>
             <div>
               <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Lucro Líquido</p>
-              <h2 className={`text-4xl lg:text-5xl font-extrabold tracking-tight mb-6 ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`}>
+              <h2 className={`font-extrabold tracking-tight mb-6 ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`} style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>
                 {resumo ? fmt(lucroLiquido) : "—"}
               </h2>
               <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/5">
@@ -364,12 +364,12 @@ export default function DashboardGerencial() {
           </CardOS>
 
           {/* Row 2 Right: Ticket Médio + Comandas lado a lado */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <CardOS className="justify-center items-center text-center">
               <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
                 <CreditCard className="h-5 w-5 text-zinc-400" />
               </div>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-2" style={{ fontSize: resumo && fmt(resumo.ticket_medio).length > 12 ? 'clamp(1.2rem, 4vw, 2rem)' : undefined }}>{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
+              <h2 className="font-extrabold text-white tracking-tight mb-2" style={{ fontSize: "clamp(1.5rem, 5vw, 2.25rem)" }}>{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Ticket Médio</p>
             </CardOS>
 
@@ -377,8 +377,8 @@ export default function DashboardGerencial() {
               <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
                 <ShoppingBag className="h-5 w-5 text-zinc-400" />
               </div>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-2" style={{ fontSize: resumo && String(resumo.qtd_comandas).length > 6 ? 'clamp(1.2rem, 4vw, 2rem)' : undefined }}>{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
-              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest"><span className="hidden sm:inline">Comandas Fechadas</span><span className="sm:hidden">Comandas</span></p>
+              <h2 className="font-extrabold text-white tracking-tight mb-2" style={{ fontSize: "clamp(1.5rem, 5vw, 2.25rem)" }}>{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
+              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Comandas Fechadas</p>
             </CardOS>
           </div>
         </div>
