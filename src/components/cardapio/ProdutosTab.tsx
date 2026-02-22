@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
@@ -9,12 +9,54 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Plus, Pencil, ArrowUp, ArrowDown, FlaskConical, TrendingUp, MoreHorizontal } from "lucide-react";
+import { Plus, Pencil, FlaskConical, TrendingUp, GripVertical } from "lucide-react";
 import FichaTecnicaModal, { Ingrediente } from "./FichaTecnicaModal";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Props {
   estabelecimentoId: string;
   isAdmin: boolean;
+}
+
+/* ── Sortable product card wrapper ── */
+function SortableProductCard({ id, children }: { id: string; children: React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 50 : "auto" as const,
+  };
+  return (
+    <div ref={setNodeRef} style={style} {...attributes}>
+      <div className="relative">
+        <button
+          {...listeners}
+          className="absolute top-3 right-3 p-1 rounded-lg text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing z-10 touch-none"
+          aria-label="Arrastar para reordenar"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
@@ -33,6 +75,11 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const [fichaOpen, setFichaOpen] = useState(false);
   const [ingredientesPendentes, setIngredientesPendentes] = useState<Ingrediente[]>([]);
   const [fichaTarget, setFichaTarget] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const { data: categorias = [] } = useQuery({
     queryKey: ["categorias", estabelecimentoId],
@@ -172,14 +219,18 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const lucroEstimado = vendaNum - custoAtual;
   const margemEstimada = custoAtual > 0 ? (lucroEstimado / custoAtual) * 100 : 0;
 
-  const swapProducts = (catProds: typeof produtos, index: number, direction: -1 | 1) => {
-    const target = index + direction;
-    if (target < 0 || target >= catProds.length) return;
-    reorderMutation.mutate([
-      { id: catProds[index].id, ordem_exibicao: catProds[target].ordem_exibicao },
-      { id: catProds[target].id, ordem_exibicao: catProds[index].ordem_exibicao },
-    ]);
-  };
+  const handleDragEnd = useCallback((catProds: typeof produtos) => (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = catProds.findIndex((p) => p.id === active.id);
+    const newIndex = catProds.findIndex((p) => p.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(catProds, oldIndex, newIndex);
+    const updates = reordered.map((p, i) => ({ id: p.id, ordem_exibicao: i + 1 }));
+    reorderMutation.mutate(updates);
+  }, [reorderMutation]);
 
   const grouped = categorias
     .filter((cat) => isAdmin || cat.ativo)
@@ -192,7 +243,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {[1, 2, 3, 4].map(i => (
-          <div key={i} className="h-36 rounded-[2rem] border border-zinc-800 bg-zinc-900/50 animate-pulse" />
+          <div key={i} className="h-36 rounded-2xl border border-border bg-card animate-pulse" />
         ))}
       </div>
     );
@@ -203,30 +254,29 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
 
       {/* Toolbar */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-white">Produtos</h2>
+        <h2 className="text-lg font-bold text-foreground">Produtos</h2>
         {isAdmin && (
           <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) resetForm(); else setDialogOpen(true); }}>
             <DialogTrigger asChild>
-              <button className="flex items-center gap-2 rounded-xl bg-lime-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-lime-300 transition-colors">
+              <button className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-colors">
                 <Plus className="h-4 w-4" /> Novo Produto
               </button>
             </DialogTrigger>
 
-            {/* Dialog mantém estilo shadcn — funcional */}
-            <DialogContent className="max-h-[90vh] overflow-y-auto border-zinc-800 bg-zinc-950 text-white sm:rounded-[2rem]">
+            <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-popover text-popover-foreground sm:rounded-2xl">
               <DialogHeader>
-                <DialogTitle className="text-white">{editId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
+                <DialogTitle>{editId ? "Editar Produto" : "Novo Produto"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-zinc-300">Nome</Label>
-                  <Input value={nome} onChange={(e) => setNome(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white placeholder:text-zinc-600 focus-visible:ring-lime-400" />
+                  <Label>Nome</Label>
+                  <Input value={nome} onChange={(e) => setNome(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-zinc-300">Categoria</Label>
+                  <Label>Categoria</Label>
                   <Select value={categoriaId} onValueChange={setCategoriaId} required>
-                    <SelectTrigger className="border-zinc-800 bg-zinc-900 text-white"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                    <SelectContent className="border-zinc-800 bg-zinc-900 text-white">
+                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                    <SelectContent>
                       {categorias.filter((c) => c.ativo).map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
                       ))}
@@ -234,30 +284,30 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-zinc-300">Setor de Impressão</Label>
+                  <Label>Setor de Impressão</Label>
                   <Select value={setor} onValueChange={setSetor}>
-                    <SelectTrigger className="border-zinc-800 bg-zinc-900 text-white"><SelectValue /></SelectTrigger>
-                    <SelectContent className="border-zinc-800 bg-zinc-900 text-white">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
                       <SelectItem value="cozinha">Cozinha</SelectItem>
                       <SelectItem value="bar">Bar</SelectItem>
                       <SelectItem value="geral">Geral</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-zinc-500">Para qual setor os pedidos deste produto serão impressos</p>
+                  <p className="text-xs text-muted-foreground">Para qual setor os pedidos deste produto serão impressos</p>
                 </div>
 
-                <Separator className="border-zinc-800" />
+                <Separator />
 
                 <div className="space-y-3">
-                  <Label className="text-zinc-300">Como deseja definir o custo?</Label>
+                  <Label>Como deseja definir o custo?</Label>
                   <RadioGroup value={modoCusto} onValueChange={(v) => setModoCusto(v as "manual" | "insumos")} className="grid grid-cols-2 gap-2">
-                    <div className={`flex items-center gap-2 rounded-xl border p-3 cursor-pointer transition-colors ${modoCusto === "manual" ? "border-lime-400 bg-lime-400/5" : "border-zinc-800"}`}>
+                    <div className={`flex items-center gap-2 rounded-xl border p-3 cursor-pointer transition-colors ${modoCusto === "manual" ? "border-primary bg-primary/5" : "border-border"}`}>
                       <RadioGroupItem value="manual" id="manual" />
-                      <Label htmlFor="manual" className="cursor-pointer font-medium text-white">Custo manual</Label>
+                      <Label htmlFor="manual" className="cursor-pointer font-medium">Custo manual</Label>
                     </div>
-                    <div className={`flex items-center gap-2 rounded-xl border p-3 cursor-pointer transition-colors ${modoCusto === "insumos" ? "border-lime-400 bg-lime-400/5" : "border-zinc-800"}`}>
+                    <div className={`flex items-center gap-2 rounded-xl border p-3 cursor-pointer transition-colors ${modoCusto === "insumos" ? "border-primary bg-primary/5" : "border-border"}`}>
                       <RadioGroupItem value="insumos" id="insumos" />
-                      <Label htmlFor="insumos" className="cursor-pointer font-medium text-white">Por insumos</Label>
+                      <Label htmlFor="insumos" className="cursor-pointer font-medium">Por insumos</Label>
                     </div>
                   </RadioGroup>
                 </div>
@@ -265,22 +315,22 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                 {modoCusto === "manual" && (
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label className="text-zinc-300">Preço Custo (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
+                      <Label>Preço Custo (R$)</Label>
+                      <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-zinc-300">Preço Venda (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
+                      <Label>Preço Venda (R$)</Label>
+                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
                     </div>
                   </div>
                 )}
 
                 {modoCusto === "insumos" && (
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 p-3">
+                    <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
                       <div>
-                        <p className="text-sm font-medium text-white">Ficha Técnica</p>
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-sm font-medium">Ficha Técnica</p>
+                        <p className="text-xs text-muted-foreground">
                           {ingredientesPendentes.length > 0 || (editId && custoInsumos > 0)
                             ? `Custo calculado: R$ ${custoAtual.toFixed(2)}`
                             : "Nenhum ingrediente adicionado"}
@@ -289,53 +339,53 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                       <button
                         type="button"
                         onClick={() => { setFichaTarget(editId); setFichaOpen(true); }}
-                        className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 transition-colors flex items-center gap-1"
+                        className="rounded-xl border border-border bg-secondary px-3 py-1.5 text-xs font-bold hover:bg-secondary/80 transition-colors flex items-center gap-1"
                       >
                         <FlaskConical className="h-3.5 w-3.5" />
                         {ingredientesPendentes.length > 0 || (editId && custoInsumos > 0) ? "Editar" : "Gerenciar"}
                       </button>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-zinc-300">Preço Venda (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
+                      <Label>Preço Venda (R$)</Label>
+                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
                     </div>
                   </div>
                 )}
 
                 {precoVenda && custoAtual > 0 && (
-                  <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3 text-sm space-y-1">
+                  <div className="rounded-xl border border-border bg-card p-3 text-sm space-y-1">
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Custo</span>
-                      <span className="font-medium text-white">R$ {custoAtual.toFixed(2)}</span>
+                      <span className="text-muted-foreground">Custo</span>
+                      <span className="font-medium">R$ {custoAtual.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Lucro estimado</span>
-                      <span className={`font-bold ${lucroEstimado >= 0 ? "text-lime-400" : "text-red-400"}`}>
+                      <span className="text-muted-foreground">Lucro estimado</span>
+                      <span className={`font-bold ${lucroEstimado >= 0 ? "text-primary" : "text-destructive"}`}>
                         R$ {lucroEstimado.toFixed(2)} ({margemEstimada.toFixed(1)}%)
                       </span>
                     </div>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 p-3">
+                <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
                   <div>
-                    <Label className="text-sm font-medium text-white">Controle de Estoque</Label>
-                    <p className="text-xs text-zinc-500">Débita estoque ao fechar comanda</p>
+                    <Label className="text-sm font-medium">Controle de Estoque</Label>
+                    <p className="text-xs text-muted-foreground">Débita estoque ao fechar comanda</p>
                   </div>
                   <Switch checked={controlaEstoque} onCheckedChange={setControlaEstoque} />
                 </div>
                 {controlaEstoque && (
                   <div className="space-y-2">
-                    <Label className="text-zinc-300">Estoque Mínimo</Label>
-                    <Input type="number" min="0" value={estoqueMinimo} onChange={(e) => setEstoqueMinimo(e.target.value)} placeholder="0" className="border-zinc-800 bg-zinc-900 text-white focus-visible:ring-lime-400" />
-                    <p className="text-xs text-zinc-500">Alerta visual quando estoque ≤ este valor</p>
+                    <Label>Estoque Mínimo</Label>
+                    <Input type="number" min="0" value={estoqueMinimo} onChange={(e) => setEstoqueMinimo(e.target.value)} placeholder="0" />
+                    <p className="text-xs text-muted-foreground">Alerta visual quando estoque ≤ este valor</p>
                   </div>
                 )}
 
                 <button
                   type="submit"
                   disabled={saveMutation.isPending}
-                  className="w-full rounded-xl bg-lime-400 py-3 text-sm font-bold text-black hover:bg-lime-300 disabled:opacity-50 transition-colors"
+                  className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {saveMutation.isPending ? "Salvando..." : "Salvar"}
                 </button>
@@ -349,67 +399,73 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
       {grouped.map((cat) => (
         <div key={cat.id} className="space-y-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-zinc-400 uppercase tracking-wider">{cat.nome}</h3>
-            {!cat.ativo && <span className="text-xs text-red-400">(inativa)</span>}
+            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">{cat.nome}</h3>
+            {!cat.ativo && <span className="text-xs text-destructive">(inativa)</span>}
           </div>
 
           {cat.produtos.length === 0 ? (
-            <p className="text-xs text-zinc-600 ml-1">Sem produtos nesta categoria.</p>
+            <p className="text-xs text-muted-foreground ml-1">Sem produtos nesta categoria.</p>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {cat.produtos.map((p, idx) => {
-                const modoP = (p as any).modo_custo ?? "manual";
-                const custoP = modoP === "insumos" ? (custosInsumos[p.id] ?? p.preco_custo) : p.preco_custo;
-                const lucroP = p.preco_venda - custoP;
-                const margemP = custoP > 0 ? ((lucroP / custoP) * 100) : 0;
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd(cat.produtos)}>
+              <SortableContext items={cat.produtos.map((p) => p.id)} strategy={rectSortingStrategy}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {cat.produtos.map((p) => {
+                    const modoP = (p as any).modo_custo ?? "manual";
+                    const custoP = modoP === "insumos" ? (custosInsumos[p.id] ?? p.preco_custo) : p.preco_custo;
+                    const lucroP = p.preco_venda - custoP;
+                    const margemP = custoP > 0 ? ((lucroP / custoP) * 100) : 0;
 
-                return (
-                  <div key={p.id} className={`relative flex flex-col justify-between rounded-[2rem] border p-5 transition-all ${p.ativo ? "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900" : "border-zinc-800/50 bg-zinc-900/20 opacity-60"}`}>
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-white truncate">{p.nome}</h3>
-                        {modoP === "insumos" && isAdmin && (
-                          <span className="inline-flex items-center gap-1 text-xs text-indigo-400 mt-0.5">
-                            <FlaskConical className="h-3 w-3" /> Insumos
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {isAdmin && (
-                      <div className="flex items-center gap-1 text-xs text-zinc-500 mb-3">
-                        <TrendingUp className="h-3 w-3 shrink-0" />
-                        <span>C: R${Number(custoP).toFixed(2)} · Margem: {margemP.toFixed(1)}%</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between border-t border-zinc-800/50 pt-3">
-                      <span className="text-lg font-bold text-lime-400">R$ {Number(p.preco_venda).toFixed(2)}</span>
-
-                      {isAdmin && (
-                        <div className="flex items-center gap-1">
-                          <button disabled={idx === 0 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, -1)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 disabled:opacity-30 transition-colors">
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button disabled={idx === cat.produtos.length - 1 || reorderMutation.isPending} onClick={() => swapProducts(cat.produtos, idx, 1)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 disabled:opacity-30 transition-colors">
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </button>
-                          {modoP === "insumos" && (
-                            <button onClick={() => { setFichaTarget(p.id); setCustoInsumos(custosInsumos[p.id] ?? 0); setFichaOpen(true); }} className="p-1.5 rounded-lg text-indigo-400 hover:bg-zinc-800 transition-colors">
-                              <FlaskConical className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          <Switch checked={p.ativo} onCheckedChange={(v) => toggleMutation.mutate({ id: p.id, ativo: v })} />
-                          <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800 transition-colors">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
+                    const card = (
+                      <div className={`flex flex-col justify-between rounded-2xl border p-4 transition-all ${p.ativo ? "border-border bg-card hover:border-primary/30" : "border-border/50 bg-card/40 opacity-60"}`}>
+                        <div className="flex items-start justify-between mb-2 pr-6">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="font-bold text-foreground truncate" title={p.nome}>{p.nome}</h3>
+                            {modoP === "insumos" && isAdmin && (
+                              <span className="inline-flex items-center gap-1 text-xs text-indigo-400 mt-0.5">
+                                <FlaskConical className="h-3 w-3" /> Insumos
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+
+                        {isAdmin && (
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
+                            <TrendingUp className="h-3 w-3 shrink-0" />
+                            <span className="truncate">C: R${Number(custoP).toFixed(2)} · Margem: {margemP.toFixed(1)}%</span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between border-t border-border/50 pt-3">
+                          <span className="text-lg font-bold text-primary whitespace-nowrap">R$ {Number(p.preco_venda).toFixed(2)}</span>
+
+                          {isAdmin && (
+                            <div className="flex items-center gap-1">
+                              {modoP === "insumos" && (
+                                <button onClick={() => { setFichaTarget(p.id); setCustoInsumos(custosInsumos[p.id] ?? 0); setFichaOpen(true); }} className="p-1.5 rounded-lg text-indigo-400 hover:bg-secondary transition-colors">
+                                  <FlaskConical className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              <Switch checked={p.ativo} onCheckedChange={(v) => toggleMutation.mutate({ id: p.id, ativo: v })} />
+                              <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+
+                    return isAdmin ? (
+                      <SortableProductCard key={p.id} id={p.id}>
+                        {card}
+                      </SortableProductCard>
+                    ) : (
+                      <div key={p.id}>{card}</div>
+                    );
+                  })}
+                </div>
+              </SortableContext>
+            </DndContext>
           )}
         </div>
       ))}
