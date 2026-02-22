@@ -419,7 +419,7 @@ ${pedido.comanda_observacoes ? `<div class="obs-geral">Obs: ${pedido.comanda_obs
 
       {/* ── Filtros ── */}
       <div className="bg-[#141414] border-b border-white/5 py-6 px-6 sticky top-[73px] z-10">
-        <div className="max-w-4xl mx-auto flex items-center gap-3 overflow-x-auto">
+        <div className="max-w-4xl mx-auto flex items-center gap-3 overflow-x-auto pb-3 scrollbar-none">
           {([
             { id: "todos" as const, label: "Todas as Comandas" },
             { id: "novo" as const, label: "Novos Pedidos" },
