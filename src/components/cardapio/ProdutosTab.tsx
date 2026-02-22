@@ -420,9 +420,10 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                         <div className="flex items-start justify-between mb-2 pr-6">
                           <div className="min-w-0 flex-1">
                             <h3 className="font-bold text-foreground truncate" title={p.nome}>{p.nome}</h3>
-                            {modoP === "insumos" && isAdmin && (
-                              <span className="inline-flex items-center gap-1 text-xs text-indigo-400 mt-0.5">
-                                <FlaskConical className="h-3 w-3" /> Insumos
+                            {isAdmin && (
+                              <span className={`inline-flex items-center gap-1 text-xs mt-0.5 ${modoP === "insumos" ? "text-indigo-400" : "text-muted-foreground"}`}>
+                                {modoP === "insumos" ? <FlaskConical className="h-3 w-3" /> : <Pencil className="h-3 w-3" />}
+                                {modoP === "insumos" ? "Insumos" : "Manual"}
                               </span>
                             )}
                           </div>
