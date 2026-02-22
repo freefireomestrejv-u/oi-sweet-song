@@ -568,7 +568,7 @@ export default function Metas() {
               </div>
               <div className="mt-4">
                 <p className="text-sm font-bold opacity-70 mb-1 tracking-wide uppercase">Faturamento Bruto</p>
-                <h2 className="text-4xl md:text-5xl font-extrabold tracking-tighter leading-none mb-4">
+                <h2 className="font-extrabold tracking-tighter leading-none mb-4 whitespace-nowrap" style={{ fontSize: "clamp(1.75rem, 4vw, 3rem)" }}>
                   {fmt(realizado.faturamento_bruto)}
                 </h2>
                 <div className="flex items-center gap-4 pt-4 border-t border-black/10">
