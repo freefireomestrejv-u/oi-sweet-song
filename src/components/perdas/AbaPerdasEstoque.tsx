@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PremiumLoader from "@/components/PremiumLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -361,7 +362,7 @@ export function AbaPerdasEstoque() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground text-center py-4">Carregando...</p>
+            <div className="py-4"><PremiumLoader /></div>
           ) : perdas.length === 0 ? (
             <div className="text-center py-10 space-y-2">
               <Package className="h-10 w-10 text-muted-foreground mx-auto" />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import PremiumLoader from "@/components/PremiumLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -266,7 +267,7 @@ export default function ProjecaoEstoque() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando...</p>
+        <PremiumLoader />
       </div>
     );
   }

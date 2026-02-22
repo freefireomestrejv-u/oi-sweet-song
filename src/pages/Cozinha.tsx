@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import PremiumLoader from "@/components/PremiumLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -297,7 +298,7 @@ body { font-family: monospace; font-size: 14px; padding: 8px; width: 80mm; }
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <p className="text-muted-foreground">Carregando...</p>
+      <PremiumLoader />
     </div>
   );
   if (!usuario) return <Navigate to="/login" replace />;
@@ -347,7 +348,7 @@ body { font-family: monospace; font-size: 14px; padding: 8px; width: 80mm; }
       </div>
 
       <div className="flex-1 overflow-auto p-4 max-w-4xl mx-auto w-full space-y-4">
-        {isLoading && <p className="text-muted-foreground text-sm">Carregando fila...</p>}
+        {isLoading && <div className="py-4"><PremiumLoader /></div>}
 
         {!isLoading && fila.length === 0 && (
           <div className="text-center py-12">
