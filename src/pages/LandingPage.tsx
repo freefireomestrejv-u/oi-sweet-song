@@ -8,7 +8,7 @@ import {
 
 // ── Design System ────────────────────────────────────────────
 
-const CardOS = ({ children, className = "", variant = "dark", onClick }) => {
+const CardOS = ({ children, className = "", variant = "dark", onClick = undefined as any }) => {
   const variants = {
     dark: "bg-[#141414] border border-white/5 text-white",
     green: "bg-[#a3e635] text-zinc-950",
