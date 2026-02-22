@@ -552,7 +552,7 @@ export default function Metas() {
         <main className="max-w-5xl mx-auto p-6 space-y-8">
 
           {/* Bento Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <CardOS variant="green" className="md:col-span-2 justify-between min-h-[220px]">
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-center gap-2">
@@ -586,7 +586,7 @@ export default function Metas() {
               </div>
             </CardOS>
 
-            <div className="md:col-span-2 grid grid-cols-2 gap-4">
+            <div className="md:col-span-3 grid grid-cols-2 gap-4">
               <CardOS className="justify-center">
                 <div className="w-10 h-10 bg-[#a3e635]/10 rounded-2xl flex items-center justify-center mb-4 border border-[#a3e635]/20">
                   <TrendingUp className="h-5 w-5 text-[#a3e635]" />
