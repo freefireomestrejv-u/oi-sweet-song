@@ -606,7 +606,7 @@ export default function Metas() {
           {metaMensal && <AlertaBanner pct={pctMeta} projecao={projecaoFat} meta={metaMensal.valor_meta} />}
 
           {/* Tabs */}
-          <div className="flex gap-2 border-b border-white/10 pb-4 overflow-x-auto">
+          <div className="flex gap-2 border-b border-white/10 pb-6 overflow-x-auto">
             {[
               { id: "metas", label: "Metas" },
               { id: "projecao", label: "Projeção Financeira" },

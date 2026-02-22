@@ -274,7 +274,7 @@ export default function DashboardGerencial() {
 
         {/* Filtros */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-none">
+          <div className="flex gap-2 overflow-x-auto pb-6 scrollbar-none">
             {PERIODO_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
