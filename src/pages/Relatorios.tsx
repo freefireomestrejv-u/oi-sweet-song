@@ -21,11 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatBRL } from "@/utils/format";
 
 // ── helpers ────────────────────────────────────────────────
-function fmt(val: number) {
-  return `R$ ${Number(val).toFixed(2)}`;
-}
+const fmt = formatBRL;
 
 function fmtPercent(val: number) {
   return `${Number(val).toFixed(1)}%`;

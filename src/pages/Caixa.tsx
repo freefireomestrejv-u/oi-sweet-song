@@ -9,10 +9,9 @@ import { ArrowLeft, Lock, Unlock, DollarSign, CreditCard, Smartphone, Banknote, 
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CaixaHistorico } from "@/components/caixa/CaixaHistorico";
+import { formatBRL } from "@/utils/format";
 
-function fmt(val: number) {
-  return `R$ ${Number(val).toFixed(2)}`;
-}
+const fmt = formatBRL;
 
 // ── Design System ──────────────────────────────────────────
 

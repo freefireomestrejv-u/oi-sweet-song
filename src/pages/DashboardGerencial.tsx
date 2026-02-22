@@ -13,10 +13,8 @@ import { format, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-
-function fmt(val: number) {
-  return `R$ ${Number(val).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatBRL } from "@/utils/format";
+const fmt = formatBRL;
 function fmtPct(val: number) {
   return `${Number(val).toFixed(1)}%`;
 }

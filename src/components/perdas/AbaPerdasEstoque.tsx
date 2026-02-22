@@ -50,9 +50,8 @@ const TIPO_ITEM_OPTIONS = [
   { value: "preparo", label: "Preparo" },
 ];
 
-function fmt(v: number) {
-  return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatBRL } from "@/utils/format";
+const fmt = formatBRL;
 
 function tipoBadge(tipo: string) {
   switch (tipo) {

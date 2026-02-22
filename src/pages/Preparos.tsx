@@ -8,6 +8,7 @@ import {
   ArrowLeft, Plus, Pencil, Trash2, ChevronDown, ChevronRight,
   FlaskConical, AlertCircle, Package, Play, AlertTriangle, X, Layers,
 } from "lucide-react";
+import { formatBRL } from "@/utils/format";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -391,7 +392,7 @@ export default function Preparos() {
                         </div>
                         <div className="flex items-center gap-3 shrink-0 pl-14 sm:pl-0">
                           <span className="text-xs font-extrabold text-[#a3e635] bg-[#a3e635]/10 px-3 py-1.5 rounded-lg">
-                            R$ {Number(prep.custo_unitario_calculado).toFixed(2)} / {prep.unidade_medida}
+                             R$ {Number(prep.custo_unitario_calculado).toFixed(2)} / {prep.unidade_medida}
                           </span>
                           <div className="w-8 h-8 rounded-full flex items-center justify-center bg-white/5 text-zinc-400">
                             {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -522,7 +523,7 @@ export default function Preparos() {
                     value={insumoSel}
                     onChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}
                     placeholder="Procurar insumo..."
-                    options={insumos.filter(i => !itens.some(it => it.insumo_id === i.id)).map(i => ({ value: i.id, label: `${i.nome} (R$ ${i.custo_unitario_atual.toFixed(2)}/${i.unidade_medida})` }))}
+                    options={insumos.filter(i => !itens.some(it => it.insumo_id === i.id)).map(i => ({ value: i.id, label: `${i.nome} (${formatBRL(i.custo_unitario_atual)}/${i.unidade_medida})` }))}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -558,7 +559,7 @@ export default function Preparos() {
                     <div key={it.insumo_id} className="flex items-center gap-3 bg-black/20 border border-white/5 p-3 rounded-xl">
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-white text-sm truncate">{ins?.nome ?? "—"}</p>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">R$ {custoP.toFixed(2)}</p>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{formatBRL(custoP)}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <InputOS type="number" step="0.001" min="0.001" value={String(it.quantidade_usada)} onChange={(e: any) => updateItemQtd(it.insumo_id, e.target.value)} className="w-20 h-10 text-center px-1" />
@@ -575,12 +576,12 @@ export default function Preparos() {
               <div className="bg-[#141414] border border-white/5 rounded-2xl p-5 space-y-3">
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-zinc-400 font-medium">Custo Total do Lote</span>
-                  <span className="font-bold text-white">R$ {custoTotalForm.toFixed(2)}</span>
+                  <span className="font-bold text-white">{formatBRL(custoTotalForm)}</span>
                 </div>
                 <div className="h-px w-full bg-white/5" />
                 <div className="flex justify-between items-center">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635]">Custo Unitário (por {unidade || "un"})</span>
-                  <span className="text-xl font-extrabold text-[#a3e635]">{rendNum > 0 ? `R$ ${custoUnitForm.toFixed(2)}` : "—"}</span>
+                  <span className="text-xl font-extrabold text-[#a3e635]">{rendNum > 0 ? formatBRL(custoUnitForm) : "—"}</span>
                 </div>
               </div>
             )}

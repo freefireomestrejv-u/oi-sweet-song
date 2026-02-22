@@ -10,9 +10,7 @@ import {
   ArrowLeft, TrendingUp, ClipboardList, Wallet, Building2, Loader2,
 } from "lucide-react";
 
-function formatBRL(v: number) {
-  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
+import { formatBRL } from "@/utils/format";
 
 interface UnidadeMetrics {
   unidadeId: string;

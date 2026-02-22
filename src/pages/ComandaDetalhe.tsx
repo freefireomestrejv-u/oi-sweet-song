@@ -20,6 +20,7 @@ import {
   Printer, Pencil, ShoppingBag, UtensilsCrossed, Scissors,
 } from "lucide-react";
 import { DividirFechamentoModal } from "@/components/comandas/DividirFechamentoModal";
+import { formatBRL } from "@/utils/format";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 type ComandaItem = {
@@ -554,7 +555,7 @@ export default function ComandaDetalhe() {
           )}
         </div>
         <span className="font-medium text-foreground shrink-0">
-          R$ {(Number(item.preco_unitario) * item.quantidade).toFixed(2)}
+          {formatBRL(Number(item.preco_unitario) * item.quantidade)}
         </span>
       </div>
     );
@@ -682,7 +683,7 @@ export default function ComandaDetalhe() {
 
       <div className="border-b px-4 py-2 flex items-center justify-between bg-muted/50">
         <span className="text-sm font-medium text-muted-foreground">Total</span>
-        <span className="text-xl font-bold text-foreground">R$ {displayTotal.toFixed(2)}</span>
+        <span className="text-xl font-bold text-foreground">{formatBRL(displayTotal)}</span>
       </div>
 
       <div className="flex-1 overflow-auto p-4 max-w-4xl mx-auto w-full space-y-4">
@@ -739,7 +740,7 @@ export default function ComandaDetalhe() {
                     <CardContent className="flex items-center justify-between py-3 px-4">
                       <div className="flex flex-col min-w-0 flex-1">
                         <span className="text-sm font-medium text-foreground truncate">{p.nome}</span>
-                        <span className="text-xs text-muted-foreground">R$ {Number(p.preco_venda).toFixed(2)}</span>
+                        <span className="text-xs text-muted-foreground">{formatBRL(Number(p.preco_venda))}</span>
                       </div>
                       {qty === 0 ? (
                         <Button size="sm" variant="outline" onClick={() => addOrIncrementMutation.mutate({ produto: p, modo: modoItem })}>
@@ -828,7 +829,7 @@ export default function ComandaDetalhe() {
                   <UtensilsCrossed className="h-4 w-4 text-primary" />
                   <h2 className="text-sm font-semibold text-foreground">Comer Aqui</h2>
                   <span className="text-xs text-muted-foreground ml-auto">
-                    R$ {itensAqui.reduce((s, i) => s + Number(i.preco_unitario) * i.quantidade, 0).toFixed(2)}
+                    {formatBRL(itensAqui.reduce((s, i) => s + Number(i.preco_unitario) * i.quantidade, 0))}
                   </span>
                 </div>
                 <div className="space-y-0">{itensAqui.map(renderItemResumo)}</div>
@@ -842,7 +843,7 @@ export default function ComandaDetalhe() {
                   <ShoppingBag className="h-4 w-4 text-primary" />
                   <h2 className="text-sm font-semibold text-foreground">Viagem</h2>
                   <span className="text-xs text-muted-foreground ml-auto">
-                    R$ {itensViagem.reduce((s, i) => s + Number(i.preco_unitario) * i.quantidade, 0).toFixed(2)}
+                    {formatBRL(itensViagem.reduce((s, i) => s + Number(i.preco_unitario) * i.quantidade, 0))}
                   </span>
                 </div>
                 <div className="space-y-0">{itensViagem.map(renderItemResumo)}</div>
@@ -937,7 +938,7 @@ export default function ComandaDetalhe() {
         <DialogContent>
           <DialogHeader><DialogTitle>Forma de Pagamento</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div className="text-center text-lg font-bold text-foreground">Total: R$ {displayTotal.toFixed(2)}</div>
+            <div className="text-center text-lg font-bold text-foreground">Total: {formatBRL(displayTotal)}</div>
             <div className="grid grid-cols-2 gap-2">
               {[
                 { value: "dinheiro", label: "Dinheiro" },

@@ -8,6 +8,7 @@ import {
   ArrowLeft, Plus, Pencil, Trash2, ChevronDown, ChevronRight, Boxes,
   Package, Scale, AlertTriangle, CheckCircle, XCircle, ShoppingCart, X,
 } from "lucide-react";
+import { formatBRL } from "@/utils/format";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -473,7 +474,7 @@ export default function Insumos() {
                         <div className="flex-1 min-w-0">
                           <p className="text-base font-bold text-white truncate">{ins.nome}</p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">R$ {custoNorm.valor.toFixed(2)} / {custoNorm.unidade}</span>
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{formatBRL(custoNorm.valor)} / {custoNorm.unidade}</span>
                             {ins.controla_estoque && (
                               <>
                                 <span className="w-1 h-1 rounded-full bg-zinc-700" />
@@ -508,7 +509,7 @@ export default function Insumos() {
                             </div>
                             <div className="bg-[#141414] p-3 rounded-xl border border-white/5">
                               <span className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Custo Médio</span>
-                              <span className="font-bold text-white">R$ {custoNorm.valor.toFixed(2)}/{custoNorm.unidade}</span>
+                              <span className="font-bold text-white">{formatBRL(custoNorm.valor)}/{custoNorm.unidade}</span>
                             </div>
                             {ins.controla_estoque && (
                               <>
@@ -602,7 +603,7 @@ export default function Insumos() {
                       </div>
                       <div className="text-right">
                         <p className="text-xs font-medium text-zinc-400">Custo Base</p>
-                        <p className="text-lg font-extrabold text-[#a3e635]">R$ {custoNorm.valor.toFixed(2)}<span className="text-xs text-[#a3e635]/70 font-bold">/{custoNorm.unidade}</span></p>
+                        <p className="text-lg font-extrabold text-[#a3e635]">{formatBRL(custoNorm.valor)}<span className="text-xs text-[#a3e635]/70 font-bold">/{custoNorm.unidade}</span></p>
                       </div>
                     </div>
                   </div>
@@ -652,7 +653,7 @@ export default function Insumos() {
               </div>
               <div className="text-right">
                 <p className="text-[10px] text-[#a3e635] uppercase tracking-widest font-bold mb-1">Custo Atual</p>
-                {(() => { const cn = normalizarCusto(reposicaoInsumo.custo_unitario_atual, reposicaoInsumo.unidade_medida); return <p className="font-extrabold text-[#a3e635]">R$ {cn.valor.toFixed(2)}/{cn.unidade}</p>; })()}
+                {(() => { const cn = normalizarCusto(reposicaoInsumo.custo_unitario_atual, reposicaoInsumo.unidade_medida); return <p className="font-extrabold text-[#a3e635]">{formatBRL(cn.valor)}/{cn.unidade}</p>; })()}
               </div>
             </div>
 
@@ -703,7 +704,7 @@ export default function Insumos() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Novo Custo Base</p>
-                      <p className="font-extrabold text-white text-xl">R$ {custoNorm.valor.toFixed(2)}<span className="text-xs font-bold text-zinc-500">/{custoNorm.unidade}</span></p>
+                      <p className="font-extrabold text-white text-xl">{formatBRL(custoNorm.valor)}<span className="text-xs font-bold text-zinc-500">/{custoNorm.unidade}</span></p>
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Stock Projetado</p>
@@ -714,7 +715,7 @@ export default function Insumos() {
                     <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
                       <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
                       <p className="text-xs font-medium text-amber-100/90 leading-relaxed">
-                        O custo médio mudará de <strong>R$ {custoAtualNorm.valor.toFixed(2)}</strong> para <strong>R$ {custoNorm.valor.toFixed(2)}</strong>. As Fichas Técnicas e Produtos vinculados serão atualizados automaticamente.
+                        O custo médio mudará de <strong>{formatBRL(custoAtualNorm.valor)}</strong> para <strong>{formatBRL(custoNorm.valor)}</strong>. As Fichas Técnicas e Produtos vinculados serão atualizados automaticamente.
                       </p>
                     </div>
                   )}

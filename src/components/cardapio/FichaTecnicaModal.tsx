@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Plus, Trash2, FlaskConical, Boxes, Calculator } from "lucide-react";
+import { formatBRL } from "@/utils/format";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -303,14 +304,14 @@ export default function FichaTecnicaModal({
                           .filter(i => !ingredientes.some(ing => ing.ref_id === i.id && ing.tipo === "insumo"))
                           .map(i => (
                             <SelectItem key={i.id} value={i.id}>
-                              {i.nome} · R$ {i.custo_unitario_atual.toFixed(2)}/{i.unidade_medida}
+                              {i.nome} · {formatBRL(i.custo_unitario_atual)}/{i.unidade_medida}
                             </SelectItem>
                           ))
                       : preparos
                           .filter(p => !ingredientes.some(ing => ing.ref_id === p.id && ing.tipo === "preparo"))
                           .map(p => (
                             <SelectItem key={p.id} value={p.id}>
-                              {p.nome} · R$ {p.custo_unitario_calculado.toFixed(2)}/{p.unidade_medida}
+                              {p.nome} · {formatBRL(p.custo_unitario_calculado)}/{p.unidade_medida}
                             </SelectItem>
                           ))
                     }
@@ -357,7 +358,7 @@ export default function FichaTecnicaModal({
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Custo</label>
                       <div className="flex h-12 items-center rounded-xl border border-zinc-700 bg-zinc-800 px-3 text-sm font-medium text-white whitespace-nowrap">
-                        R$ {(getCustoUnitario(selectedRef, tipoAdd) * converterParaBase(parseFloat(qtdInput) || 0, unidadeBase, unidadeEfetiva)).toFixed(2)}
+                        {formatBRL(getCustoUnitario(selectedRef, tipoAdd) * converterParaBase(parseFloat(qtdInput) || 0, unidadeBase, unidadeEfetiva))}
                       </div>
                     </div>
                   )}
@@ -393,7 +394,7 @@ export default function FichaTecnicaModal({
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-white truncate">{ref?.nome ?? "—"}</p>
                             <div className="flex items-center gap-2 text-xs text-zinc-500">
-                              <span>R$ {custo.toFixed(2)}</span>
+                              <span>{formatBRL(custo)}</span>
                               <span className="h-1 w-1 rounded-full bg-zinc-700" />
                               <span>{ing.tipo}</span>
                             </div>
@@ -426,17 +427,17 @@ export default function FichaTecnicaModal({
                 <div className="rounded-[1.5rem] border border-zinc-800 bg-zinc-900 p-5 space-y-4">
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
                     <span className="text-sm text-zinc-400">Custo Total</span>
-                    <span className="text-xl font-bold text-white">R$ {custoTotal.toFixed(2)}</span>
+                    <span className="text-xl font-bold text-white">{formatBRL(custoTotal)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <span className="text-xs text-zinc-500 uppercase font-bold">Preço Venda</span>
-                      <p className="text-lg font-medium text-zinc-300">R$ {precoVenda.toFixed(2)}</p>
+                      <p className="text-lg font-medium text-zinc-300">{formatBRL(precoVenda)}</p>
                     </div>
                     <div className="text-right">
                       <span className="text-xs text-zinc-500 uppercase font-bold">Lucro Estimado</span>
                       <p className={`text-lg font-bold ${lucro >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                        R$ {lucro.toFixed(2)}
+                        {formatBRL(lucro)}
                       </p>
                     </div>
                   </div>
