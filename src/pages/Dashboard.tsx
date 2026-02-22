@@ -39,7 +39,7 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
             </span>
           )}
         </div>
-        <h2 className="font-black tracking-tight" style={numStyle}>
+        <h2 className="font-black tracking-tight whitespace-nowrap" style={numStyle}>
           {fmtShort(faturamento)}
         </h2>
       </div>
@@ -47,7 +47,7 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
       {/* Card escuro — Lucro Líquido */}
       <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] border border-zinc-800 bg-zinc-900" style={cardStyle}>
         <p className="text-xs font-black uppercase tracking-widest text-lime-400">Lucro Líquido</p>
-        <p className="font-black text-white" style={numStyle}>{fmtShort(lucro)}</p>
+        <p className="font-black text-white whitespace-nowrap" style={numStyle}>{fmtShort(lucro)}</p>
       </div>
     </div>
   );
@@ -331,7 +331,7 @@ export default function Dashboard() {
             {/* ── ROW 1: Hero + Chart ── */}
 
             {/* Hero Card — mesma altura que o gráfico */}
-            <div className="lg:col-span-5 lg:row-span-1">
+            <div className="lg:col-span-5 lg:row-span-1 w-full min-w-0">
               <HeroCard
                 faturamento={realizado.faturamento}
                 lucro={realizado.lucro}
@@ -347,8 +347,8 @@ export default function Dashboard() {
             {/* ── ROW 2: Vendas Totais + Gastos Totais + Comandas Abertas ── */}
 
             {/* Vendas Totais */}
-            <div className="lg:col-span-4">
-              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-700/60 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1">
+            <div className="lg:col-span-4 w-full min-w-0">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-700/60 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1 w-full min-w-0">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
                     <UtensilsCrossed className="w-5 h-5 text-lime-400" />
@@ -357,7 +357,7 @@ export default function Dashboard() {
                   <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
                 </div>
                 <div className="mt-4">
-                  <p className="text-4xl font-black text-white">{realizado.qtdVendas}</p>
+                  <p className="text-4xl font-black text-white whitespace-nowrap">{realizado.qtdVendas}</p>
                   <p className="text-xs text-zinc-500 mt-1">Pedidos fechados no mês</p>
                 </div>
                 <div className="mt-4 border-t border-zinc-700 pt-4 flex items-center justify-between">
@@ -374,8 +374,8 @@ export default function Dashboard() {
             </div>
 
             {/* Gastos Totais */}
-            <div className="lg:col-span-4">
-              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1">
+            <div className="lg:col-span-4 w-full min-w-0">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1 w-full min-w-0">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
                     <PieChart className="w-5 h-5 text-indigo-400" />
@@ -384,7 +384,7 @@ export default function Dashboard() {
                   <span className="text-xs font-bold bg-zinc-800 px-2 py-1 rounded-lg text-zinc-400">Mês</span>
                 </div>
                 <div className="mt-4">
-                  <p className="text-4xl font-black text-white">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
+                  <p className="text-4xl font-black text-white whitespace-nowrap">{fmtShort(gastos.fixos + gastos.variaveis)}</p>
                   <p className="text-xs text-zinc-500 mt-1">Fixos + Variáveis</p>
                 </div>
                 <div className="mt-4 border-t border-zinc-700 pt-4 flex items-center justify-between">
@@ -401,8 +401,8 @@ export default function Dashboard() {
             </div>
 
             {/* Comandas Abertas */}
-            <div className="lg:col-span-4">
-              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1">
+            <div className="lg:col-span-4 w-full min-w-0">
+              <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900 p-6 flex flex-col justify-between h-full min-h-[180px] transition-all hover:-translate-y-1 w-full min-w-0">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-2">
                     <ChefHat className="w-5 h-5 text-emerald-400" />
