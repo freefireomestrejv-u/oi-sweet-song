@@ -1,57 +1,117 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChefHat, BarChart3, Package, CreditCard, Users, MapPin,
-  Star, Check, ArrowRight, Zap, TrendingUp, ShieldCheck,
-  Menu, X, ClipboardList, Settings, Rocket
+  Star, Check, ArrowRight, Zap, TrendingUp,
+  Menu, X, ClipboardList, Settings, Rocket, DollarSign, Lock
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 
-/* ─── Navbar ─── */
+// ── Design System ────────────────────────────────────────────
+
+const CardOS = ({ children, className = "", variant = "dark", onClick }) => {
+  const variants = {
+    dark: "bg-[#141414] border border-white/5 text-white",
+    green: "bg-[#a3e635] text-zinc-950",
+    dashed: "bg-transparent border border-dashed border-white/20 text-white",
+    neonOutline: "bg-[#141414] border border-[#a3e635]/50 text-white shadow-[0_0_30px_rgba(163,230,53,0.1)]",
+  };
+  return (
+    <div
+      onClick={onClick}
+      className={`rounded-[2rem] p-6 lg:p-8 flex flex-col relative overflow-hidden transition-all ${variants[variant]} ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
+const ButtonOS = ({ children, variant = "default", size = "default", className = "", ...props }) => {
+  const base = "inline-flex items-center justify-center font-bold transition-all focus-visible:outline-none disabled:opacity-50 disabled:pointer-events-none rounded-full";
+  const sizes = {
+    default: "h-12 px-6 py-2 text-sm",
+    sm: "h-10 px-5 text-xs",
+    lg: "h-14 px-8 text-base",
+    icon: "h-10 w-10",
+  };
+  const variants = {
+    default: "bg-[#a3e635] text-zinc-950 hover:bg-[#92cf2f] shadow-[0_0_20px_rgba(163,230,53,0.3)]",
+    outline: "border border-white/10 bg-transparent text-white hover:bg-white/5",
+    ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
+    secondary: "bg-white/10 text-white hover:bg-white/20",
+  };
+  return (
+    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+};
+
+const SwitchOS = ({ checked, onCheckedChange }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onCheckedChange(!checked)}
+    className={`w-12 h-6 rounded-full transition-colors relative flex items-center px-1 shrink-0 ${checked ? "bg-[#a3e635]" : "bg-white/10"}`}
+  >
+    <span className={`w-4 h-4 bg-zinc-950 rounded-full transition-transform shadow-sm ${checked ? "translate-x-6" : "translate-x-0"}`} />
+  </button>
+);
+
+// ── Navbar ───────────────────────────────────────────────────
+
 function Navbar() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const links = ["Funcionalidades", "Como funciona", "Planos", "Depoimentos"];
 
   return (
-    <nav className="fixed top-0 inset-x-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <span className="text-xl font-bold tracking-tight">
-          <span className="text-primary">Vaibly</span>
+    <nav className="fixed top-0 inset-x-0 z-50 border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+        <span className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-[#a3e635] flex items-center justify-center">
+            <Zap size={18} className="text-zinc-950 fill-zinc-950" />
+          </div>
+          <span className="text-white">Vaibly</span>
         </span>
 
-        {/* Desktop */}
         <div className="hidden md:flex items-center gap-8">
           {links.map((l) => (
-            <a key={l} href={`#${l.toLowerCase().replace(/ /g, "-")}`} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <a
+              key={l}
+              href={`#${l.toLowerCase().replace(/ /g, "-")}`}
+              className="text-[10px] font-bold text-zinc-400 hover:text-white transition-colors uppercase tracking-widest"
+            >
               {l}
             </a>
           ))}
         </div>
+
         <div className="hidden md:flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>Entrar</Button>
-          <Button size="sm" onClick={() => navigate("/cadastro")} className="bg-primary text-primary-foreground hover:bg-primary/90">
-            Começar grátis
-          </Button>
+          <ButtonOS variant="ghost" onClick={() => navigate("/login")}>Entrar</ButtonOS>
+          <ButtonOS onClick={() => navigate("/cadastro")}>Começar Grátis</ButtonOS>
         </div>
 
-        {/* Mobile toggle */}
-        <button className="md:hidden text-foreground" onClick={() => setOpen(!open)}>
-          {open ? <X size={22} /> : <Menu size={22} />}
+        <button className="md:hidden text-white" onClick={() => setOpen(!open)}>
+          {open ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
       {open && (
-        <div className="md:hidden border-t border-border bg-background px-6 pb-4 pt-2 space-y-3">
+        <div className="md:hidden border-t border-white/5 bg-[#141414] px-6 pb-6 pt-4 space-y-4">
           {links.map((l) => (
-            <a key={l} href={`#${l.toLowerCase().replace(/ /g, "-")}`} className="block text-sm text-muted-foreground" onClick={() => setOpen(false)}>
+            <a
+              key={l}
+              href={`#${l.toLowerCase().replace(/ /g, "-")}`}
+              className="block text-sm font-bold text-zinc-400 uppercase tracking-widest"
+              onClick={() => setOpen(false)}
+            >
               {l}
             </a>
           ))}
-          <div className="flex gap-2 pt-2">
-            <Button variant="ghost" size="sm" className="flex-1" onClick={() => navigate("/login")}>Entrar</Button>
-            <Button size="sm" className="flex-1 bg-primary text-primary-foreground" onClick={() => navigate("/cadastro")}>Começar grátis</Button>
+          <div className="flex flex-col gap-3 pt-4 border-t border-white/5">
+            <ButtonOS variant="outline" className="w-full" onClick={() => navigate("/login")}>Entrar</ButtonOS>
+            <ButtonOS className="w-full" onClick={() => navigate("/cadastro")}>Começar Grátis</ButtonOS>
           </div>
         </div>
       )}
@@ -59,74 +119,86 @@ function Navbar() {
   );
 }
 
-/* ─── Hero ─── */
+// ── Hero ─────────────────────────────────────────────────────
+
 function Hero() {
   const navigate = useNavigate();
   return (
-    <section className="relative pt-32 pb-20 md:pt-44 md:pb-32 overflow-hidden">
-      {/* Glow bg */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-[120px] pointer-events-none" />
+    <section className="relative pt-36 pb-20 md:pt-48 md:pb-32 overflow-hidden">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full bg-[#a3e635]/10 blur-[150px] pointer-events-none" />
 
       <div className="relative mx-auto max-w-7xl px-6 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1.5 text-xs text-muted-foreground mb-8">
-          <Zap size={12} className="text-primary" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#a3e635]/20 bg-[#a3e635]/10 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[#a3e635] mb-8">
+          <Zap size={14} className="text-[#a3e635] fill-[#a3e635]" />
           Plataforma completa para food service
         </div>
 
-        <h1 className="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl leading-[1.1]">
+        <h1 className="mx-auto max-w-4xl text-5xl font-extrabold tracking-tight md:text-7xl leading-[1.1] text-white">
           Gerencie seu negócio com{" "}
-          <span className="bg-gradient-to-r from-primary to-emerald-400 bg-clip-text text-transparent">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#a3e635] to-emerald-500">
             inteligência total
           </span>
         </h1>
 
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl">
+        <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-400 md:text-xl font-medium">
           Comandas, estoque, financeiro e relatórios em uma só plataforma.
           Simplifique a operação e maximize seus resultados.
         </p>
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button size="lg" onClick={() => navigate("/cadastro")} className="bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 text-base font-semibold shadow-[0_0_24px_hsl(82_90%_58%/0.3)]">
-            Começar gratuitamente
-            <ArrowRight size={18} className="ml-2" />
-          </Button>
-          <Button size="lg" variant="outline" className="h-12 px-8 text-base">
-            Ver demonstração
-          </Button>
+          <ButtonOS size="lg" onClick={() => navigate("/cadastro")} className="w-full sm:w-auto text-lg px-10 gap-2">
+            Começar Gratuitamente
+            <ArrowRight size={20} />
+          </ButtonOS>
+          <ButtonOS size="lg" variant="outline" className="w-full sm:w-auto text-lg px-10 border-white/20">
+            Ver Demonstração
+          </ButtonOS>
         </div>
 
-        {/* Mockup */}
-        <div className="mt-16 mx-auto max-w-5xl">
-          <div className="rounded-xl border border-border bg-card/60 backdrop-blur-sm p-2 shadow-2xl shadow-primary/5">
-            <div className="rounded-lg bg-card border border-border overflow-hidden">
-              {/* Fake toolbar */}
-              <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
-                <div className="flex gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-destructive/60" />
-                  <div className="w-3 h-3 rounded-full bg-warning/60" />
-                  <div className="w-3 h-3 rounded-full bg-success/60" />
+        {/* Mockup Bento */}
+        <div className="mt-20 mx-auto max-w-5xl relative">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent z-10 h-full w-full bottom-0" />
+          <div className="rounded-[2rem] border border-white/10 bg-[#141414] p-3 shadow-2xl shadow-[#a3e635]/10">
+            <div className="rounded-2xl bg-[#0a0a0a] border border-white/5 overflow-hidden flex flex-col">
+              {/* Fake Toolbar */}
+              <div className="flex items-center gap-3 px-6 py-4 border-b border-white/5 bg-[#141414]">
+                <div className="flex gap-2">
+                  <div className="w-3 h-3 rounded-full bg-red-500/80" />
+                  <div className="w-3 h-3 rounded-full bg-amber-500/80" />
+                  <div className="w-3 h-3 rounded-full bg-[#a3e635]/80" />
                 </div>
-                <div className="flex-1 mx-4">
-                  <div className="mx-auto w-64 h-6 rounded-md bg-secondary" />
+                <div className="flex-1 flex justify-center">
+                  <div className="w-64 h-6 rounded-md bg-white/5 border border-white/5 flex items-center px-3 gap-2">
+                    <Lock size={10} className="text-zinc-500" />
+                    <span className="text-[10px] text-zinc-500 font-mono">app.vaibly.com</span>
+                  </div>
                 </div>
               </div>
-              {/* Fake dashboard */}
-              <div className="p-6 grid grid-cols-3 gap-4">
-                {[
-                  { label: "Faturamento", value: "R$ 42.850" },
-                  { label: "Comandas", value: "328" },
-                  { label: "Ticket Médio", value: "R$ 130,64" },
-                ].map((kpi) => (
-                  <div key={kpi.label} className="rounded-lg border border-border bg-secondary/30 p-4">
-                    <p className="text-xs text-muted-foreground">{kpi.label}</p>
-                    <p className="mt-1 text-xl font-bold text-primary">{kpi.value}</p>
+              {/* Dashboard */}
+              <div className="p-8 grid grid-cols-1 md:grid-cols-4 gap-4 bg-[#0a0a0a]">
+                <div className="md:col-span-2 bg-[#a3e635] rounded-[1.5rem] p-6 flex flex-col justify-between h-48">
+                  <div className="flex justify-between items-start">
+                    <div className="w-10 h-10 bg-black/10 rounded-full flex items-center justify-center">
+                      <DollarSign className="text-zinc-900" size={20} />
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest bg-zinc-950 text-[#a3e635] px-3 py-1 rounded-full">Hoje</span>
                   </div>
-                ))}
-                <div className="col-span-2 h-32 rounded-lg border border-border bg-secondary/20 flex items-center justify-center">
-                  <BarChart3 size={40} className="text-primary/30" />
+                  <div>
+                    <p className="text-xs font-bold text-zinc-800 uppercase tracking-widest mb-1">Faturamento Bruto</p>
+                    <p className="text-4xl font-extrabold text-zinc-950 tracking-tighter">R$ 42.850</p>
+                  </div>
                 </div>
-                <div className="h-32 rounded-lg border border-border bg-secondary/20 flex items-center justify-center">
-                  <TrendingUp size={32} className="text-primary/30" />
+                <div className="md:col-span-1 bg-[#141414] border border-white/5 rounded-[1.5rem] p-6 flex flex-col justify-center">
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Comandas</p>
+                  <p className="text-3xl font-extrabold text-white">328</p>
+                </div>
+                <div className="md:col-span-1 bg-[#141414] border border-white/5 rounded-[1.5rem] p-6 flex flex-col justify-center">
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Ticket Médio</p>
+                  <p className="text-3xl font-extrabold text-white">R$ 130,64</p>
+                </div>
+                <div className="md:col-span-4 h-32 bg-[#141414] border border-white/5 rounded-[1.5rem] flex items-center justify-center p-6 relative overflow-hidden">
+                  <div className="absolute inset-0 opacity-20 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+                  <TrendingUp size={48} className="text-[#a3e635] relative z-10" />
                 </div>
               </div>
             </div>
@@ -137,26 +209,27 @@ function Hero() {
   );
 }
 
-/* ─── Social Proof ─── */
+// ── Social Proof ─────────────────────────────────────────────
+
 function SocialProof() {
   const stats = [
     { value: "500+", label: "Estabelecimentos" },
     { value: "1.2M+", label: "Comandas processadas" },
-    { value: "4.9", label: "Avaliação média", icon: <Star size={14} className="text-primary fill-primary" /> },
+    { value: "4.9", label: "Avaliação média", icon: <Star size={16} className="text-[#a3e635] fill-[#a3e635]" /> },
     { value: "99.9%", label: "Uptime garantido" },
   ];
 
   return (
-    <section className="border-y border-border bg-secondary/20 py-12">
+    <section className="border-y border-white/5 bg-[#141414]/50 py-16">
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {stats.map((s) => (
             <div key={s.label} className="text-center">
-              <div className="flex items-center justify-center gap-1.5">
-                <span className="text-2xl font-bold text-foreground md:text-3xl">{s.value}</span>
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <span className="text-3xl font-extrabold text-white tracking-tight md:text-4xl">{s.value}</span>
                 {s.icon}
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{s.label}</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{s.label}</p>
             </div>
           ))}
         </div>
@@ -165,48 +238,49 @@ function SocialProof() {
   );
 }
 
-/* ─── Problem → Solution ─── */
+// ── Problem → Solution ───────────────────────────────────────
+
 function ProblemSolution() {
   const items = [
     {
-      problem: "Controle manual de pedidos gera erros e atrasos",
-      solution: "Comandas digitais em tempo real com envio direto para cozinha e balcão, eliminando falhas de comunicação.",
+      problem: "Controle manual de pedidos gera erros e atrasos na cozinha.",
+      solution: "Comandas digitais em tempo real com envio direto para produção, eliminando falhas de comunicação.",
     },
     {
-      problem: "Estoque descontrolado causa desperdício e falta de insumos",
+      problem: "Estoque descontrolado causa desperdício e falta de insumos.",
       solution: "Gestão automática de insumos com alertas de validade, projeção de consumo e rastreabilidade por lotes.",
     },
     {
-      problem: "Falta de visibilidade financeira impede o crescimento",
+      problem: "Falta de visibilidade financeira impede o crescimento do negócio.",
       solution: "Dashboard gerencial com lucro líquido, ticket médio, metas e relatórios detalhados por período.",
     },
   ];
 
   return (
-    <section id="funcionalidades" className="py-20 md:py-28">
+    <section id="funcionalidades" className="py-24 md:py-32">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="text-center mb-16">
-          <p className="text-sm font-medium text-primary mb-3">Problema e solução</p>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
-            Chega de improvisar a gestão do seu negócio
+        <div className="text-center mb-20">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635] mb-4">Problema e Solução</p>
+          <h2 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white">
+            Chega de improvisar a<br />gestão do seu negócio
           </h2>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3">
           {items.map((item, i) => (
-            <div key={i} className="group rounded-xl border border-border bg-card p-6 transition-all hover:border-primary/30 hover:shadow-[0_0_24px_hsl(82_90%_58%/0.08)]">
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/10">
-                <X size={18} className="text-destructive" />
+            <CardOS key={i} className="group hover:-translate-y-1 transition-all duration-300">
+              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/10 border border-red-500/20">
+                <X size={20} className="text-red-400" />
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">{item.problem}</p>
+              <p className="text-sm font-medium text-zinc-400 leading-relaxed mb-8">{item.problem}</p>
 
-              <div className="my-5 h-px bg-border" />
+              <div className="h-px w-full bg-gradient-to-r from-transparent via-white/10 to-transparent mb-8" />
 
-              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                <Check size={18} className="text-primary" />
+              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20 group-hover:bg-[#a3e635] transition-colors">
+                <Check size={20} className="text-[#a3e635] group-hover:text-zinc-950 transition-colors" />
               </div>
-              <p className="text-sm text-foreground leading-relaxed">{item.solution}</p>
-            </div>
+              <p className="text-sm font-bold text-white leading-relaxed">{item.solution}</p>
+            </CardOS>
           ))}
         </div>
       </div>
@@ -214,39 +288,44 @@ function ProblemSolution() {
   );
 }
 
-/* ─── Features ─── */
+// ── Features ─────────────────────────────────────────────────
+
 function Features() {
   const features = [
     { icon: ClipboardList, title: "Gestão de Comandas", desc: "Crie, edite e acompanhe pedidos em tempo real com envio direto para produção." },
-    { icon: Package, title: "Controle de Estoque", desc: "Insumos, lotes, validade e projeção de consumo com baixa automática." },
-    { icon: CreditCard, title: "Caixa e Pagamentos", desc: "Abertura e fechamento de caixa, múltiplas formas de pagamento e conferência." },
-    { icon: BarChart3, title: "Relatórios e Metas", desc: "Dashboard gerencial, faturamento, ticket médio e metas financeiras." },
-    { icon: ChefHat, title: "Cozinha e Balcão", desc: "Telas de produção em tempo real com controle de status por pedido." },
+    { icon: Package, title: "Controle de Estoque", desc: "Insumos, lotes, validade e projeção de consumo com baixa automática pelas fichas técnicas." },
+    { icon: CreditCard, title: "Caixa e Pagamentos", desc: "Abertura e fechamento de caixa, múltiplas formas de pagamento e conferência automática." },
+    { icon: BarChart3, title: "Relatórios e Metas", desc: "Dashboard gerencial com faturamento, ticket médio, margens e projeções financeiras." },
+    { icon: ChefHat, title: "Cozinha e Balcão (KDS)", desc: "Telas de produção interativas em tempo real com controle de status por pedido." },
     { icon: MapPin, title: "Multi-unidade", desc: "Gerencie filiais com dashboard consolidado e dados independentes por loja." },
   ];
 
   return (
-    <section className="py-20 md:py-28 bg-secondary/10">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="text-center mb-16">
-          <p className="text-sm font-medium text-primary mb-3">Funcionalidades</p>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
-            Tudo que você precisa, em um só lugar
-          </h2>
-          <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
+    <section className="py-24 md:py-32 bg-[#141414]/30 border-y border-white/5 relative overflow-hidden">
+      <div className="absolute right-0 top-0 w-1/2 h-full bg-[radial-gradient(ellipse_at_right,#a3e635_0%,transparent_50%)] opacity-[0.03] pointer-events-none" />
+
+      <div className="mx-auto max-w-7xl px-6 relative z-10">
+        <div className="text-left mb-16 md:flex md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635] mb-4">Plataforma All-in-One</p>
+            <h2 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white">
+              Tudo que você precisa, num só lugar.
+            </h2>
+          </div>
+          <p className="mt-6 md:mt-0 text-zinc-400 font-medium max-w-sm md:text-right">
             Ferramentas projetadas para a realidade do food service brasileiro.
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
-            <div key={f.title} className="group rounded-xl border border-border bg-card p-6 transition-all hover:border-primary/30 hover:shadow-[0_0_24px_hsl(82_90%_58%/0.08)]">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                <f.icon size={22} />
+            <CardOS key={f.title} className="group hover:bg-[#1a1a1a] border-white/5 hover:border-white/10 transition-colors">
+              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 text-zinc-400 group-hover:bg-[#a3e635] group-hover:text-zinc-950 transition-colors">
+                <f.icon size={24} />
               </div>
-              <h3 className="text-base font-semibold mb-2">{f.title}</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-            </div>
+              <h3 className="text-lg font-bold text-white mb-3 tracking-tight">{f.title}</h3>
+              <p className="text-sm font-medium text-zinc-500 leading-relaxed">{f.desc}</p>
+            </CardOS>
           ))}
         </div>
       </div>
@@ -254,7 +333,8 @@ function Features() {
   );
 }
 
-/* ─── How It Works ─── */
+// ── How It Works ─────────────────────────────────────────────
+
 function HowItWorks() {
   const steps = [
     { icon: Users, num: "01", title: "Crie sua conta", desc: "Cadastro rápido e gratuito. Em menos de 2 minutos você já está dentro." },
@@ -263,28 +343,29 @@ function HowItWorks() {
   ];
 
   return (
-    <section id="como-funciona" className="py-20 md:py-28">
+    <section id="como-funciona" className="py-24 md:py-32 relative">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="text-center mb-16">
-          <p className="text-sm font-medium text-primary mb-3">Como funciona</p>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+        <div className="text-center mb-20">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635] mb-4">Onboarding Rápido</p>
+          <h2 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white">
             Três passos para transformar sua operação
           </h2>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-12 md:grid-cols-3 relative">
           {steps.map((s, i) => (
-            <div key={i} className="relative text-center">
-              {/* Connector line */}
+            <div key={i} className="relative text-center z-10">
               {i < 2 && (
-                <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-px bg-gradient-to-r from-primary/40 to-transparent" />
+                <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-px bg-gradient-to-r from-[#a3e635]/50 to-transparent" />
               )}
-              <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl border border-primary/20 bg-primary/5">
-                <s.icon size={32} className="text-primary" />
+              <div className="mx-auto mb-8 flex h-24 w-24 items-center justify-center rounded-3xl border border-[#a3e635]/20 bg-[#141414] shadow-[0_0_30px_rgba(163,230,53,0.1)] relative">
+                <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#a3e635] text-zinc-950 font-extrabold flex items-center justify-center text-sm">
+                  {s.num}
+                </div>
+                <s.icon size={36} className="text-[#a3e635]" />
               </div>
-              <span className="text-xs font-mono text-primary">{s.num}</span>
-              <h3 className="mt-2 text-lg font-semibold">{s.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground max-w-xs mx-auto">{s.desc}</p>
+              <h3 className="text-xl font-bold text-white mb-3">{s.title}</h3>
+              <p className="text-sm font-medium text-zinc-500 max-w-xs mx-auto leading-relaxed">{s.desc}</p>
             </div>
           ))}
         </div>
@@ -293,21 +374,22 @@ function HowItWorks() {
   );
 }
 
-/* ─── Pricing ─── */
+// ── Pricing ──────────────────────────────────────────────────
+
 function Pricing() {
   const [annual, setAnnual] = useState(true);
   const plans = [
     {
       name: "Starter",
-      desc: "Para quem está começando",
+      desc: "Para quem está começando.",
       price: annual ? 97 : 127,
       features: ["1 unidade", "Até 300 comandas/mês", "Gestão de cardápio", "Caixa básico", "Relatório de vendas", "Suporte por e-mail"],
-      cta: "Começar agora",
+      cta: "Começar Agora",
       highlight: false,
     },
     {
       name: "Pro",
-      desc: "Para negócios em crescimento",
+      desc: "Para negócios em crescimento.",
       price: annual ? 197 : 247,
       features: ["Até 3 unidades", "Comandas ilimitadas", "Estoque e insumos", "Dashboard gerencial", "Cozinha e balcão digital", "Suporte prioritário"],
       cta: "Escolher Pro",
@@ -315,77 +397,77 @@ function Pricing() {
     },
     {
       name: "Enterprise",
-      desc: "Para redes e franquias",
+      desc: "Para redes e franquias.",
       price: null,
       features: ["Unidades ilimitadas", "Dashboard consolidado", "API e integrações", "Metas financeiras", "Onboarding dedicado", "SLA garantido"],
-      cta: "Falar com vendas",
+      cta: "Falar com Vendas",
       highlight: false,
     },
   ];
 
   return (
-    <section id="planos" className="py-20 md:py-28 bg-secondary/10">
+    <section id="planos" className="py-24 md:py-32 bg-[#141414] border-y border-white/5">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="text-center mb-12">
-          <p className="text-sm font-medium text-primary mb-3">Planos</p>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+        <div className="text-center mb-16">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635] mb-4">Investimento Transparente</p>
+          <h2 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white mb-8">
             Escolha o plano ideal para sua operação
           </h2>
-          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-border bg-card px-4 py-2">
-            <span className={`text-sm ${!annual ? "text-foreground font-medium" : "text-muted-foreground"}`}>Mensal</span>
-            <Switch checked={annual} onCheckedChange={setAnnual} />
-            <span className={`text-sm ${annual ? "text-foreground font-medium" : "text-muted-foreground"}`}>
-              Anual <span className="text-primary text-xs font-semibold">-20%</span>
+          <div className="inline-flex items-center gap-4 rounded-full border border-white/10 bg-black/50 p-2 pl-6 pr-2">
+            <span className={`text-xs font-bold uppercase tracking-widest ${!annual ? "text-white" : "text-zinc-600"}`}>Mensal</span>
+            <SwitchOS checked={annual} onCheckedChange={setAnnual} />
+            <span className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${annual ? "text-white" : "text-zinc-600"}`}>
+              Anual <span className="bg-[#a3e635] text-zinc-950 px-2 py-1 rounded-full text-[10px]">-20%</span>
             </span>
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
+        <div className="grid gap-6 lg:grid-cols-3 max-w-6xl mx-auto">
           {plans.map((plan) => (
-            <div
+            <CardOS
               key={plan.name}
-              className={`relative rounded-2xl border p-6 flex flex-col transition-all ${
-                plan.highlight
-                  ? "border-primary bg-card shadow-[0_0_40px_hsl(82_90%_58%/0.1)]"
-                  : "border-border bg-card hover:border-primary/30"
-              }`}
+              variant={plan.highlight ? "neonOutline" : "dark"}
+              className={`p-8 md:p-10 ${plan.highlight ? "lg:-translate-y-4" : ""}`}
             >
               {plan.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-4 py-1 text-xs font-semibold text-primary-foreground">
-                  Mais popular
+                <div className="absolute top-0 left-0 w-full text-center py-1.5 bg-[#a3e635] text-zinc-950 text-[10px] font-extrabold uppercase tracking-widest">
+                  Mais Popular
                 </div>
               )}
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
-              <p className="text-sm text-muted-foreground mt-1">{plan.desc}</p>
-              <div className="mt-6 mb-6">
+              <div className={`mb-8 ${plan.highlight ? "mt-4" : ""}`}>
+                <h3 className="text-2xl font-extrabold text-white">{plan.name}</h3>
+                <p className="text-sm font-medium text-zinc-500 mt-2 h-10">{plan.desc}</p>
+              </div>
+
+              <div className="mb-8">
                 {plan.price ? (
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold">R${plan.price}</span>
-                    <span className="text-muted-foreground text-sm">/mês</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-extrabold text-white tracking-tighter">R${plan.price}</span>
+                    <span className="text-zinc-500 font-bold text-sm">/mês</span>
                   </div>
                 ) : (
-                  <span className="text-4xl font-extrabold">Sob consulta</span>
+                  <span className="text-4xl font-extrabold text-white tracking-tighter">Sob consulta</span>
                 )}
               </div>
-              <ul className="flex-1 space-y-3 mb-8">
+
+              <div className="h-px w-full bg-white/5 mb-8" />
+
+              <ul className="flex-1 space-y-4 mb-10">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm text-muted-foreground">
-                    <Check size={16} className="mt-0.5 shrink-0 text-primary" />
+                  <li key={f} className="flex items-start gap-3 text-sm font-medium text-zinc-300">
+                    <Check size={18} className="mt-0.5 shrink-0 text-[#a3e635]" />
                     {f}
                   </li>
                 ))}
               </ul>
-              <Button
-                className={`w-full ${
-                  plan.highlight
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_16px_hsl(82_90%_58%/0.25)]"
-                    : ""
-                }`}
+
+              <ButtonOS
+                className="w-full h-14 text-base"
                 variant={plan.highlight ? "default" : "outline"}
               >
                 {plan.cta}
-              </Button>
-            </div>
+              </ButtonOS>
+            </CardOS>
           ))}
         </div>
       </div>
@@ -393,55 +475,63 @@ function Pricing() {
   );
 }
 
-/* ─── Testimonials ─── */
+// ── Testimonials ─────────────────────────────────────────────
+
 function Testimonials() {
   const testimonials = [
     {
       name: "Marcos Oliveira",
-      role: "Dono — Espetaria do Marcos",
+      role: "Dono",
+      place: "Espetaria do Marcos",
       text: "Reduzi 40% do desperdício com o controle de estoque. Hoje sei exatamente o que comprar e quando.",
     },
     {
       name: "Camila Santos",
-      role: "Gerente — Café Aroma",
+      role: "Gerente",
+      place: "Café Aroma",
       text: "A tela da cozinha acabou com os erros de pedido. Minha equipe é mais ágil e os clientes mais satisfeitos.",
     },
     {
       name: "Rafael Lima",
-      role: "Sócio — Burger House (3 unidades)",
+      role: "Sócio",
+      place: "Burger House (3 unidades)",
       text: "O dashboard consolidado me dá visão total das três lojas. Tomei decisões melhores desde o primeiro mês.",
     },
   ];
 
   return (
-    <section id="depoimentos" className="py-20 md:py-28">
+    <section id="depoimentos" className="py-24 md:py-32">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="text-center mb-16">
-          <p className="text-sm font-medium text-primary mb-3">Depoimentos</p>
-          <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
+        <div className="text-center mb-20">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#a3e635] mb-4">A Voz da Experiência</p>
+          <h2 className="text-3xl font-extrabold tracking-tight md:text-5xl text-white">
             Quem usa, recomenda
           </h2>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
+        <div className="grid gap-6 md:grid-cols-3 max-w-6xl mx-auto">
           {testimonials.map((t) => (
-            <div key={t.name} className="rounded-xl border border-border bg-card p-6">
-              <div className="flex gap-1 mb-4">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={14} className="text-primary fill-primary" />
-                ))}
+            <CardOS key={t.name} className="p-8 flex flex-col justify-between">
+              <div>
+                <div className="flex gap-1.5 mb-6">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} size={16} className="text-[#a3e635] fill-[#a3e635]" />
+                  ))}
+                </div>
+                <p className="text-base font-medium text-zinc-300 leading-relaxed mb-8 italic">"{t.text}"</p>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed mb-6">"{t.text}"</p>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                  {t.name.split(" ").map(n => n[0]).join("")}
+              <div className="flex items-center gap-4 border-t border-white/5 pt-6 mt-auto">
+                <div className="h-12 w-12 rounded-2xl bg-[#141414] border border-white/10 flex items-center justify-center text-white font-extrabold text-lg">
+                  {t.name.split(" ").map((n) => n[0]).join("")}
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{t.name}</p>
-                  <p className="text-xs text-muted-foreground">{t.role}</p>
+                  <p className="text-sm font-bold text-white">{t.name}</p>
+                  <p className="text-[10px] text-[#a3e635] font-bold uppercase tracking-widest">
+                    {t.role} · {t.place}
+                  </p>
                 </div>
               </div>
-            </div>
+            </CardOS>
           ))}
         </div>
       </div>
@@ -449,27 +539,30 @@ function Testimonials() {
   );
 }
 
-/* ─── Final CTA ─── */
+// ── Final CTA ────────────────────────────────────────────────
+
 function FinalCTA() {
   const navigate = useNavigate();
   return (
-    <section className="py-20 md:py-28">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="relative rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card overflow-hidden p-10 md:p-16 text-center">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(82_90%_58%/0.08),transparent_60%)]" />
-          <div className="relative">
-            <h2 className="text-3xl font-bold md:text-4xl">
+    <section className="py-20 md:py-32 px-6">
+      <div className="mx-auto max-w-5xl">
+        <div className="relative rounded-[3rem] border border-[#a3e635]/20 bg-[#141414] overflow-hidden p-12 md:p-20 text-center shadow-[0_0_80px_rgba(163,230,53,0.05)]">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#a3e63515,transparent_70%)]" />
+          <div className="relative z-10">
+            <h2 className="text-4xl font-extrabold tracking-tight md:text-6xl text-white mb-6">
               Pronto para transformar seu negócio?
             </h2>
-            <p className="mt-4 text-muted-foreground max-w-xl mx-auto text-lg">
-              Comece agora mesmo com um plano gratuito. Sem cartão de crédito, sem compromisso.
+            <p className="text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
+              Comece agora mesmo gratuitamente. Sem cartão de crédito, sem compromisso, suporte total da nossa equipe.
             </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button size="lg" onClick={() => navigate("/cadastro")} className="bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 text-base font-semibold shadow-[0_0_24px_hsl(82_90%_58%/0.3)]">
-                Começar teste grátis
-                <ArrowRight size={18} className="ml-2" />
-              </Button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <ButtonOS size="lg" onClick={() => navigate("/cadastro")} className="w-full sm:w-auto px-12 gap-2 text-lg">
+                Criar Conta Gratuita <ArrowRight size={20} />
+              </ButtonOS>
             </div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-600 mt-6">
+              Cancelamento livre a qualquer momento.
+            </p>
           </div>
         </div>
       </div>
@@ -477,43 +570,51 @@ function FinalCTA() {
   );
 }
 
-/* ─── Footer ─── */
+// ── Footer ───────────────────────────────────────────────────
+
 function Footer() {
   const cols = [
-    { title: "Produto", links: ["Funcionalidades", "Planos", "Integrações", "Atualizações"] },
+    { title: "Produto", links: ["Funcionalidades", "Planos e Preços", "App Cozinha (KDS)", "Integrações"] },
     { title: "Empresa", links: ["Sobre nós", "Blog", "Carreiras", "Contato"] },
-    { title: "Suporte", links: ["Central de ajuda", "Documentação", "Status", "Comunidade"] },
-    { title: "Legal", links: ["Termos de uso", "Privacidade", "Cookies", "LGPD"] },
+    { title: "Suporte", links: ["Central de Ajuda", "Documentação", "Status do Sistema", "Comunidade"] },
+    { title: "Legal", links: ["Termos de Uso", "Privacidade", "Cookies", "LGPD"] },
   ];
 
   return (
-    <footer className="border-t border-border bg-card/50 py-12">
+    <footer className="border-t border-white/5 bg-[#0a0a0a] pt-20 pb-10">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-5">
-          <div className="md:col-span-1">
-            <span className="text-xl font-bold text-primary">Vaibly</span>
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              Gestão inteligente para food service.
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-6 lg:gap-8 mb-16">
+          <div className="lg:col-span-2">
+            <span className="text-2xl font-extrabold tracking-tight flex items-center gap-2 mb-4">
+              <div className="w-6 h-6 rounded-lg bg-[#a3e635] flex items-center justify-center">
+                <Zap size={14} className="text-zinc-950 fill-zinc-950" />
+              </div>
+              <span className="text-white">Vaibly</span>
+            </span>
+            <p className="text-sm font-medium text-zinc-500 leading-relaxed max-w-xs">
+              Gestão inteligente para restaurantes, cafés e negócios food service modernos.
             </p>
           </div>
           {cols.map((col) => (
             <div key={col.title}>
-              <p className="text-sm font-semibold mb-3">{col.title}</p>
-              <ul className="space-y-2">
+              <p className="text-xs font-extrabold text-white uppercase tracking-widest mb-6">{col.title}</p>
+              <ul className="space-y-4">
                 {col.links.map((l) => (
                   <li key={l}>
-                    <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{l}</a>
+                    <a href="#" className="text-sm font-medium text-zinc-400 hover:text-[#a3e635] transition-colors">{l}</a>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="mt-12 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Vaibly. Todos os direitos reservados.</p>
-          <div className="flex gap-4">
+        <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+          <p className="text-xs font-bold text-zinc-600 uppercase tracking-widest">
+            &copy; {new Date().getFullYear()} Vaibly. Todos os direitos reservados.
+          </p>
+          <div className="flex gap-6">
             {["LinkedIn", "Instagram", "YouTube"].map((s) => (
-              <a key={s} href="#" className="text-xs text-muted-foreground hover:text-foreground transition-colors">{s}</a>
+              <a key={s} href="#" className="text-xs font-bold text-zinc-500 hover:text-white uppercase tracking-widest transition-colors">{s}</a>
             ))}
           </div>
         </div>
@@ -522,10 +623,11 @@ function Footer() {
   );
 }
 
-/* ─── Page ─── */
+// ── Page ─────────────────────────────────────────────────────
+
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635]">
       <Navbar />
       <Hero />
       <SocialProof />
