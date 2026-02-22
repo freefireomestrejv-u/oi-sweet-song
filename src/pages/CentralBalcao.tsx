@@ -418,7 +418,7 @@ ${pedido.comanda_observacoes ? `<div class="obs-geral">Obs: ${pedido.comanda_obs
       </header>
 
       {/* ── Filtros ── */}
-      <div className="bg-[#141414] border-b border-white/5 py-4 px-6 sticky top-[73px] z-10">
+      <div className="bg-[#141414] border-b border-white/5 py-6 px-6 sticky top-[73px] z-10">
         <div className="max-w-4xl mx-auto flex items-center gap-3 overflow-x-auto">
           {([
             { id: "todos" as const, label: "Todas as Comandas" },
