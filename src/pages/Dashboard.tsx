@@ -28,9 +28,9 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
   const cardStyle = { padding: "1.25rem 1.5rem" };
   const numStyle: React.CSSProperties = { fontSize: "clamp(2.8rem, 5vw, 4rem)", marginTop: "0.25rem", lineHeight: 1 };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 h-full">
       {/* Card verde — Faturamento */}
-      <div className="flex flex-col rounded-[2.5rem] bg-lime-400 text-black" style={cardStyle}>
+      <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] bg-lime-400 text-black" style={cardStyle}>
         <div className="flex items-center gap-2">
           <p className="text-xs font-black uppercase tracking-widest opacity-60">Faturamento</p>
           {variacaoMensal != null && (
@@ -45,7 +45,7 @@ function HeroCard({ faturamento, lucro, variacaoMensal }: { faturamento: number;
       </div>
 
       {/* Card escuro — Lucro Líquido */}
-      <div className="flex flex-col rounded-[2.5rem] border border-zinc-800 bg-zinc-900" style={cardStyle}>
+      <div className="flex flex-col flex-1 justify-center rounded-[2.5rem] border border-zinc-800 bg-zinc-900" style={cardStyle}>
         <p className="text-xs font-black uppercase tracking-widest text-lime-400">Lucro Líquido</p>
         <p className="font-black text-white" style={numStyle}>{fmtShort(lucro)}</p>
       </div>
@@ -330,8 +330,8 @@ export default function Dashboard() {
 
             {/* ── ROW 1: Hero + Chart ── */}
 
-            {/* Hero Card — ocupa só 1 linha, expande horizontalmente */}
-            <div className="lg:col-span-5">
+            {/* Hero Card — mesma altura que o gráfico */}
+            <div className="lg:col-span-5 lg:row-span-1">
               <HeroCard
                 faturamento={realizado.faturamento}
                 lucro={realizado.lucro}

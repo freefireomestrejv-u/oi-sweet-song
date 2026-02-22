@@ -157,7 +157,7 @@ export default function UsuariosConfig() {
 
   // When cargo changes, pre-fill the permMap from cargo permissions
   const handleCargoChange = (cid: string) => {
-    setCargoId(cid);
+    setCargoId(cid === "none" ? "" : cid);
     // Keep individual overrides separate — user starts fresh
     setSobreescritasMap({});
   };
@@ -391,12 +391,12 @@ export default function UsuariosConfig() {
               </div>
               <div className="space-y-1">
                 <Label>Cargo</Label>
-                <Select value={cargoId} onValueChange={handleCargoChange}>
+                <Select value={cargoId || "none"} onValueChange={handleCargoChange}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione um cargo" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Sem cargo</SelectItem>
+                    <SelectItem value="none">Sem cargo</SelectItem>
                     {cargos.map((c: any) => (
                       <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
                     ))}

@@ -383,32 +383,10 @@ export default function DashboardGerencial() {
           </div>
         </div>
 
-        {/* Cancelamentos */}
-        {cancelamentos && cancelamentos.total_itens > 0 && (
-          <CardOS className="border-red-500/20 bg-red-500/5">
-            <div className="flex items-center gap-2 mb-3">
-              <XCircle className="h-4 w-4 text-red-400" />
-              <span className="text-xs font-bold text-red-400 uppercase tracking-widest">Cancelamentos</span>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <p className="text-2xl font-extrabold text-white">{cancelamentos.total_itens}</p>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Itens</p>
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-red-400 whitespace-nowrap">{fmt(cancelamentos.valor_total)}</p>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Valor</p>
-              </div>
-              <div>
-                <p className="text-lg font-bold text-zinc-300 leading-tight truncate">{cancelamentos.produto_mais_cancelado}</p>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-1">Mais Cancelado</p>
-              </div>
-            </div>
-          </CardOS>
-        )}
+        {/* Cancelamentos section removed — now inside the 2x2 grid below */}
 
-        {/* Bento Grid 2: Gráficos */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Bento Grid 2: Gráficos — 2x2 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <CardOS className="flex flex-col min-h-[300px]">
             <div className="mb-6 flex justify-between items-end">
               <div>
@@ -453,10 +431,7 @@ export default function DashboardGerencial() {
               }
             </div>
           </CardOS>
-        </div>
 
-        {/* Bento Grid 3: Tabelas e Caixas */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <CardOS className="p-0 overflow-hidden flex flex-col">
             <div className="p-6 border-b border-white/5 flex justify-between items-center bg-[#141414] z-10">
               <h3 className="text-white font-extrabold text-lg tracking-tight flex items-center gap-2">
@@ -477,7 +452,7 @@ export default function DashboardGerencial() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
-                    {produtos.map((p, i) => (
+                    {produtos.slice(0, 10).map((p, i) => (
                       <tr key={i} className="hover:bg-white/[0.02] transition-colors">
                         <td className="py-3 px-6 font-bold text-zinc-200 truncate max-w-[160px]">{p.nome_produto}</td>
                         <td className="py-3 px-4 text-right tabular-nums text-zinc-400 font-medium">{p.quantidade_total}</td>
@@ -493,61 +468,103 @@ export default function DashboardGerencial() {
             }
           </CardOS>
 
-          <div className="space-y-4 flex flex-col">
-            {caixas.length > 0 && (
-              <CardOS className="flex-1">
-                <div className="mb-6 flex justify-between items-center">
-                  <h3 className="text-white font-extrabold text-lg tracking-tight flex items-center gap-2">
-                    <Wallet className="h-5 w-5 text-[#a3e635]" /> Performance de Caixas
-                  </h3>
+          {/* 4th Card: Taxa de Cancelamento */}
+          <CardOS className="flex flex-col justify-between">
+            <div className="mb-6 flex justify-between items-end">
+              <div>
+                <h3 className="text-white font-extrabold text-xl tracking-tight">Cancelamentos</h3>
+                <p className="text-zinc-500 text-sm font-medium mt-1">Itens cancelados no período</p>
+              </div>
+              <XCircle className="h-6 w-6 text-zinc-700" />
+            </div>
+            {cancelamentos && cancelamentos.total_itens > 0 ? (
+              <div className="space-y-5 flex-1 flex flex-col justify-center">
+                <div className="flex items-end gap-3">
+                  <h2 className="text-5xl font-extrabold text-white tracking-tight">{cancelamentos.total_itens}</h2>
+                  <span className="text-sm font-bold text-zinc-500 mb-1">itens</span>
                 </div>
-                <div className="space-y-4">
-                  {caixas.map((cx) => (
-                    <div key={cx.id} className="rounded-2xl border border-white/5 bg-black/20 p-4 space-y-4 hover:border-white/10 transition-colors">
-                      <div className="flex items-center justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-bold text-zinc-400">Valor perdido</span>
+                    <span className="font-extrabold text-red-400">{fmt(cancelamentos.valor_total)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-bold text-zinc-400">Taxa de cancelamento</span>
+                    <span className="font-extrabold text-white">{fmtPct(cancelamentos.percentual)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-bold text-zinc-400">Mais cancelado</span>
+                    <span className="font-bold text-zinc-200 truncate max-w-[140px]">{cancelamentos.produto_mais_cancelado}</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+                <div className="w-12 h-12 rounded-full bg-[#a3e635]/10 flex items-center justify-center mb-3">
+                  <AlertTriangle className="h-5 w-5 text-[#a3e635]" />
+                </div>
+                <p className="text-sm font-bold text-zinc-400">Nenhum cancelamento</p>
+                <p className="text-xs text-zinc-600 mt-1">Excelente! Sem itens cancelados no período.</p>
+              </div>
+            )}
+          </CardOS>
+        </div>
+
+        {/* Bento Grid 3: Caixas e Alertas */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {caixas.length > 0 && (
+            <CardOS className="flex-1">
+              <div className="mb-6 flex justify-between items-center">
+                <h3 className="text-white font-extrabold text-lg tracking-tight flex items-center gap-2">
+                  <Wallet className="h-5 w-5 text-[#a3e635]" /> Performance de Caixas
+                </h3>
+              </div>
+              <div className="space-y-4">
+                {caixas.map((cx) => (
+                  <div key={cx.id} className="rounded-2xl border border-white/5 bg-black/20 p-4 space-y-4 hover:border-white/10 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-white">{cx.nome_aberto_por ? `Operador: ${cx.nome_aberto_por}` : "Caixa Padrão"}</p>
+                        <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold mt-0.5">
+                          {format(new Date(cx.aberto_em), "dd/MM HH:mm")}
+                          {cx.fechado_em && ` → ${format(new Date(cx.fechado_em), "HH:mm")}`}
+                        </p>
+                      </div>
+                      <BadgeOS variant={cx.status === "aberto" ? "success" : "default"}>
+                        {cx.status === "aberto" ? "Em aberto" : "Fechado"}
+                      </BadgeOS>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs bg-white/5 p-3 rounded-xl">
+                      <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Abertura</p>
+                        <p className="font-extrabold text-white">{fmt(cx.valor_inicial)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Esperado</p>
+                        <p className="font-extrabold text-[#a3e635]">{fmt(cx.total_geral)}</p>
+                      </div>
+                      {cx.valor_contado_dinheiro != null && (
                         <div>
-                          <p className="text-sm font-bold text-white">{cx.nome_aberto_por ? `Operador: ${cx.nome_aberto_por}` : "Caixa Padrão"}</p>
-                          <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold mt-0.5">
-                            {format(new Date(cx.aberto_em), "dd/MM HH:mm")}
-                            {cx.fechado_em && ` → ${format(new Date(cx.fechado_em), "HH:mm")}`}
+                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Contado</p>
+                          <p className="font-extrabold text-white">{fmt(cx.valor_contado_dinheiro)}</p>
+                        </div>
+                      )}
+                      {cx.diferenca_dinheiro != null && (
+                        <div>
+                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Diferença</p>
+                          <p className={`font-extrabold ${cx.diferenca_dinheiro < 0 ? "text-red-400" : cx.diferenca_dinheiro > 0 ? "text-[#a3e635]" : "text-white"}`}>
+                            {cx.diferenca_dinheiro > 0 ? "+" : ""}{fmt(cx.diferenca_dinheiro)}
                           </p>
                         </div>
-                        <BadgeOS variant={cx.status === "aberto" ? "success" : "default"}>
-                          {cx.status === "aberto" ? "Em aberto" : "Fechado"}
-                        </BadgeOS>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs bg-white/5 p-3 rounded-xl">
-                        <div>
-                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Abertura</p>
-                          <p className="font-extrabold text-white">{fmt(cx.valor_inicial)}</p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Esperado</p>
-                          <p className="font-extrabold text-[#a3e635]">{fmt(cx.total_geral)}</p>
-                        </div>
-                        {cx.valor_contado_dinheiro != null && (
-                          <div>
-                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Contado</p>
-                            <p className="font-extrabold text-white">{fmt(cx.valor_contado_dinheiro)}</p>
-                          </div>
-                        )}
-                        {cx.diferenca_dinheiro != null && (
-                          <div>
-                            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-0.5">Diferença</p>
-                            <p className={`font-extrabold ${cx.diferenca_dinheiro < 0 ? "text-red-400" : cx.diferenca_dinheiro > 0 ? "text-[#a3e635]" : "text-white"}`}>
-                              {cx.diferenca_dinheiro > 0 ? "+" : ""}{fmt(cx.diferenca_dinheiro)}
-                            </p>
-                          </div>
-                        )}
-                      </div>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </CardOS>
-            )}
-            <div className="w-full">
-              <AlertasValidade />
-            </div>
+                  </div>
+                ))}
+              </div>
+            </CardOS>
+          )}
+          <div className="w-full">
+            <AlertasValidade />
           </div>
         </div>
 
