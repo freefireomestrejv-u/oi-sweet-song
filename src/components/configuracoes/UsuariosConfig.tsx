@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PremiumLoader from "@/components/PremiumLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -317,7 +318,7 @@ export default function UsuariosConfig() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Carregando...</p>
+        <PremiumLoader />
       ) : funcionarios.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum funcionário cadastrado.</p>
       ) : (

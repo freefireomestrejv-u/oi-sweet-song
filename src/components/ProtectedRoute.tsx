@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import PremiumLoader from "@/components/PremiumLoader";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,7 +13,7 @@ export default function ProtectedRoute({ children, requiredType }: ProtectedRout
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando...</p>
+        <PremiumLoader />
       </div>
     );
   }
@@ -24,7 +25,7 @@ export default function ProtectedRoute({ children, requiredType }: ProtectedRout
   if (!usuario) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Carregando dados do usuário...</p>
+        <PremiumLoader />
       </div>
     );
   }

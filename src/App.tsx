@@ -31,6 +31,7 @@ import ProjecaoEstoque from "./pages/ProjecaoEstoque";
 import Metas from "./pages/Metas";
 import SelecionarUnidade from "./pages/SelecionarUnidade";
 import NotFound from "./pages/NotFound";
+import PremiumLoader from "@/components/PremiumLoader";
 
 const queryClient = new QueryClient();
 
@@ -39,7 +40,7 @@ function HomeRedirect() {
   if (loading) {
     return (
       <div className="min-h-full flex items-center justify-center">
-        <p className="text-muted-foreground">Carregando...</p>
+        <PremiumLoader />
       </div>
     );
   }

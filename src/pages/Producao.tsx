@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import PremiumLoader from "@/components/PremiumLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -528,7 +529,7 @@ export default function Producao() {
   // ── Guards ────────────────────────────────────────────────────────────────
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <p className="text-muted-foreground">Carregando...</p>
+      <PremiumLoader />
     </div>
   );
   if (!usuario) return <Navigate to="/login" replace />;
@@ -554,7 +555,7 @@ export default function Producao() {
       <div className="flex-1 overflow-auto p-4 max-w-4xl mx-auto w-full">
         {isLoading && (
           <div className="flex items-center justify-center py-16">
-            <p className="text-muted-foreground">Carregando pedidos...</p>
+            <PremiumLoader />
           </div>
         )}
 
