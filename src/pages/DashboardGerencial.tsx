@@ -305,78 +305,89 @@ export default function DashboardGerencial() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Coluna esquerda: Total Vendido + Lucro Líquido empilhados */}
           <div className="flex flex-col gap-4">
-            <CardOS variant="green" className="justify-between min-h-[220px]">
-              <div className="flex justify-between items-start mb-6">
-                <div className="w-12 h-12 rounded-full border border-black/10 flex items-center justify-center bg-black/5">
-                  <TrendingUp className="h-6 w-6 opacity-80" />
-                </div>
-                <div className="bg-[#92cf2f] px-3 py-1 rounded-full text-[10px] font-bold tracking-widest opacity-90 uppercase">Faturamento Bruto</div>
-              </div>
-              <div>
-                <p className="text-sm font-bold opacity-70 mb-1 tracking-wide uppercase">Total Vendido</p>
-                <h2 className="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-none mb-6">
-                  {resumo ? fmt(resumo.total_vendido) : "—"}
-                </h2>
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-black/10">
-                  <div>
-                    <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest mb-0.5 flex items-center gap-1"><Wallet className="h-3 w-3" /> Recebido</p>
-                    <p className="text-lg font-extrabold whitespace-nowrap">{resumo ? fmt(resumo.total_recebido) : "—"}</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CardOS variant="green" className="justify-between min-h-[220px]">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="w-12 h-12 rounded-full border border-black/10 flex items-center justify-center bg-black/5">
+                    <TrendingUp className="h-6 w-6 opacity-80" />
                   </div>
-                  <div>
-                    <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest mb-0.5 flex items-center gap-1"><TrendingDown className="h-3 w-3" /> Em Aberto</p>
-                    <p className="text-lg font-bold opacity-90 whitespace-nowrap">{resumo ? fmt(resumo.total_aberto) : "—"}</p>
+                  <div className="bg-[#92cf2f] px-3 py-1 rounded-full text-[10px] font-bold tracking-widest opacity-90 uppercase">Faturamento Bruto</div>
+                </div>
+                <div>
+                  <p className="text-sm font-bold opacity-70 mb-1 tracking-wide uppercase">Total Vendido</p>
+                  <h2 className="text-5xl lg:text-6xl font-extrabold tracking-tighter leading-none mb-6">
+                    {resumo ? fmt(resumo.total_vendido) : "—"}
+                  </h2>
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-black/10">
+                    <div>
+                      <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest mb-0.5 flex items-center gap-1"><Wallet className="h-3 w-3" /> Recebido</p>
+                      <p className="text-lg font-extrabold whitespace-nowrap">{resumo ? fmt(resumo.total_recebido) : "—"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest mb-0.5 flex items-center gap-1"><TrendingDown className="h-3 w-3" /> Em Aberto</p>
+                      <p className="text-lg font-bold opacity-90 whitespace-nowrap">{resumo ? fmt(resumo.total_aberto) : "—"}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </CardOS>
+              </CardOS>
 
-            <CardOS className="flex flex-col justify-between">
-              <div className="flex justify-between items-start mb-4">
-                <div className="w-10 h-10 bg-[#a3e635]/10 rounded-full flex items-center justify-center border border-[#a3e635]/20">
-                  <Minus className="h-5 w-5 text-[#a3e635]" />
-                </div>
-                <BadgeOS variant={lucroLiquido >= 0 ? "success" : "danger"}>Resultado Final</BadgeOS>
+              {/* Informações extras - visível apenas no desktop, ao lado do Total Vendido */}
+              <div className="hidden lg:flex flex-col items-center justify-center rounded-[2rem] border border-dashed border-white/10 p-6 text-center">
+                <BarChart2 className="h-8 w-8 text-zinc-600 mb-3" />
+                <p className="text-sm font-bold text-zinc-500 uppercase tracking-widest">Informações extras</p>
+                <p className="text-xs text-zinc-600 mt-1">Em breve</p>
               </div>
-              <div>
-                <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Lucro Líquido</p>
-                <h2 className={`text-4xl lg:text-5xl font-extrabold tracking-tight mb-6 ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`}>
-                  {resumo ? fmt(lucroLiquido) : "—"}
-                </h2>
-                <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/5">
-                  <div>
-                    <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Lucro Bruto</p>
-                    <p className="text-sm font-bold text-zinc-300 whitespace-nowrap">{fmt(lucroBruto)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Imposto</p>
-                    <p className="text-sm font-bold text-red-400/80 whitespace-nowrap">{fmt(impostoEstimado)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Perdas</p>
-                    <p className="text-sm font-bold text-red-400/80 whitespace-nowrap">{fmt(totalPerdasPeriodo)}</p>
-                  </div>
-                </div>
-              </div>
-            </CardOS>
-          </div>
+            </div>
 
-          {/* Coluna direita: Ticket Médio + Comandas Fechadas, altura total */}
-          <div className="grid grid-cols-2 gap-4">
-            <CardOS className="justify-center items-center text-center">
-              <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
-                <CreditCard className="h-5 w-5 text-zinc-400" />
-              </div>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-2 whitespace-nowrap">{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
-              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Ticket Médio</p>
-            </CardOS>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CardOS className="flex flex-col justify-between">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="w-10 h-10 bg-[#a3e635]/10 rounded-full flex items-center justify-center border border-[#a3e635]/20">
+                    <Minus className="h-5 w-5 text-[#a3e635]" />
+                  </div>
+                  <BadgeOS variant={lucroLiquido >= 0 ? "success" : "danger"}>Resultado Final</BadgeOS>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Lucro Líquido</p>
+                  <h2 className={`text-4xl lg:text-5xl font-extrabold tracking-tight mb-6 ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`}>
+                    {resumo ? fmt(lucroLiquido) : "—"}
+                  </h2>
+                  <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/5">
+                    <div>
+                      <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Lucro Bruto</p>
+                      <p className="text-sm font-bold text-zinc-300 whitespace-nowrap">{fmt(lucroBruto)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Imposto</p>
+                      <p className="text-sm font-bold text-red-400/80 whitespace-nowrap">{fmt(impostoEstimado)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mb-0.5">Perdas</p>
+                      <p className="text-sm font-bold text-red-400/80 whitespace-nowrap">{fmt(totalPerdasPeriodo)}</p>
+                    </div>
+                  </div>
+                </div>
+              </CardOS>
 
-            <CardOS className="justify-center items-center text-center">
-              <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
-                <ShoppingBag className="h-5 w-5 text-zinc-400" />
+              {/* Ticket Médio + Comandas: empilhados no mobile, lado a lado no desktop */}
+              <div className="flex flex-col gap-4">
+                <CardOS className="justify-center items-center text-center flex-1">
+                  <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
+                    <CreditCard className="h-5 w-5 text-zinc-400" />
+                  </div>
+                  <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-2" style={{ fontSize: resumo && fmt(resumo.ticket_medio).length > 12 ? 'clamp(1.2rem, 4vw, 2rem)' : undefined }}>{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Ticket Médio</p>
+                </CardOS>
+
+                <CardOS className="justify-center items-center text-center flex-1">
+                  <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
+                    <ShoppingBag className="h-5 w-5 text-zinc-400" />
+                  </div>
+                  <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-2" style={{ fontSize: resumo && String(resumo.qtd_comandas).length > 6 ? 'clamp(1.2rem, 4vw, 2rem)' : undefined }}>{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest"><span className="hidden sm:inline">Comandas Fechadas</span><span className="sm:hidden">Comandas</span></p>
+                </CardOS>
               </div>
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-2">{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
-              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest"><span className="hidden sm:inline">Comandas Fechadas</span><span className="sm:hidden">Comandas</span></p>
-            </CardOS>
+            </div>
           </div>
         </div>
 
