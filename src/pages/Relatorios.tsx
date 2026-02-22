@@ -415,7 +415,7 @@ export default function Relatorios() {
                     Nenhuma comanda fechada no período.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <MetricBox label="Total Faturado" value={fmt(resumo.total_faturado)} />
                     <MetricBox label="Comandas" value={String(resumo.qtd_comandas)} />
                     <MetricBox label="Ticket Médio" value={fmt(resumo.ticket_medio)} />
