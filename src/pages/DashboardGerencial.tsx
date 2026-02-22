@@ -364,7 +364,7 @@ export default function DashboardGerencial() {
           </CardOS>
 
           {/* Row 2 Right: Ticket Médio + Comandas lado a lado */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <CardOS className="justify-center items-center text-center">
               <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
                 <CreditCard className="h-5 w-5 text-zinc-400" />
