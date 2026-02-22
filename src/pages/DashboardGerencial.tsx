@@ -60,7 +60,7 @@ const CardOS = ({ children, className = "", variant = "dark" }: { children: Reac
     outline: "bg-transparent border border-white/10 text-white",
   };
   return (
-    <div className={`rounded-[2rem] p-6 flex flex-col relative overflow-hidden ${variants[variant]} ${className}`}>
+    <div className={`rounded-[2rem] p-6 flex flex-col relative overflow-hidden w-full min-w-0 ${variants[variant]} ${className}`}>
       {children}
     </div>
   );
@@ -311,7 +311,7 @@ export default function DashboardGerencial() {
             </div>
             <div>
               <p className="text-sm font-bold opacity-70 mb-1 tracking-wide uppercase">Total Vendido</p>
-              <h2 className="font-extrabold tracking-tighter leading-none mb-6" style={{ fontSize: "clamp(1.75rem, 6vw, 3.75rem)" }}>
+              <h2 className="font-extrabold tracking-tighter leading-none mb-6 whitespace-nowrap" style={{ fontSize: "clamp(1.75rem, 6vw, 3.75rem)" }}>
                 {resumo ? fmt(resumo.total_vendido) : "—"}
               </h2>
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-black/10">
@@ -343,7 +343,7 @@ export default function DashboardGerencial() {
             </div>
             <div>
               <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Lucro Líquido</p>
-              <h2 className={`font-extrabold tracking-tight mb-6 ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`} style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>
+              <h2 className={`font-extrabold tracking-tight mb-6 whitespace-nowrap ${lucroLiquido >= 0 ? "text-white" : "text-red-400"}`} style={{ fontSize: "clamp(1.5rem, 5vw, 3rem)" }}>
                 {resumo ? fmt(lucroLiquido) : "—"}
               </h2>
               <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/5">
@@ -369,7 +369,7 @@ export default function DashboardGerencial() {
               <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
                 <CreditCard className="h-5 w-5 text-zinc-400" />
               </div>
-              <h2 className="font-extrabold text-white tracking-tight mb-2" style={{ fontSize: "clamp(1.5rem, 5vw, 2.25rem)" }}>{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
+              <h2 className="font-extrabold text-white tracking-tight mb-2 whitespace-nowrap" style={{ fontSize: "clamp(1.5rem, 5vw, 2.25rem)" }}>{resumo ? fmt(resumo.ticket_medio) : "—"}</h2>
               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Ticket Médio</p>
             </CardOS>
 
@@ -377,7 +377,7 @@ export default function DashboardGerencial() {
               <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center mb-4 mx-auto">
                 <ShoppingBag className="h-5 w-5 text-zinc-400" />
               </div>
-              <h2 className="font-extrabold text-white tracking-tight mb-2" style={{ fontSize: "clamp(1.5rem, 5vw, 2.25rem)" }}>{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
+              <h2 className="font-extrabold text-white tracking-tight mb-2 whitespace-nowrap" style={{ fontSize: "clamp(1.5rem, 5vw, 2.25rem)" }}>{resumo ? String(resumo.qtd_comandas) : "—"}</h2>
               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Comandas Fechadas</p>
             </CardOS>
           </div>
