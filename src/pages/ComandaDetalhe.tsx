@@ -487,13 +487,27 @@ export default function ComandaDetalhe() {
       await flushObservacoes();
       // Enviar para balcão ao fechar
       await enviarParaBalcao();
+
+      // Registrar pagamento via RPC para que o valor seja gravado na tabela pagamentos
+      const valorRestante = Math.max(0, Number(comanda!.valor_total) - Number((comanda as any).valor_pago ?? 0));
+      if (valorRestante > 0) {
+        const { error: pagError } = await (supabase as any).rpc("registrar_pagamento_comanda", {
+          p_comanda_id: id!,
+          p_valor: valorRestante,
+          p_metodo: forma,
+          p_registrado_por: usuario!.id,
+          p_estabelecimento_id: usuario!.estabelecimento_id,
+          p_itens: null,
+        });
+        if (pagError) throw pagError;
+      }
+
+      // Atualizar campos complementares (caixa_id, forma_pagamento, lock)
       const { error } = await supabase.from("comandas").update({
-        status: "fechada",
-        closed_at: new Date().toISOString(),
+        caixa_id: caixaAtivo?.id ?? null,
         forma_pagamento: forma,
         em_edicao_por: null,
         em_edicao_em: null,
-        caixa_id: caixaAtivo?.id ?? null,
       } as any).eq("id", id!);
       if (error) throw error;
     },
