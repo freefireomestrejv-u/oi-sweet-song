@@ -4,15 +4,15 @@ import {
   ChefHat, BarChart3, Package, CreditCard, Users, MapPin,
   Star, Check, ArrowRight, Zap, TrendingUp,
   Menu, X, ClipboardList, Settings, Rocket, DollarSign,
-  Lock, ChevronRight, PlayCircle,
+  Lock, ChevronRight, ChevronDown, PlayCircle,
   Receipt, BellRing, FileText, Boxes, Layers, Trash2,
   LayoutDashboard, Building2, Activity, Target,
-  UtensilsCrossed
+  UtensilsCrossed, HelpCircle
 } from "lucide-react";
 
 // ── Design System ─────────────────────────────────────────────────────────────
 
-const GlassCard = ({ children, className = "", hoverEffect = true }) => (
+const GlassCard = ({ children, className = "", hoverEffect = true }: { children: React.ReactNode; className?: string; hoverEffect?: boolean }) => (
   <div className={`
     relative rounded-[2.5rem] border border-white/5 bg-[#0a0a0a]/50 backdrop-blur-md overflow-hidden
     ${hoverEffect ? "transition-all duration-500 hover:border-[#a3e635]/30 hover:bg-[#0a0a0a]/80" : ""}
@@ -22,7 +22,7 @@ const GlassCard = ({ children, className = "", hoverEffect = true }) => (
   </div>
 );
 
-const CardOS = ({ children, className = "", variant = "dark", onClick }) => {
+const CardOS = ({ children, className = "", variant = "dark", onClick }: { children: React.ReactNode; className?: string; variant?: "dark" | "green" | "neonOutline"; onClick?: () => void }) => {
   const variants = {
     dark: "bg-[#141414] border border-white/5 text-white",
     green: "bg-[#a3e635] text-zinc-950",
@@ -35,10 +35,10 @@ const CardOS = ({ children, className = "", variant = "dark", onClick }) => {
   );
 };
 
-const ButtonPremium = ({ children, variant = "primary", size = "default", className = "", ...props }) => {
+const ButtonPremium = ({ children, variant = "primary", size = "default", className = "", ...props }: any) => {
   const base = "relative inline-flex items-center justify-center font-black transition-all duration-300 focus-visible:outline-none rounded-full overflow-hidden group tracking-tight";
-  const sizes = { default: "h-12 px-8 text-sm", lg: "h-16 px-10 text-base", sm: "h-10 px-5 text-xs" };
-  const variants = {
+  const sizes: Record<string, string> = { default: "h-12 px-8 text-sm", lg: "h-14 px-10 text-base", sm: "h-10 px-5 text-xs" };
+  const variants: Record<string, string> = {
     primary: "bg-[#a3e635] text-black hover:bg-[#b4f34d] shadow-[0_0_40px_rgba(163,230,53,0.3)] hover:-translate-y-1",
     outline: "border border-white/10 bg-white/5 text-white hover:bg-white/10 backdrop-blur-md hover:border-white/20",
     ghost: "text-zinc-400 hover:text-white hover:bg-white/5",
@@ -50,7 +50,7 @@ const ButtonPremium = ({ children, variant = "primary", size = "default", classN
   );
 };
 
-const SwitchOS = ({ checked, onCheckedChange }) => (
+const SwitchOS = ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) => (
   <button
     type="button"
     role="switch"
@@ -75,7 +75,13 @@ function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const links = ["Recursos", "Vantagens", "Planos", "Depoimentos"];
+  const links = [
+    { label: "Recursos", href: "#recursos" },
+    { label: "Vantagens", href: "#vantagens" },
+    { label: "Planos", href: "#planos" },
+    { label: "Depoimentos", href: "#depoimentos" },
+    { label: "Dúvidas", href: "#faq" },
+  ];
 
   return (
     <nav className="fixed top-6 inset-x-0 z-50 px-4 sm:px-6 flex justify-center">
@@ -89,8 +95,8 @@ function Navbar() {
 
         <div className="hidden md:flex items-center gap-8">
           {links.map((l) => (
-            <a key={l} href={`#${l.toLowerCase()}`} className="text-[10px] font-black text-zinc-400 hover:text-white transition-colors uppercase tracking-[0.2em]">
-              {l}
+            <a key={l.label} href={l.href} className="text-[10px] font-black text-zinc-400 hover:text-white transition-colors uppercase tracking-[0.2em]">
+              {l.label}
             </a>
           ))}
         </div>
@@ -99,7 +105,7 @@ function Navbar() {
           <ButtonPremium variant="ghost" size="sm" onClick={() => navigate("/login")} className="hidden sm:flex border-none text-zinc-300 px-4">
             Entrar
           </ButtonPremium>
-          <ButtonPremium size="sm" className="bg-[#a3e635] text-black px-6">
+          <ButtonPremium size="sm" onClick={() => navigate("/cadastro")} className="bg-[#a3e635] text-black px-6">
             Criar Conta
           </ButtonPremium>
           <button className="md:hidden text-white ml-2" onClick={() => setOpen(!open)}>
@@ -111,8 +117,8 @@ function Navbar() {
       {open && (
         <div className="md:hidden absolute top-20 left-0 right-0 p-6 bg-black/95 backdrop-blur-3xl border border-white/10 rounded-[2rem] space-y-6 mx-4 text-center shadow-2xl">
           {links.map((l) => (
-            <a key={l} href={`#${l.toLowerCase()}`} className="block text-xs font-bold text-zinc-400 uppercase tracking-widest" onClick={() => setOpen(false)}>
-              {l}
+            <a key={l.label} href={l.href} className="block text-xs font-bold text-zinc-400 uppercase tracking-widest" onClick={() => setOpen(false)}>
+              {l.label}
             </a>
           ))}
           <ButtonPremium className="w-full" onClick={() => navigate("/cadastro")}>Começar Agora</ButtonPremium>
@@ -127,7 +133,7 @@ function Navbar() {
 function Hero() {
   const navigate = useNavigate();
   return (
-    <section className="relative pt-36 sm:pt-48 pb-20 md:pt-60 md:pb-40 overflow-hidden bg-black flex flex-col items-center min-h-screen px-6">
+    <section className="relative pt-36 sm:pt-48 pb-20 md:pt-52 md:pb-40 overflow-hidden bg-black flex flex-col items-center min-h-screen px-6">
       {/* Background */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-40 overflow-hidden">
         <div
@@ -153,25 +159,24 @@ function Hero() {
 
       <div className="relative mx-auto max-w-5xl text-center z-20 flex flex-col items-center w-full">
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#a3e635] mb-8 sm:mb-12 backdrop-blur-md">
-          Plataforma completa para food service
+          Sistema completo para bares e restaurantes
         </div>
 
-        <h1 className="text-[2.6rem] leading-[0.95] sm:text-7xl md:text-8xl lg:text-9xl font-black tracking-tighter text-white max-w-5xl mb-8 sm:mb-10">
-          Gerencie seu negócio.<br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-b from-[#a3e635] to-emerald-700">Aumente o Lucro Real.</span>
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tighter text-white max-w-5xl mb-6 sm:mb-8 leading-[1.1]">
+          Controle total do seu restaurante em um só lugar
         </h1>
 
-        <p className="max-w-2xl text-zinc-400 text-sm md:text-lg font-medium leading-relaxed mb-12 px-4">
-          Comandas, estoque, financeiro e relatórios em uma só plataforma. Simplifique a operação e maximize seus resultados.
+        <p className="max-w-2xl text-zinc-400 text-sm md:text-lg font-medium leading-relaxed mb-10 px-4">
+          Comandas, estoque, financeiro e relatórios numa plataforma feita sob medida para quem trabalha com alimentação. Pare de improvisar, comece a lucrar de verdade.
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 mb-24 w-full sm:w-auto px-6 sm:px-0">
+        <div className="flex flex-col sm:flex-row gap-4 mb-20 w-full sm:w-auto px-6 sm:px-0">
           <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="w-full sm:w-auto sm:px-12 group">
-            Começar Gratuitamente
+            Testar Grátis
             <ChevronRight size={20} className="transition-transform group-hover:translate-x-1" />
           </ButtonPremium>
           <ButtonPremium variant="outline" size="lg" className="w-full sm:w-auto sm:px-12 gap-2 border-white/10">
-            <PlayCircle size={20} /> Ver Demonstração
+            <PlayCircle size={20} /> Ver Como Funciona
           </ButtonPremium>
         </div>
 
@@ -186,7 +191,7 @@ function Hero() {
               </div>
               <div className="flex-1 max-w-sm mx-auto h-7 rounded-lg bg-white/5 border border-white/5 flex items-center justify-center px-4 gap-2">
                 <Lock size={12} className="text-zinc-600" />
-                <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest truncate">app.vaibly.com/dashboard</span>
+                <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest truncate">app.vaibly.com/painel</span>
               </div>
             </div>
 
@@ -208,7 +213,7 @@ function Hero() {
 
                 <div className="md:col-span-2 bg-[#141414] border border-white/5 rounded-[2rem] p-6 flex flex-col">
                   <div className="flex justify-between items-center mb-8">
-                    <h4 className="text-white font-black text-lg tracking-tight">Fluxo Mensal</h4>
+                    <h4 className="text-white font-black text-lg tracking-tight">Vendas do Mês</h4>
                     <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Fevereiro</span>
                   </div>
                   <div className="flex-1 flex items-end gap-1 sm:gap-2">
@@ -227,7 +232,7 @@ function Hero() {
                     </div>
                     <div>
                       <p className="text-3xl font-black tracking-tighter">132</p>
-                      <p className="text-[9px] font-black uppercase tracking-widest opacity-60">Vendas Totais</p>
+                      <p className="text-[9px] font-black uppercase tracking-widest opacity-60">Vendas Hoje</p>
                     </div>
                   </div>
                   <div className="flex-1 bg-[#141414] border border-white/5 rounded-[2rem] p-6 flex flex-col justify-between">
@@ -252,7 +257,7 @@ function Hero() {
 // ── Brands Marquee ────────────────────────────────────────────────────────────
 
 function BrandsMarquee() {
-  const brands = ["BURGER KINGDOM", "MAMA'S PIZZA", "THE STEAKHOUSE", "VEGAN GARDEN", "SUSHI ZEN", "GRILL MASTER"];
+  const brands = ["ESPETARIA DO MARCOS", "CAFÉ AROMA", "BURGER HOUSE", "PIZZARIA NAPOLI", "SUSHI GARDEN", "DOCERIA BELLA"];
   return (
     <div className="border-y border-white/5 bg-black py-20 relative overflow-hidden">
       <style>{`
@@ -262,7 +267,7 @@ function BrandsMarquee() {
       <div className="absolute inset-y-0 left-0 w-20 sm:w-64 bg-gradient-to-r from-black to-transparent z-10 pointer-events-none" />
       <div className="absolute inset-y-0 right-0 w-20 sm:w-64 bg-gradient-to-l from-black to-transparent z-10 pointer-events-none" />
       <div className="max-w-7xl mx-auto px-6">
-        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 mb-14 text-center">Dominando o Mercado com 500+ Unidades</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 mb-14 text-center">Mais de 500 estabelecimentos já usam o Vaibly</p>
         <div className="flex w-full overflow-hidden opacity-30 hover:opacity-60 transition-opacity duration-700">
           <div className="animate-marquee shrink-0 flex justify-around gap-24 pr-24">
             {brands.map(b => <span key={b} className="text-2xl sm:text-3xl font-black tracking-tighter text-white whitespace-nowrap">{b}</span>)}
@@ -280,10 +285,10 @@ function BrandsMarquee() {
 
 function SocialProof() {
   const stats = [
-    { value: "500+", label: "Estabelecimentos" },
-    { value: "1.2M+", label: "Comandas processadas" },
-    { value: "4.9", label: "Avaliação média", icon: <Star size={16} className="text-[#a3e635] fill-[#a3e635]" /> },
-    { value: "99.9%", label: "Uptime garantido" },
+    { value: "500+", label: "Estabelecimentos ativos" },
+    { value: "1.2M+", label: "Comandas já processadas" },
+    { value: "4.9", label: "Nota dos clientes", icon: <Star size={16} className="text-[#a3e635] fill-[#a3e635]" /> },
+    { value: "99.9%", label: "Sistema sempre no ar" },
   ];
 
   return (
@@ -305,21 +310,21 @@ function SocialProof() {
   );
 }
 
-// ── Problem → Solution ────────────────────────────────────────────────────────
+// ── Problema → Solução ────────────────────────────────────────────────────────
 
 function ProblemSolution() {
   const items = [
     {
-      problem: "Controle manual de pedidos gera erros e atrasos na cozinha.",
-      solution: "Comandas digitais em tempo real com envio direto para produção, eliminando falhas de comunicação.",
+      problem: "Pedidos anotados na mão geram confusão, atraso e reclamação de cliente.",
+      solution: "Comandas digitais que vão direto pra cozinha. Sem papel, sem erro, sem retrabalho.",
     },
     {
-      problem: "Estoque descontrolado causa desperdício e falta de insumos.",
-      solution: "Gestão automática de insumos com alertas de validade, projeção de consumo e rastreabilidade por lotes.",
+      problem: "Você não sabe quanto tem de estoque e só descobre que faltou insumo na hora do rush.",
+      solution: "Controle automático de estoque com alerta de validade e aviso quando o insumo está acabando.",
     },
     {
-      problem: "Falta de visibilidade financeira impede o crescimento do negócio.",
-      solution: "Dashboard gerencial com lucro líquido, ticket médio, metas e relatórios detalhados por período.",
+      problem: "No fim do mês, você não sabe se deu lucro ou prejuízo.",
+      solution: "Painel financeiro completo com lucro real, ticket médio, gastos e metas — tudo num só lugar.",
     },
   ];
 
@@ -327,9 +332,9 @@ function ProblemSolution() {
     <section id="vantagens" className="py-24 md:py-32 bg-black">
       <div className="mx-auto max-w-7xl px-6">
         <div className="text-center mb-20">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Problema e Solução</p>
-          <h2 className="text-4xl sm:text-6xl font-black tracking-tighter text-white">
-            Chega de improvisar<br />a gestão do negócio
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Por que o Vaibly?</p>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
+            Chega de improvisar a gestão do seu negócio
           </h2>
         </div>
 
@@ -358,30 +363,30 @@ function ProblemSolution() {
 function FeaturesGrid() {
   const sections = [
     {
-      cat: "Módulo de Operação",
+      cat: "Operação do Dia a Dia",
       features: [
-        { title: "Smart Orders", desc: "Comandas digitais com divisão de pagamentos, envio instantâneo e adicionais configuráveis.", icon: Receipt },
-        { title: "Kitchen Display (KDS)", desc: "Tela de produção real-time. Elimine papéis e reduza o tempo de saída dos pratos.", icon: ChefHat },
-        { title: "Central de Balcão", desc: "Visualização e gestão unificada de pedidos pendentes para entrega ou retirada.", icon: BellRing },
-        { title: "Caixa Blindado", desc: "Abertura e fechamento cego com controle rigoroso de valores e métricas de quebra.", icon: DollarSign },
+        { title: "Comandas Digitais", desc: "Crie comandas com divisão de pagamento, envio pra cozinha e adicionais personalizados.", icon: Receipt },
+        { title: "Tela da Cozinha", desc: "Seus cozinheiros veem os pedidos em tempo real na tela, sem papel e sem confusão.", icon: ChefHat },
+        { title: "Central de Balcão", desc: "Gerencie os pedidos prontos para entrega ou retirada em um painel único.", icon: BellRing },
+        { title: "Controle de Caixa", desc: "Abra e feche o caixa com controle rigoroso de valores, troco e formas de pagamento.", icon: DollarSign },
       ],
     },
     {
-      cat: "Engenharia de Cardápio",
+      cat: "Cardápio e Estoque",
       features: [
-        { title: "Fichas Técnicas", desc: "Custo automático por prato baseado em insumos. Lucro real por item.", icon: FileText },
-        { title: "Predictive Inventory", desc: "Controle de estoque, lotes e validade. Saiba exatamente o que comprar e quando.", icon: Boxes },
-        { title: "Cálculo de Preparos", desc: "Receitas compostas que dão baixa automática no estoque de insumos base.", icon: Layers },
-        { title: "Registro de Perdas", desc: "Identifique furos na operação e reduza o desperdício de forma granular.", icon: Trash2 },
+        { title: "Ficha Técnica", desc: "Saiba o custo real de cada prato com base nos insumos. Veja o lucro por item.", icon: FileText },
+        { title: "Controle de Estoque", desc: "Acompanhe estoque, lotes e validade. Saiba o que comprar e quando repor.", icon: Boxes },
+        { title: "Preparos e Receitas", desc: "Cadastre receitas compostas e dê baixa automática nos insumos a cada produção.", icon: Layers },
+        { title: "Registro de Perdas", desc: "Registre desperdícios e identifique onde o dinheiro está sendo jogado fora.", icon: Trash2 },
       ],
     },
     {
-      cat: "Financial Intelligence",
+      cat: "Financeiro e Relatórios",
       features: [
-        { title: "Dashboard CEO", desc: "Visão 360º: lucro líquido, ticket médio, horários de pico e produtos campeões.", icon: LayoutDashboard },
-        { title: "Painel Consolidado", desc: "Gestão multi-unidade. Controle 1 ou 100 lojas de forma centralizada.", icon: Building2 },
-        { title: "Controle de Gastos", desc: "Gestão de despesas fixas e variáveis com histórico de ciclos mensais.", icon: Activity },
-        { title: "Metas e Projeções", desc: "Defina objetivos financeiros e acompanhe o progresso em tempo real.", icon: Target },
+        { title: "Painel Gerencial", desc: "Veja lucro, ticket médio, horários de pico e os produtos que mais vendem.", icon: LayoutDashboard },
+        { title: "Gestão Multi-Unidade", desc: "Controle todas as suas lojas de forma centralizada num painel consolidado.", icon: Building2 },
+        { title: "Controle de Gastos", desc: "Organize despesas fixas e variáveis com histórico mensal completo.", icon: Activity },
+        { title: "Metas Financeiras", desc: "Defina metas de faturamento e acompanhe o progresso ao longo do mês.", icon: Target },
       ],
     },
   ];
@@ -390,20 +395,21 @@ function FeaturesGrid() {
     <section id="recursos" className="py-24 sm:py-40 bg-black relative px-6">
       <div className="mx-auto max-w-7xl">
         <div className="text-center mb-32 max-w-3xl mx-auto">
-          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-6">Plataforma All-in-One</p>
-          <h2 className="text-4xl sm:text-7xl font-black text-white tracking-tighter leading-none">
-            Operação de elite.<br className="hidden sm:block" /> Gestão de dados.
+          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-6">Tudo que você precisa</p>
+          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter leading-tight">
+            Da comanda ao relatório, tudo dentro do Vaibly
           </h2>
         </div>
 
-        <div className="space-y-40">
+        <div className="space-y-32">
           {sections.map((section, idx) => (
             <div key={idx}>
-              <div className="flex items-center gap-6 mb-16">
-                <h3 className="text-xs font-black text-white uppercase tracking-[0.5em] px-8 py-3 border border-white/10 rounded-full bg-white/[0.02]">
+              <div className="flex items-center justify-center gap-6 mb-16">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent to-white/10" />
+                <h3 className="text-xs font-black text-white uppercase tracking-[0.3em] px-8 py-3 border border-white/10 rounded-full bg-white/[0.02] whitespace-nowrap">
                   {section.cat}
                 </h3>
-                <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent" />
+                <div className="h-px flex-1 bg-gradient-to-l from-transparent to-white/10" />
               </div>
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 {section.features.map((f, i) => (
@@ -411,7 +417,7 @@ function FeaturesGrid() {
                     <div className="mb-10 flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-white/[0.03] border border-white/10 group-hover:bg-[#a3e635] group-hover:text-black transition-all duration-500">
                       <f.icon size={28} />
                     </div>
-                    <h3 className="text-xl font-black text-white mb-4 tracking-tight group-hover:text-[#a3e635] transition-colors">{f.title}</h3>
+                    <h3 className="text-lg font-black text-white mb-4 tracking-tight group-hover:text-[#a3e635] transition-colors">{f.title}</h3>
                     <p className="text-sm font-medium text-zinc-500 leading-relaxed group-hover:text-zinc-400 transition-colors">{f.desc}</p>
                   </GlassCard>
                 ))}
@@ -424,22 +430,22 @@ function FeaturesGrid() {
   );
 }
 
-// ── How It Works ──────────────────────────────────────────────────────────────
+// ── Como Funciona ──────────────────────────────────────────────────────────────
 
 function HowItWorks() {
   const steps = [
-    { icon: Users, num: "01", title: "Crie sua conta", desc: "Cadastro rápido e gratuito. Em menos de 2 minutos você já está dentro." },
-    { icon: Settings, num: "02", title: "Configure sua operação", desc: "Monte seu cardápio, cadastre insumos e personalize seu caixa." },
-    { icon: Rocket, num: "03", title: "Cresça com dados", desc: "Acompanhe métricas, otimize processos e escale suas unidades." },
+    { icon: Users, num: "01", title: "Crie sua conta", desc: "Cadastro rápido e gratuito. Em 2 minutos você já está dentro da plataforma." },
+    { icon: Settings, num: "02", title: "Monte sua operação", desc: "Cadastre seu cardápio, insumos, equipe e configure o caixa do seu jeito." },
+    { icon: Rocket, num: "03", title: "Comece a vender", desc: "Acompanhe tudo em tempo real, tome decisões com dados e veja o lucro crescer." },
   ];
 
   return (
     <section className="py-24 md:py-32 bg-black relative">
       <div className="mx-auto max-w-7xl px-6">
         <div className="text-center mb-20">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Onboarding Rápido</p>
-          <h2 className="text-4xl sm:text-6xl font-black tracking-tighter text-white">
-            Três passos para transformar sua operação
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Comece em minutos</p>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
+            Três passos para organizar seu negócio
           </h2>
         </div>
 
@@ -465,33 +471,33 @@ function HowItWorks() {
   );
 }
 
-// ── Pricing ───────────────────────────────────────────────────────────────────
+// ── Planos ───────────────────────────────────────────────────────────────────
 
 function Pricing() {
   const [annual, setAnnual] = useState(true);
   const plans = [
     {
-      name: "Starter",
-      desc: "Para quem está começando.",
+      name: "Essencial",
+      desc: "Ideal para quem está começando ou tem uma única operação.",
       price: annual ? 97 : 127,
-      features: ["1 unidade", "Até 300 comandas/mês", "Gestão de cardápio", "Caixa básico", "Relatório de vendas", "Suporte por e-mail"],
+      features: ["1 unidade", "Até 300 comandas/mês", "Cardápio completo", "Caixa básico", "Relatório de vendas", "Suporte por e-mail"],
       cta: "Começar Agora",
       highlight: false,
     },
     {
-      name: "Pro",
-      desc: "Para negócios em crescimento.",
+      name: "Profissional",
+      desc: "Para negócios que precisam de controle total e estão crescendo.",
       price: annual ? 197 : 247,
-      features: ["Até 3 unidades", "Comandas ilimitadas", "Estoque e insumos", "Dashboard gerencial", "Cozinha e balcão digital", "Suporte prioritário"],
-      cta: "Escolher Pro",
+      features: ["Até 3 unidades", "Comandas ilimitadas", "Estoque e insumos", "Painel gerencial", "Tela da cozinha e balcão", "Suporte prioritário"],
+      cta: "Escolher Profissional",
       highlight: true,
     },
     {
-      name: "Enterprise",
-      desc: "Para redes e franquias.",
+      name: "Rede",
+      desc: "Para redes, franquias e operações com várias unidades.",
       price: null,
-      features: ["Unidades ilimitadas", "Dashboard consolidado", "API e integrações", "Metas financeiras", "Onboarding dedicado", "SLA garantido"],
-      cta: "Falar com Vendas",
+      features: ["Unidades ilimitadas", "Painel consolidado", "Integrações avançadas", "Metas financeiras", "Implantação dedicada", "Suporte com SLA"],
+      cta: "Falar com a Equipe",
       highlight: false,
     },
   ];
@@ -502,8 +508,8 @@ function Pricing() {
 
       <div className="mx-auto max-w-7xl text-center relative z-10">
         <div className="mb-24">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Investimento Transparente</p>
-          <h2 className="text-4xl sm:text-7xl font-black text-white tracking-tighter mb-12">Planos que Escalam.</h2>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Preços simples e transparentes</p>
+          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-12">Escolha o plano ideal para o seu negócio</h2>
           <div className="inline-flex items-center gap-4 rounded-full border border-white/10 bg-black/50 p-2 pl-6 pr-2">
             <span className={`text-[10px] font-black uppercase tracking-widest ${!annual ? "text-white" : "text-zinc-600"}`}>Mensal</span>
             <SwitchOS checked={annual} onCheckedChange={setAnnual} />
@@ -520,7 +526,7 @@ function Pricing() {
               className={`p-10 sm:p-14 text-left flex flex-col ${plan.highlight ? "border-[#a3e635]/40 bg-black shadow-[0_0_80px_rgba(163,230,53,0.15)] lg:scale-105 z-10" : "opacity-80"}`}
             >
               {plan.highlight && (
-                <div className="absolute top-0 left-0 w-full py-2 bg-[#a3e635] text-black text-[10px] font-black uppercase tracking-[0.3em] text-center">
+                <div className="absolute top-0 left-0 w-full py-2 bg-[#a3e635] text-black text-[10px] font-black uppercase tracking-[0.3em] text-center rounded-t-[2.5rem]">
                   Mais Escolhido
                 </div>
               )}
@@ -564,27 +570,27 @@ function Pricing() {
   );
 }
 
-// ── Testimonials ──────────────────────────────────────────────────────────────
+// ── Depoimentos ──────────────────────────────────────────────────────────────
 
 function Testimonials() {
   const testimonials = [
     {
       name: "Marcos Oliveira",
-      role: "Dono",
+      role: "Proprietário",
       place: "Espetaria do Marcos",
-      text: "Reduzi 40% do desperdício com o controle de estoque. Hoje sei exatamente o que comprar e quando.",
+      text: "Reduzi 40% do desperdício depois que comecei a usar o controle de estoque. Hoje sei exatamente o que preciso comprar.",
     },
     {
       name: "Camila Santos",
       role: "Gerente",
       place: "Café Aroma",
-      text: "A tela da cozinha acabou com os erros de pedido. Minha equipe é mais ágil e os clientes mais satisfeitos.",
+      text: "A tela da cozinha acabou com os erros de pedido. Minha equipe ficou mais ágil e os clientes mais satisfeitos.",
     },
     {
       name: "Rafael Lima",
       role: "Sócio",
-      place: "Burger House (3 unidades)",
-      text: "O dashboard consolidado me dá visão total das três lojas. Tomei decisões melhores desde o primeiro mês.",
+      place: "Burger House · 3 unidades",
+      text: "Com o painel consolidado, consigo ver as três lojas de uma vez. Tomei decisões melhores desde o primeiro mês.",
     },
   ];
 
@@ -592,9 +598,9 @@ function Testimonials() {
     <section id="depoimentos" className="py-24 md:py-32 bg-black">
       <div className="mx-auto max-w-7xl px-6">
         <div className="text-center mb-20">
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">A Voz da Experiência</p>
-          <h2 className="text-4xl sm:text-6xl font-black tracking-tighter text-white">
-            Quem usa, recomenda
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Quem já usa, aprova</p>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
+            Veja o que dizem nossos clientes
           </h2>
         </div>
 
@@ -626,7 +632,78 @@ function Testimonials() {
   );
 }
 
-// ── Final CTA ─────────────────────────────────────────────────────────────────
+// ── FAQ ───────────────────────────────────────────────────────────────────────
+
+function FAQ() {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  const faqs = [
+    {
+      question: "Preciso instalar algum programa?",
+      answer: "Não. O Vaibly funciona 100% no navegador — basta acessar pelo computador, tablet ou celular. Não precisa baixar nada.",
+    },
+    {
+      question: "Posso testar antes de pagar?",
+      answer: "Sim! Você pode criar sua conta gratuitamente e testar a plataforma sem compromisso e sem cartão de crédito.",
+    },
+    {
+      question: "Funciona para food trucks e quiosques?",
+      answer: "Com certeza. O Vaibly foi feito para qualquer operação de alimentação: restaurantes, bares, lanchonetes, cafeterias, food trucks, quiosques e mais.",
+    },
+    {
+      question: "Consigo controlar mais de uma loja?",
+      answer: "Sim. Nos planos Profissional e Rede, você gerencia múltiplas unidades com um painel consolidado que mostra os resultados de todas as lojas.",
+    },
+    {
+      question: "Como funciona o controle de estoque?",
+      answer: "Você cadastra seus insumos, define quantidades mínimas e o sistema dá baixa automática a cada venda. Também avisa sobre validade e quando repor.",
+    },
+    {
+      question: "Posso cancelar a qualquer momento?",
+      answer: "Sim, sem multa e sem burocracia. Você pode cancelar diretamente pela plataforma quando quiser.",
+    },
+    {
+      question: "Vocês oferecem suporte?",
+      answer: "Sim. Todos os planos incluem suporte. No plano Profissional, o atendimento é prioritário. No plano Rede, você tem um gerente de conta dedicado.",
+    },
+  ];
+
+  return (
+    <section id="faq" className="py-24 md:py-32 bg-black">
+      <div className="mx-auto max-w-3xl px-6">
+        <div className="text-center mb-16">
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Perguntas Frequentes</p>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
+            Tire suas dúvidas
+          </h2>
+        </div>
+
+        <div className="space-y-3">
+          {faqs.map((faq, i) => (
+            <button
+              key={i}
+              onClick={() => setOpenIndex(openIndex === i ? null : i)}
+              className="w-full text-left rounded-2xl border border-white/5 bg-[#0a0a0a]/50 hover:border-white/10 transition-all duration-300 overflow-hidden"
+            >
+              <div className="flex items-center justify-between p-6 gap-4">
+                <span className="text-sm font-bold text-white">{faq.question}</span>
+                <ChevronDown
+                  size={18}
+                  className={`text-zinc-500 shrink-0 transition-transform duration-300 ${openIndex === i ? "rotate-180 text-[#a3e635]" : ""}`}
+                />
+              </div>
+              <div className={`overflow-hidden transition-all duration-300 ${openIndex === i ? "max-h-40 pb-6" : "max-h-0"}`}>
+                <p className="text-sm text-zinc-400 leading-relaxed px-6">{faq.answer}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── CTA Final ─────────────────────────────────────────────────────────────────
 
 function FinalCTA() {
   const navigate = useNavigate();
@@ -636,17 +713,17 @@ function FinalCTA() {
         <div className="relative rounded-[3rem] border border-[#a3e635]/20 bg-[#0a0a0a] overflow-hidden p-12 md:p-20 text-center shadow-[0_0_80px_rgba(163,230,53,0.05)]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#a3e63515,transparent_70%)]" />
           <div className="relative z-10">
-            <h2 className="text-4xl font-black tracking-tighter md:text-6xl text-white mb-6">
-              Pronto para transformar seu negócio?
+            <h2 className="text-3xl font-black tracking-tighter sm:text-5xl text-white mb-6">
+              Pronto para organizar seu negócio?
             </h2>
-            <p className="text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
-              Comece agora mesmo gratuitamente. Sem cartão de crédito, sem compromisso, suporte total da nossa equipe.
+            <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
+              Crie sua conta agora, é grátis. Sem cartão de crédito, sem compromisso.
             </p>
             <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="px-12 gap-2">
               Criar Conta Gratuita <ArrowRight size={20} />
             </ButtonPremium>
             <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600 mt-6">
-              Cancelamento livre a qualquer momento.
+              Cancele quando quiser, sem multa.
             </p>
           </div>
         </div>
@@ -655,11 +732,11 @@ function FinalCTA() {
   );
 }
 
-// ── Footer ────────────────────────────────────────────────────────────────────
+// ── Rodapé ────────────────────────────────────────────────────────────────────
 
 function Footer() {
   const cols = [
-    { title: "Produto", links: ["Funcionalidades", "Planos e Preços", "App Cozinha (KDS)", "Integrações"] },
+    { title: "Produto", links: ["Funcionalidades", "Planos e Preços", "Tela da Cozinha", "Integrações"] },
     { title: "Empresa", links: ["Sobre nós", "Blog", "Carreiras", "Contato"] },
     { title: "Suporte", links: ["Central de Ajuda", "Documentação", "Status do Sistema", "Comunidade"] },
     { title: "Legal", links: ["Termos de Uso", "Privacidade", "Cookies", "LGPD"] },
@@ -679,7 +756,7 @@ function Footer() {
               <span className="text-white">Vaibly</span>
             </span>
             <p className="text-sm font-medium text-zinc-500 leading-relaxed max-w-xs">
-              Gestão inteligente para restaurantes, cafés e negócios food service modernos.
+              Sistema de gestão para restaurantes, bares, lanchonetes e negócios de alimentação.
             </p>
           </div>
           {cols.map((col) => (
@@ -698,7 +775,7 @@ function Footer() {
 
         <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700">
-            &copy; {new Date().getFullYear()} Vaibly Inc. · Software Operativo de Elite
+            &copy; {new Date().getFullYear()} Vaibly · Sistema de Gestão para Food Service
           </p>
           <div className="flex gap-8">
             {["LinkedIn", "Instagram", "YouTube"].map((s) => (
@@ -711,7 +788,7 @@ function Footer() {
   );
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+// ── Página ──────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
   return (
@@ -725,6 +802,7 @@ export default function LandingPage() {
       <HowItWorks />
       <Pricing />
       <Testimonials />
+      <FAQ />
       <FinalCTA />
       <Footer />
     </div>
