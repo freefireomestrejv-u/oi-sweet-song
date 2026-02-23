@@ -18,6 +18,7 @@ import { useUnidades } from "@/hooks/useUnidades";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBRL, formatBRLShort } from "@/utils/format";
 import { toast } from "sonner";
+import OnboardingWizard from "@/components/OnboardingWizard";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const fmt = formatBRL;
@@ -180,6 +181,25 @@ export default function Dashboard() {
   const [loadingFin, setLoadingFin] = useState(true);
   const [diaFechamento, setDiaFechamento] = useState<number | null>(null);
   const [fetchError, setFetchError] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+
+  // Check onboarding status
+  useEffect(() => {
+    if (!usuario || usuario.tipo !== "admin") { setOnboardingChecked(true); return; }
+    const checkOnboarding = async () => {
+      const estabId = estabelecimentoAtivoId ?? usuario.estabelecimento_id;
+      const [estabRes, catRes] = await Promise.all([
+        supabase.from("estabelecimentos").select("onboarding_concluido").eq("id", estabId).maybeSingle(),
+        supabase.from("categorias").select("id", { count: "exact", head: true }).eq("estabelecimento_id", estabId),
+      ]);
+      const concluido = (estabRes.data as any)?.onboarding_concluido === true;
+      const temCategorias = (catRes.count ?? 0) > 0;
+      setShowOnboarding(!concluido && !temCategorias);
+      setOnboardingChecked(true);
+    };
+    checkOnboarding();
+  }, [usuario, estabelecimentoAtivoId]);
 
   const fetchFinanceiro = useCallback(async () => {
     try {
@@ -287,11 +307,20 @@ export default function Dashboard() {
 
   useEffect(() => { if (usuario && estabelecimentoAtivoId) fetchFinanceiro(); }, [usuario, estabelecimentoAtivoId, fetchFinanceiro]);
 
-  if (loading || loadingFin) {
+  if (loading || loadingFin || !onboardingChecked) {
     return (
-      <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-lime-400 border-t-transparent" />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
+    );
+  }
+
+  if (showOnboarding && usuario) {
+    return (
+      <OnboardingWizard
+        estabelecimentoId={estabelecimentoAtivoId ?? usuario.estabelecimento_id}
+        onComplete={() => setShowOnboarding(false)}
+      />
     );
   }
 
