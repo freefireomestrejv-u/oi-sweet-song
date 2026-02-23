@@ -140,13 +140,13 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
       if (editId) {
         const { error } = await supabase.from("produtos").update({
           nome, categoria_id: categoriaId, preco_custo: custoEfetivo, preco_venda: venda,
-          controla_estoque: modoCusto === "manual" ? true : controlaEstoque, estoque_minimo: estoqueMin, modo_custo: modoCusto, setor,
+          controla_estoque: true, estoque_minimo: estoqueMin, modo_custo: modoCusto, setor,
         } as any).eq("id", editId);
         if (error) throw error;
       } else {
         const { data: novoProduto, error } = await supabase.from("produtos").insert({
           nome, categoria_id: categoriaId, preco_custo: custoEfetivo, preco_venda: venda,
-          controla_estoque: modoCusto === "manual" ? true : controlaEstoque, estoque_minimo: estoqueMin,
+          controla_estoque: true, estoque_minimo: estoqueMin,
           estabelecimento_id: estabelecimentoId, modo_custo: modoCusto, setor,
         } as any).select().single();
         if (error) throw error;
@@ -298,19 +298,6 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Setor de Impressão</Label>
-                  <Select value={setor} onValueChange={setSetor}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cozinha">Cozinha</SelectItem>
-                      <SelectItem value="bar">Bar</SelectItem>
-                      <SelectItem value="geral">Geral</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">Para qual setor os pedidos deste produto serão impressos</p>
-                </div>
-
                 <Separator />
 
                 <div className="space-y-3">
@@ -391,20 +378,11 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
-                  <div>
-                    <Label className="text-sm font-medium">Controle de Estoque</Label>
-                    <p className="text-xs text-muted-foreground">Débita estoque ao fechar comanda</p>
-                  </div>
-                  <Switch checked={controlaEstoque} onCheckedChange={setControlaEstoque} />
+                <div className="space-y-2">
+                  <Label>Estoque Mínimo</Label>
+                  <Input type="number" min="0" value={estoqueMinimo} onChange={(e) => setEstoqueMinimo(e.target.value)} placeholder="0" />
+                  <p className="text-xs text-muted-foreground">Alerta visual quando estoque ≤ este valor</p>
                 </div>
-                {controlaEstoque && (
-                  <div className="space-y-2">
-                    <Label>Estoque Mínimo</Label>
-                    <Input type="number" min="0" value={estoqueMinimo} onChange={(e) => setEstoqueMinimo(e.target.value)} placeholder="0" />
-                    <p className="text-xs text-muted-foreground">Alerta visual quando estoque ≤ este valor</p>
-                  </div>
-                )}
 
                 <button
                   type="submit"

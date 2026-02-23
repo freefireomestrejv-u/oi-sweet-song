@@ -123,17 +123,37 @@ const ModalOS = ({ open, onClose, title, children, footer, headerIcon: HeaderIco
   );
 };
 
-const SelectOS = ({ value, onChange, options, disabled = false, className = "" }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; disabled?: boolean; className?: string }) => (
-  <select
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    disabled={disabled}
-    className={`flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer disabled:opacity-50 ${className}`}
-    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2371717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E")`, backgroundPosition: "right 0.75rem center", backgroundRepeat: "no-repeat", backgroundSize: "1.2em 1.2em" }}
-  >
-    {options.map((opt) => <option key={opt.value} value={opt.value} className="bg-[#141414]">{opt.label}</option>)}
-  </select>
-);
+const SelectOS = ({ value, onChange, options, disabled = false, className = "" }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; disabled?: boolean; className?: string }) => {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(o => o.value === value);
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+        className={`flex h-12 w-full items-center justify-between rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all cursor-pointer disabled:opacity-50`}
+      >
+        <span className="truncate">{selected?.label ?? "Selecione"}</span>
+        <svg className={`h-4 w-4 text-zinc-500 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 20 20"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 8l4 4 4-4"/></svg>
+      </button>
+      {open && (
+        <div className="absolute z-50 mt-1 w-full rounded-2xl border border-white/10 bg-[#141414] shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`w-full text-left px-4 py-3 text-sm font-bold transition-colors hover:bg-white/5 ${opt.value === value ? "text-[#a3e635] bg-[#a3e635]/5" : "text-white"}`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const SwitchOS = ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) => (
   <button
@@ -160,6 +180,7 @@ export default function Insumos() {
   const [novoValorTotal, setNovoValorTotal] = useState("");
   const [estoqueMinimo, setEstoqueMinimo] = useState("0");
   const [controlaEstoque, setControlaEstoque] = useState(true);
+  const [novoValidade, setNovoValidade] = useState("");
 
   const [reposicaoOpen, setReposicaoOpen] = useState(false);
   const [reposicaoInsumo, setReposicaoInsumo] = useState<Insumo | null>(null);
@@ -198,6 +219,25 @@ export default function Insumos() {
         if (!map[(row as any).insumo_id]) map[(row as any).insumo_id] = [];
         const nomeProd = ((row as any).produtos as any)?.nome;
         if (nomeProd) map[(row as any).insumo_id].push(nomeProd);
+      }
+      return map;
+    },
+  });
+
+  const { data: lotesMap = {} } = useQuery<Record<string, { data_validade: string }>>({
+    queryKey: ["lotes-insumos-validade", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("lotes_insumos")
+        .select("insumo_id, data_validade")
+        .eq("estabelecimento_id", usuario!.estabelecimento_id)
+        .eq("ativo", true)
+        .order("data_validade", { ascending: true });
+      if (error) return {};
+      const map: Record<string, { data_validade: string }> = {};
+      for (const row of (data ?? [])) {
+        if (!map[row.insumo_id]) map[row.insumo_id] = { data_validade: row.data_validade };
       }
       return map;
     },
@@ -248,6 +288,18 @@ export default function Insumos() {
           usuario_id: usuario!.id,
         });
         if (errCompra) throw errCompra;
+
+        // Create lote with validade if provided
+        if (novoValidade) {
+          await supabase.from("lotes_insumos").insert({
+            insumo_id: (insumo as any).id,
+            estabelecimento_id: usuario!.estabelecimento_id,
+            quantidade: qtdTotalBase,
+            custo_unitario: custoUnitario,
+            data_validade: novoValidade,
+            usuario_id: usuario!.id,
+          });
+        }
       }
     },
     onSuccess: () => {
@@ -334,7 +386,7 @@ export default function Insumos() {
 
   const resetForm = () => {
     setDialogOpen(false); setEditId(null); setNome(""); setUnidadeCompra("unidade");
-    setNovoQtdPorEmb(""); setNovoNumEmb(""); setNovoValorTotal(""); setEstoqueMinimo("0"); setControlaEstoque(true);
+    setNovoQtdPorEmb(""); setNovoNumEmb(""); setNovoValorTotal(""); setEstoqueMinimo("0"); setControlaEstoque(true); setNovoValidade("");
   };
 
   const openEdit = (ins: Insumo) => {
@@ -402,7 +454,7 @@ export default function Insumos() {
     : ["unidade"];
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20 overscroll-contain">
 
       {/* Header */}
       <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-10 px-6 py-4 flex items-center gap-4">
@@ -527,10 +579,27 @@ export default function Insumos() {
                               </>
                             )}
                           </div>
-                          <div className="flex flex-wrap items-center gap-3">
-                            <ButtonOS size="sm" onClick={() => openReposicao(ins)} className="gap-2"><ShoppingCart className="h-4 w-4" /> Repor Estoque</ButtonOS>
-                            <ButtonOS size="sm" variant="outline" onClick={() => openEdit(ins)} className="gap-2 border-white/10 text-white"><Pencil className="h-4 w-4 text-zinc-400" /> Editar</ButtonOS>
-                            <ButtonOS size="sm" variant="outline" className="gap-2 border-red-500/20 text-red-400 hover:bg-red-500/10 ml-auto" onClick={() => setExcluirInsumo(ins)}>
+                          {(() => {
+                            const lote = lotesMap[ins.id];
+                            if (!lote) return null;
+                            const validade = new Date(lote.data_validade + "T00:00:00");
+                            const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+                            const diffDias = Math.ceil((validade.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+                            const vencido = diffDias < 0;
+                            const proximo = diffDias >= 0 && diffDias <= 7;
+                            return (
+                              <div className={`bg-[#141414] p-3 rounded-xl border mb-5 ${vencido ? "border-red-500/30" : proximo ? "border-amber-400/30" : "border-white/5"}`}>
+                                <span className="block text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Validade</span>
+                                <span className={`font-bold text-sm ${vencido ? "text-red-400" : proximo ? "text-amber-400" : "text-white"}`}>
+                                  {validade.toLocaleDateString("pt-BR")} · {vencido ? `Vencido há ${Math.abs(diffDias)} dia${Math.abs(diffDias) !== 1 ? "s" : ""}` : `Vence em ${diffDias} dia${diffDias !== 1 ? "s" : ""}`}
+                                </span>
+                              </div>
+                            );
+                          })()}
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                            <ButtonOS size="sm" onClick={() => openReposicao(ins)} className="gap-2 w-full sm:w-auto"><ShoppingCart className="h-4 w-4" /> Repor Estoque</ButtonOS>
+                            <ButtonOS size="sm" variant="outline" onClick={() => openEdit(ins)} className="gap-2 border-white/10 text-white w-full sm:w-auto"><Pencil className="h-4 w-4 text-zinc-400" /> Editar</ButtonOS>
+                            <ButtonOS size="sm" variant="outline" className="gap-2 border-red-500/20 text-red-400 hover:bg-red-500/10 w-full sm:w-auto" onClick={() => setExcluirInsumo(ins)}>
                               <Trash2 className="h-4 w-4" /> Excluir
                             </ButtonOS>
                           </div>
@@ -582,7 +651,7 @@ export default function Insumos() {
               <h4 className="text-sm font-extrabold text-[#a3e635] tracking-tight border-b border-[#a3e635]/10 pb-2">Registo da 1ª Compra</h4>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <LabelOS>Qtd. Por Embalagem ({unidadeCompra})</LabelOS>
+                  <LabelOS>Qtd/Emb ({unidadeCompra})</LabelOS>
                   <InputOS type="number" step="0.001" min="0.001" value={novoQtdPorEmb} onChange={(e: any) => setNovoQtdPorEmb(e.target.value)} placeholder={unidadeCompra === "kg" ? "Ex: 5" : unidadeCompra === "l" ? "Ex: 1" : "Ex: 1000"} />
                 </div>
                 <div className="space-y-2">
@@ -591,7 +660,7 @@ export default function Insumos() {
                 </div>
               </div>
               <div className="space-y-2">
-                <LabelOS>Valor Faturado (R$)</LabelOS>
+                <LabelOS>Valor pago por tudo (R$)</LabelOS>
                 <InputOS type="number" step="0.01" min="0.01" value={novoValorTotal} onChange={(e: any) => setNovoValorTotal(e.target.value)} placeholder="Ex: 50.00" className="text-lg font-bold" />
               </div>
               {novoCustoPreview !== null && (() => {
@@ -612,6 +681,16 @@ export default function Insumos() {
                   </div>
                 );
               })()}
+            </div>
+          )}
+
+          {!editId && (
+            <div className="space-y-2">
+              <LabelOS>Validade</LabelOS>
+              <input type="date" value={novoValidade} onChange={(e) => setNovoValidade(e.target.value)}
+                className="flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-zinc-400 focus:outline-none focus:border-[#a3e635] transition-all"
+                style={{ colorScheme: "dark" }} />
+              <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Data de validade deste lote (opcional)</p>
             </div>
           )}
 
@@ -677,7 +756,7 @@ export default function Insumos() {
             </div>
 
             <div className="space-y-2">
-              <LabelOS>Custo Faturado (R$)</LabelOS>
+              <LabelOS>Valor pago por tudo (R$)</LabelOS>
               <InputOS type="number" step="0.01" min="0.01" value={repValorTotal} onChange={(e: any) => setRepValorTotal(e.target.value)} placeholder="Ex: 55.00" className="text-xl font-bold" />
             </div>
 
