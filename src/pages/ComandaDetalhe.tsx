@@ -105,6 +105,11 @@ export default function ComandaDetalhe() {
   const [lockOwnerName, setLockOwnerName] = useState<string | null>(null);
   const [hasLock, setHasLock] = useState(false);
 
+  // Identificação "depois" state
+  const [identificacaoOpen, setIdentificacaoOpen] = useState(false);
+  const [identificacaoValue, setIdentificacaoValue] = useState("");
+  const [identificacaoCallback, setIdentificacaoCallback] = useState<(() => void) | null>(null);
+
   // Adicionais & observações (local state synced from DB)
   const [adicionaisValues, setAdicionaisValues] = useState<Record<string, unknown>>({});
   const [observacoes, setObservacoes] = useState<string>("");
@@ -112,6 +117,21 @@ export default function ComandaDetalhe() {
   const lockRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { data: caixaAtivo } = useCaixaAtivo();
+
+  // Fetch estabelecimento config for momento_identificacao
+  const { data: estabelecimentoConfig } = useQuery({
+    queryKey: ["estabelecimento", usuario?.estabelecimento_id],
+    enabled: !!usuario,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("estabelecimentos")
+        .select("estilo_comanda, momento_identificacao")
+        .eq("id", usuario!.estabelecimento_id)
+        .single();
+      if (error) throw error;
+      return data as { estilo_comanda: string; momento_identificacao: string };
+    },
+  });
 
   // ─── Queries ───────────────────────────────────────────────────────────────
   const { data: comanda, isLoading: loadingComanda } = useQuery({
@@ -488,12 +508,33 @@ export default function ComandaDetalhe() {
     fecharMutation.mutate(formaPagamento);
   };
 
-  // Salvar e voltar: envia para balcão antes de sair
-  const handleSalvarVoltar = async () => {
+  // Check if identification is needed (momento "depois")
+  const needsIdentification = () => {
+    if (!estabelecimentoConfig) return false;
+    if (estabelecimentoConfig.momento_identificacao !== "depois") return false;
+    if (estabelecimentoConfig.estilo_comanda === "numero_sequencial") return false;
+    if (!comanda) return false;
+    // Already identified
+    if (comanda.nome_cliente || comanda.numero_mesa) return false;
+    return true;
+  };
+
+  const doSalvarVoltar = async () => {
     await flushObservacoes();
     await enviarParaBalcao();
     await releaseLock();
     navigate("/comandas");
+  };
+
+  // Salvar e voltar: envia para balcão antes de sair
+  const handleSalvarVoltar = async () => {
+    if (needsIdentification()) {
+      setIdentificacaoValue("");
+      setIdentificacaoCallback(() => doSalvarVoltar);
+      setIdentificacaoOpen(true);
+      return;
+    }
+    await doSalvarVoltar();
   };
 
   // ─── Render guards ─────────────────────────────────────────────────────────
@@ -986,6 +1027,49 @@ export default function ComandaDetalhe() {
         caixaId={caixaAtivo?.id ?? null}
         onSuccess={invalidate}
       />
+
+      {/* Modal identificação "depois" */}
+      <Dialog open={identificacaoOpen} onOpenChange={setIdentificacaoOpen}>
+        <DialogContent className="border-zinc-800 bg-zinc-950 text-white sm:rounded-[2rem]">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-white">
+              {estabelecimentoConfig?.estilo_comanda === "numero_mesa" ? "Número da Mesa" : "Nome do Cliente"}
+            </DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!identificacaoValue.trim()) {
+                toast.error(estabelecimentoConfig?.estilo_comanda === "numero_mesa" ? "Informe o número da mesa" : "Informe o nome do cliente");
+                return;
+              }
+              const updateData = estabelecimentoConfig?.estilo_comanda === "numero_mesa"
+                ? { numero_mesa: identificacaoValue.trim() }
+                : { nome_cliente: identificacaoValue.trim() };
+              await supabase.from("comandas").update(updateData).eq("id", id!);
+              invalidate();
+              setIdentificacaoOpen(false);
+              if (identificacaoCallback) identificacaoCallback();
+            }}
+            className="space-y-6 pt-4"
+          >
+            <input
+              value={identificacaoValue}
+              onChange={(e) => setIdentificacaoValue(e.target.value)}
+              placeholder={estabelecimentoConfig?.estilo_comanda === "numero_mesa" ? "Ex: 12" : "Ex: João da Silva"}
+              autoFocus
+              required
+              className="flex h-14 w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-4 text-lg text-white placeholder:text-zinc-600 focus:outline-none focus:border-lime-400 focus:ring-1 focus:ring-lime-400 transition-all"
+            />
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-lime-400 py-4 text-base font-bold text-black hover:bg-lime-300 transition-colors"
+            >
+              Confirmar e Salvar
+            </button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
