@@ -119,6 +119,124 @@ const MomentoSelect = ({ value, onChange, disabled }: { value: string; onChange:
   <CustomSelect options={MOMENTO_OPTIONS} value={value} onChange={onChange} disabled={disabled} />
 );
 
+// ── Taxas Card ────────────────────────────────────────────
+
+const TaxasCard = ({ usuario }: { usuario: any }) => {
+  const [taxaCredito, setTaxaCredito] = useState("");
+  const [taxaDebito, setTaxaDebito] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!usuario) return;
+    supabase
+      .from("configuracoes_financeiras")
+      .select("taxa_credito_percentual, taxa_debito_percentual")
+      .eq("estabelecimento_id", usuario.estabelecimento_id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setTaxaCredito(String((data as any).taxa_credito_percentual ?? 0));
+          setTaxaDebito(String((data as any).taxa_debito_percentual ?? 0));
+        }
+        setLoaded(true);
+      });
+  }, [usuario]);
+
+  const salvar = async () => {
+    const cred = parseFloat(taxaCredito.replace(",", "."));
+    const deb = parseFloat(taxaDebito.replace(",", "."));
+    if (isNaN(cred) || isNaN(deb) || cred < 0 || deb < 0 || cred > 100 || deb > 100) {
+      toast.error("As taxas devem ser entre 0 e 100.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data: existing } = await supabase
+        .from("configuracoes_financeiras")
+        .select("id")
+        .eq("estabelecimento_id", usuario.estabelecimento_id)
+        .maybeSingle();
+
+      if (existing) {
+        const { error } = await supabase
+          .from("configuracoes_financeiras")
+          .update({ taxa_credito_percentual: cred, taxa_debito_percentual: deb } as any)
+          .eq("id", (existing as any).id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("configuracoes_financeiras")
+          .insert({ estabelecimento_id: usuario.estabelecimento_id, taxa_credito_percentual: cred, taxa_debito_percentual: deb } as any);
+        if (error) throw error;
+      }
+      toast.success("Taxas de cartão salvas.");
+    } catch (err: any) {
+      toast.error(err.message ?? "Erro ao salvar.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <CardOS className="flex flex-col">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="p-3 rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
+          <Wallet className="h-6 w-6 text-[#a3e635]" />
+        </div>
+        <div>
+          <h2 className="text-lg font-extrabold text-white tracking-tight">Taxas de Pagamento</h2>
+          <p className="text-xs font-medium text-zinc-500">Percentuais cobrados pelas maquininhas de cartão.</p>
+        </div>
+      </div>
+      {!loaded ? (
+        <div className="h-12 w-full bg-white/5 rounded-2xl animate-pulse" />
+      ) : (
+        <div className="space-y-4 bg-black/20 p-5 rounded-[1.5rem] border border-white/5">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <LabelOS>Taxa de Crédito (%)</LabelOS>
+              <InputOS
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                value={taxaCredito}
+                onChange={(e) => setTaxaCredito(e.target.value)}
+                placeholder="0.00"
+                className="text-center font-bold"
+              />
+            </div>
+            <div>
+              <LabelOS>Taxa de Débito (%)</LabelOS>
+              <InputOS
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                value={taxaDebito}
+                onChange={(e) => setTaxaDebito(e.target.value)}
+                placeholder="0.00"
+                className="text-center font-bold"
+              />
+            </div>
+          </div>
+          <ButtonOS onClick={salvar} disabled={saving} className="w-full gap-2">
+            <Save className="h-4 w-4" />
+            {saving ? "A Guardar..." : "Guardar Taxas"}
+          </ButtonOS>
+          <div className="flex items-start gap-2 text-zinc-500 pt-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#a3e635]/70" />
+            <p className="text-[10px] uppercase tracking-widest font-bold leading-relaxed">
+              Estas taxas são utilizadas para calcular automaticamente o desconto sobre pagamentos em cartão no DRE.
+            </p>
+          </div>
+        </div>
+      )}
+    </CardOS>
+  );
+};
+
 // ── Main Component ─────────────────────────────────────────
 
 export default function Configuracoes() {
@@ -344,6 +462,9 @@ export default function Configuracoes() {
             </div>
           </CardOS>
         </div>
+
+        {/* ── Taxas de Pagamento ── */}
+        <TaxasCard usuario={usuario} />
 
         {/* ── Módulos Externos ── */}
         <div className="grid grid-cols-1 gap-4">

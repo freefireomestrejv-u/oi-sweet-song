@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -181,10 +181,33 @@ export function DividirFechamentoModal({
   const [itensSelecionados, setItensSelecionados] = useState<Record<string, { quantidade: number }>>({});
   const [metodoItens, setMetodoItens] = useState<string | null>(null);
 
+  const [taxaCredito, setTaxaCredito] = useState(0);
+  const [taxaDebito, setTaxaDebito] = useState(0);
+
+  useEffect(() => {
+    supabase
+      .from("configuracoes_financeiras")
+      .select("taxa_credito_percentual, taxa_debito_percentual")
+      .eq("estabelecimento_id", comanda.estabelecimento_id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setTaxaCredito(Number((data as any).taxa_credito_percentual) || 0);
+          setTaxaDebito(Number((data as any).taxa_debito_percentual) || 0);
+        }
+      });
+  }, [comanda.estabelecimento_id]);
+
   const valorTotal    = Number(comanda.valor_total);
   const valorPago     = Number(comanda.valor_pago);
   const valorRestante = Math.max(0, valorTotal - valorPago);
   const fechada       = comanda.status_pagamento === "quitado" || comanda.status_pagamento === "fechada";
+
+  const calcTaxa = (metodo: string | null, valor: number) => {
+    if (metodo === "credito") return valor * (taxaCredito / 100);
+    if (metodo === "debito") return valor * (taxaDebito / 100);
+    return 0;
+  };
 
   const itensRestantes = itens
     .map((item) => ({
@@ -198,6 +221,9 @@ export function DividirFechamentoModal({
     const item = itensRestantes.find((i) => i.id === id);
     return acc + (item ? Number(item.preco_unitario) * sel.quantidade : 0);
   }, 0);
+
+  const taxaValorParcial = calcTaxa(metodoPagamento, parseFloat(valorInput.replace(",", ".")) || 0);
+  const taxaValorItens = calcTaxa(metodoItens, subtotalItens);
 
   const ajustarItem = (id: string, delta: number, max: number) => {
     setItensSelecionados((prev) => {
@@ -474,6 +500,13 @@ export function DividirFechamentoModal({
                   </div>
                 </div>
 
+                {taxaValorParcial > 0 && (
+                  <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 flex justify-between items-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-red-400">Taxa {metodoPagamento === "credito" ? `crédito (${taxaCredito}%)` : `débito (${taxaDebito}%)`}</span>
+                    <span className="text-sm font-black text-red-400">- {formatBRL(taxaValorParcial)}</span>
+                  </div>
+                )}
+
                 <ButtonPremium
                   className="w-full h-16 text-sm"
                   disabled={loading || !valorInput || !metodoPagamento}
@@ -593,6 +626,13 @@ export function DividirFechamentoModal({
                     ))}
                   </div>
                 </div>
+
+                {taxaValorItens > 0 && (
+                  <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 flex justify-between items-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-red-400">Taxa {metodoItens === "credito" ? `crédito (${taxaCredito}%)` : `débito (${taxaDebito}%)`}</span>
+                    <span className="text-sm font-black text-red-400">- {formatBRL(taxaValorItens)}</span>
+                  </div>
+                )}
 
                 <ButtonPremium
                   className="w-full h-16 text-sm"
