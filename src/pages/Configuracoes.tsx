@@ -52,15 +52,16 @@ const LabelOS = ({ children, className = "" }: { children: React.ReactNode; clas
   </label>
 );
 
-const MOMENTO_OPTIONS = [
-  { value: "antes", label: "Antes de adicionar os itens" },
-  { value: "depois", label: "Depois de adicionar os itens" },
+const COMANDA_OPTIONS = [
+  { value: "numero_sequencial", label: "Geração Sequencial Automática" },
+  { value: "numero_mesa", label: "Atribuir ao Número da Mesa" },
+  { value: "nome_cliente", label: "Identificar pelo Nome do Cliente" },
 ];
 
-const MomentoSelect = ({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) => {
+const CustomSelect = ({ options, value, onChange, disabled }: { options: { value: string; label: string }[]; value: string; onChange: (v: string) => void; disabled?: boolean }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const selected = MOMENTO_OPTIONS.find((o) => o.value === value) ?? MOMENTO_OPTIONS[0];
+  const selected = options.find((o) => o.value === value) ?? options[0];
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -85,7 +86,7 @@ const MomentoSelect = ({ value, onChange, disabled }: { value: string; onChange:
       </button>
       {open && (
         <div className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-[#141414] shadow-xl overflow-hidden">
-          {MOMENTO_OPTIONS.map((opt) => (
+          {options.map((opt) => (
             <button
               key={opt.value}
               type="button"
@@ -104,6 +105,19 @@ const MomentoSelect = ({ value, onChange, disabled }: { value: string; onChange:
     </div>
   );
 };
+
+const ComandaEstiloSelect = ({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) => (
+  <CustomSelect options={COMANDA_OPTIONS} value={value} onChange={onChange} disabled={disabled} />
+);
+
+const MOMENTO_OPTIONS = [
+  { value: "antes", label: "Antes de adicionar os itens" },
+  { value: "depois", label: "Depois de adicionar os itens" },
+];
+
+const MomentoSelect = ({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) => (
+  <CustomSelect options={MOMENTO_OPTIONS} value={value} onChange={onChange} disabled={disabled} />
+);
 
 // ── Main Component ─────────────────────────────────────────
 
@@ -148,7 +162,7 @@ export default function Configuracoes() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["estabelecimento"] });
+      queryClient.invalidateQueries({ queryKey: ["estabelecimento", usuario?.estabelecimento_id] });
       toast.success("Configuração salva com sucesso!");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -156,14 +170,14 @@ export default function Configuracoes() {
 
   const updateMomentoMutation = useMutation({
     mutationFn: async (momento: string) => {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("estabelecimentos")
-        .update({ momento_identificacao: momento })
+        .update({ momento_identificacao: momento } as any)
         .eq("id", usuario!.estabelecimento_id);
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["estabelecimento"] });
+      queryClient.invalidateQueries({ queryKey: ["estabelecimento", usuario?.estabelecimento_id] });
       toast.success("Configuração salva com sucesso!");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -251,17 +265,11 @@ export default function Configuracoes() {
               <div className="space-y-4 bg-black/20 p-5 rounded-[1.5rem] border border-white/5">
                   <div>
                     <LabelOS>Padrão de Abertura de Comanda</LabelOS>
-                    <select
+                    <ComandaEstiloSelect
                       value={estabelecimento?.estilo_comanda ?? "numero_sequencial"}
-                      onChange={(e) => updateEstabMutation.mutate(e.target.value)}
+                      onChange={(v: string) => updateEstabMutation.mutate(v)}
                       disabled={updateEstabMutation.isPending}
-                      className="flex h-12 w-full rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer disabled:opacity-50"
-                      style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 20 20\'%3E%3Cpath stroke=\'%2371717a\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1.5\' d=\'M6 8l4 4 4-4\'/%3E%3C/svg%3E")', backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.2em 1.2em' }}
-                    >
-                      <option value="numero_sequencial" className="bg-[#141414]">Geração Sequencial Automática</option>
-                      <option value="numero_mesa" className="bg-[#141414]">Atribuir ao Número da Mesa</option>
-                      <option value="nome_cliente" className="bg-[#141414]">Identificar pelo Nome do Cliente</option>
-                    </select>
+                    />
                   </div>
 
                   {(estabelecimento?.estilo_comanda === "numero_mesa" || estabelecimento?.estilo_comanda === "nome_cliente") && (
@@ -320,9 +328,9 @@ export default function Configuracoes() {
                       className="w-24 text-center text-lg font-bold"
                       placeholder="1"
                     />
-                    <ButtonOS onClick={saveDiaFechamento} disabled={savingDia} className="flex-1 gap-2">
-                      <Save className="h-4 w-4" />
-                      {savingDia ? "A Guardar..." : "Guardar Ciclo"}
+                    <ButtonOS onClick={saveDiaFechamento} disabled={savingDia} className="flex-1 gap-2 whitespace-nowrap">
+                       <Save className="h-4 w-4 shrink-0" />
+                       {savingDia ? "A Guardar..." : "Guardar"}
                     </ButtonOS>
                   </div>
                 </div>
