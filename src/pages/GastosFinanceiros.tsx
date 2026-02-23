@@ -578,6 +578,13 @@ export default function GastosFinanceiros() {
 
       <main className="max-w-5xl mx-auto p-6 space-y-6">
 
+        {isLoading && (
+          <div className="flex items-center justify-center py-20">
+            <RefreshCw className="h-8 w-8 animate-spin text-[#a3e635]" />
+          </div>
+        )}
+
+        {!isLoading && <>
         {/* Tabs */}
         <div className="flex gap-2 border-b border-white/10 pb-6 overflow-x-auto">
           {[
@@ -697,6 +704,7 @@ export default function GastosFinanceiros() {
         {activeTab === "imposto" && (
           <AbaImposto config={config} faturamentoCiclo={faturamentoCiclo} onSave={fetchData} />
         )}
+        </>}
       </main>
 
       {/* Modals */}

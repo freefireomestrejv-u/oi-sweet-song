@@ -186,7 +186,14 @@ export default function MixIdeal() {
         },
       });
     } catch (err: any) {
-      setErrorMsg(err.message ?? "Erro ao calcular mix ideal.");
+      const msg = err?.message ?? "";
+      if (msg.includes("FunctionsFetchError") || msg.includes("Failed to fetch")) {
+        setErrorMsg("Erro de conexão ao calcular o mix ideal. Verifique sua internet e tente novamente.");
+      } else if (msg.includes("non-2xx")) {
+        setErrorMsg("O servidor retornou um erro ao calcular o mix. Tente novamente em alguns instantes.");
+      } else {
+        setErrorMsg(msg || "Erro inesperado ao calcular mix ideal. Tente novamente.");
+      }
     } finally {
       setIsCalculating(false);
     }

@@ -104,7 +104,7 @@ export default function Comandas() {
         .from("estabelecimentos")
         .select("*")
         .eq("id", usuario!.estabelecimento_id)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -160,7 +160,7 @@ export default function Comandas() {
         .eq("estabelecimento_id", usuario!.estabelecimento_id)
         .order("numero", { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
       const nextNumero = (maxRow?.numero ?? 0) + 1;
       const { data, error } = await supabase
         .from("comandas")

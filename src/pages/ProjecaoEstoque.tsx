@@ -176,11 +176,13 @@ export default function ProjecaoEstoque() {
   const { usuario, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [projecao, setProjecao] = useState<ProjecaoResult | null>(null);
+  const [projecaoError, setProjecaoError] = useState<string | null>(null);
   const [showSimulacao, setShowSimulacao] = useState(false);
   const [insumoFlags, setInsumoFlags] = useState<Record<string, boolean>>({});
 
   const fetchProjecao = useCallback(async () => {
     setIsLoading(true);
+    setProjecaoError(null);
     try {
       const { data, error } = await supabase.rpc("get_projecao_por_estoque");
       if (error) throw error;
@@ -240,6 +242,7 @@ export default function ProjecaoEstoque() {
       }
     } catch (err: any) {
       toast.error(err.message ?? "Erro ao calcular projeção.");
+      setProjecaoError(err.message ?? "Erro ao calcular projeção. Tente novamente.");
     } finally {
       setIsLoading(false);
     }
@@ -275,6 +278,19 @@ export default function ProjecaoEstoque() {
               <p className="text-sm text-muted-foreground">Calculando projeção...</p>
             </div>
           </div>
+        )}
+
+        {!isLoading && projecaoError && !projecao && (
+          <Card>
+            <CardContent className="py-12">
+              <div className="text-center space-y-3">
+                <AlertTriangle className="h-8 w-8 mx-auto text-destructive" />
+                <p className="text-sm font-medium text-foreground">Erro ao carregar projeção</p>
+                <p className="text-xs text-muted-foreground max-w-xs mx-auto">{projecaoError}</p>
+                <Button variant="outline" size="sm" className="mt-2" onClick={fetchProjecao}>Tentar novamente</Button>
+              </div>
+            </CardContent>
+          </Card>
         )}
 
         {projecao && (

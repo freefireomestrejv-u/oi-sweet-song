@@ -116,6 +116,7 @@ export default function Estoque() {
 
   const [activeTab, setActiveTab] = useState<"estoque" | "perdas">("estoque");
   const [ajusteOpen, setAjusteOpen] = useState(false);
+  const [confirmAjuste, setConfirmAjuste] = useState(false);
   const [produtoSel, setProdutoSel] = useState<ProdutoEstoque | null>(null);
   const [modo, setModo] = useState<AjusteMode>("definir");
   const [valor, setValor] = useState("");
@@ -341,6 +342,26 @@ export default function Estoque() {
       </main>
 
       {/* ── Modal: Ajuste ── */}
+      {/* Confirmação de ajuste */}
+      <ModalOS
+        open={ajusteOpen && !!valor && !ajusteMutation.isPending && confirmAjuste}
+        onClose={() => setConfirmAjuste(false)}
+        title="Confirmar Ajuste de Estoque"
+        footer={
+          <>
+            <ButtonOS variant="ghost" onClick={() => setConfirmAjuste(false)}>Cancelar</ButtonOS>
+            <ButtonOS onClick={() => { setConfirmAjuste(false); ajusteMutation.mutate(); }} disabled={ajusteMutation.isPending}>
+              Sim, Ajustar
+            </ButtonOS>
+          </>
+        }
+      >
+        <p className="text-sm font-medium text-zinc-400 leading-relaxed">
+          Tem certeza que deseja alterar o estoque de <strong className="text-white">{produtoSel?.nome}</strong>?
+          Esta ação será registrada como movimentação manual.
+        </p>
+      </ModalOS>
+
       <ModalOS
         open={ajusteOpen}
         onClose={() => { setAjusteOpen(false); setValor(""); }}
@@ -348,7 +369,7 @@ export default function Estoque() {
         footer={
           <>
             <ButtonOS variant="ghost" onClick={() => { setAjusteOpen(false); setValor(""); }}>Cancelar</ButtonOS>
-            <ButtonOS onClick={() => ajusteMutation.mutate()} disabled={ajusteMutation.isPending || !valor}>
+            <ButtonOS onClick={() => setConfirmAjuste(true)} disabled={ajusteMutation.isPending || !valor}>
               {ajusteMutation.isPending ? "A Processar..." : "Confirmar Ajuste"}
             </ButtonOS>
           </>

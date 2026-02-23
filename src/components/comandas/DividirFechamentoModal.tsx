@@ -225,9 +225,11 @@ export function DividirFechamentoModal({
 
   // ── Confirmar pagamento parcial ─────────────────────────────────────────
   const confirmarPagamento = async () => {
-    const valor = parseFloat(valorInput.replace(",", "."));
+    const rawVal = valorInput.replace(",", ".");
+    if (!rawVal.trim())                { toast.error("Informe o valor do pagamento"); return; }
+    const valor = parseFloat(rawVal);
     if (!metodoPagamento)              { toast.error("Selecione a forma de pagamento"); return; }
-    if (isNaN(valor) || valor <= 0)    { toast.error("Informe um valor válido"); return; }
+    if (isNaN(valor) || valor <= 0)    { toast.error("Informe um valor válido maior que zero"); return; }
     if (valor > valorRestante + 0.01)  { toast.error(`Valor excede o restante (${formatBRL(valorRestante)})`); return; }
     if (!caixaId)                      { toast.error("Abra o caixa antes de registrar pagamentos"); return; }
 

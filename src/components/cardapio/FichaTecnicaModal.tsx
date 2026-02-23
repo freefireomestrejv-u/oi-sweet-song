@@ -199,7 +199,7 @@ export default function FichaTecnicaModal({
       toast.success("Ficha técnica salva");
       onOpenChange(false);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message ?? "Erro ao salvar ficha técnica. Tente novamente."),
   });
 
   // ── Derived ───────────────────────────────────────────────────────────────

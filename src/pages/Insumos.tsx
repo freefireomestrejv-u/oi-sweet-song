@@ -307,6 +307,8 @@ export default function Insumos() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [confirmExcluir, setConfirmExcluir] = useState(false);
+
   const excluirMutation = useMutation({
     mutationFn: async (id: string) => {
       const [{ count: countProd }, { count: countPrep }] = await Promise.all([
@@ -322,9 +324,10 @@ export default function Insumos() {
       queryClient.invalidateQueries({ queryKey: ["insumos"] });
       toast.success("Insumo excluído");
       setExcluirInsumo(null);
+      setConfirmExcluir(false);
       setExpandedId(null);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => { toast.error(e.message); setConfirmExcluir(false); },
   });
 
   // ── Helpers de UI ─────────────────────────────────────────────────────────────
