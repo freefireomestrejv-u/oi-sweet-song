@@ -18,6 +18,8 @@ interface AuthContextType {
   user: User | null;
   usuario: UsuarioInfo | null;
   loading: boolean;
+  authError: boolean;
+  retryFetchUsuario: () => void;
   signUp: (email: string, password: string, nome: string) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -30,24 +32,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [usuario, setUsuario] = useState<UsuarioInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(false);
 
   const fetchUsuario = async (authUserId: string) => {
-    const { data, error } = await supabase
-      .from("usuarios")
-      .select("id, estabelecimento_id, nome, email, tipo, tipo_conta, cargo_id, ativo")
-      .eq("auth_user_id", authUserId)
-      .single();
+    setAuthError(false);
+    try {
+      const { data, error } = await supabase
+        .from("usuarios")
+        .select("id, estabelecimento_id, nome, email, tipo, tipo_conta, cargo_id, ativo")
+        .eq("auth_user_id", authUserId)
+        .single();
 
-    if (!error && data) {
-      setUsuario(data as UsuarioInfo);
-    } else {
+      if (!error && data) {
+        setUsuario(data as UsuarioInfo);
+      } else {
+        setUsuario(null);
+        setAuthError(true);
+      }
+    } catch {
       setUsuario(null);
+      setAuthError(true);
+    }
+  };
+
+  const retryFetchUsuario = () => {
+    if (user) {
+      setAuthError(false);
+      fetchUsuario(user.id);
     }
   };
 
   useEffect(() => {
+    let mounted = true;
+    const timeoutId = setTimeout(() => {
+      if (mounted && loading) {
+        setLoading(false);
+        setAuthError(true);
+      }
+    }, 10000);
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
+        if (!mounted) return;
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
@@ -60,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!mounted) return;
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -68,7 +95,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      clearTimeout(timeoutId);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signUp = async (email: string, password: string, nome: string) => {
@@ -94,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, usuario, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ session, user, usuario, loading, authError, retryFetchUsuario, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

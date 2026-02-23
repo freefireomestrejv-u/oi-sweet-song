@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useUnidades } from "@/hooks/useUnidades";
 
 export type Caixa = {
   id: string;
@@ -21,16 +21,16 @@ export type Caixa = {
 };
 
 export function useCaixaAtivo() {
-  const { usuario } = useAuth();
+  const { estabelecimentoAtivoId } = useUnidades();
 
   return useQuery<Caixa | null>({
-    queryKey: ["caixa-ativo", usuario?.estabelecimento_id],
-    enabled: !!usuario,
+    queryKey: ["caixa-ativo", estabelecimentoAtivoId],
+    enabled: !!estabelecimentoAtivoId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("caixas" as any)
         .select("*")
-        .eq("estabelecimento_id", usuario!.estabelecimento_id)
+        .eq("estabelecimento_id", estabelecimentoAtivoId!)
         .eq("status", "aberto")
         .maybeSingle();
 

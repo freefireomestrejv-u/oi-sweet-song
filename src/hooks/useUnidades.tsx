@@ -12,7 +12,8 @@ export interface Unidade {
 interface UnidadesContextType {
   unidades: Unidade[];
   unidadeAtiva: Unidade | null;
-  isGrupo: boolean; // true se o usuário tem/é parte de um grupo com múltiplas unidades
+  estabelecimentoAtivoId: string | null;
+  isGrupo: boolean;
   loading: boolean;
   selecionarUnidade: (unidade: Unidade) => void;
   recarregar: () => void;
@@ -79,9 +80,10 @@ export function UnidadesProvider({ children }: { children: ReactNode }) {
   };
 
   const isGrupo = unidades.length > 1;
+  const estabelecimentoAtivoId = unidadeAtiva?.id ?? usuario?.estabelecimento_id ?? null;
 
   return (
-    <UnidadesContext.Provider value={{ unidades, unidadeAtiva, isGrupo, loading, selecionarUnidade, recarregar: carregar }}>
+    <UnidadesContext.Provider value={{ unidades, unidadeAtiva, estabelecimentoAtivoId, isGrupo, loading, selecionarUnidade, recarregar: carregar }}>
       {children}
     </UnidadesContext.Provider>
   );
