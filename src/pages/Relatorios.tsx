@@ -201,15 +201,17 @@ export default function Relatorios() {
   const [caixas, setCaixas] = useState<CaixaRelatorio[]>([]);
 
   useEffect(() => {
+    if (!usuario?.estabelecimento_id) return;
     supabase
       .from("usuarios")
       .select("id, nome, tipo")
+      .eq("estabelecimento_id", usuario.estabelecimento_id)
       .eq("ativo", true)
       .order("nome")
       .then(({ data }) => {
         if (data) setUsuarios(data as UsuarioFiltro[]);
       });
-  }, []);
+  }, [usuario?.estabelecimento_id]);
 
   if (loading) {
     return (

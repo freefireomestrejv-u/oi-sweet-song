@@ -6,6 +6,26 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function waitForUsuario(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  authUserId: string,
+  maxAttempts = 5,
+  intervalMs = 300
+): Promise<{ id: string; estabelecimento_id: string } | null> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const { data } = await supabaseAdmin
+      .from("usuarios")
+      .select("id, estabelecimento_id")
+      .eq("auth_user_id", authUserId)
+      .single();
+    if (data) return data;
+    if (attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -78,36 +98,41 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Wait for trigger to fire
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    // Wait for trigger with retry loop
+    const newUsuario = await waitForUsuario(supabaseAdmin, newAuthUser.user.id);
 
-    // Find and update the auto-created usuario record
-    const { data: newUsuario } = await supabaseAdmin
+    if (!newUsuario) {
+      return new Response(
+        JSON.stringify({ error: "Registro do usuário não foi criado pelo trigger após 5 tentativas. Tente novamente." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const oldEstabId = newUsuario.estabelecimento_id;
+
+    const { error: updateError } = await supabaseAdmin
       .from("usuarios")
-      .select("id, estabelecimento_id")
-      .eq("auth_user_id", newAuthUser.user.id)
-      .single();
+      .update({
+        estabelecimento_id: adminUser.estabelecimento_id,
+        tipo: "atendente",
+        tipo_conta: "funcionario",
+        cargo_id: cargo_id || null,
+      })
+      .eq("id", newUsuario.id);
 
-    if (newUsuario) {
-      const oldEstabId = newUsuario.estabelecimento_id;
+    if (updateError) {
+      return new Response(
+        JSON.stringify({ error: "Falha ao atualizar registro do funcionário: " + updateError.message }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
+    // Remove auto-created estabelecimento
+    if (oldEstabId !== adminUser.estabelecimento_id) {
       await supabaseAdmin
-        .from("usuarios")
-        .update({
-          estabelecimento_id: adminUser.estabelecimento_id,
-          tipo: "atendente",
-          tipo_conta: "funcionario",
-          cargo_id: cargo_id || null,
-        })
-        .eq("id", newUsuario.id);
-
-      // Remove auto-created estabelecimento
-      if (oldEstabId !== adminUser.estabelecimento_id) {
-        await supabaseAdmin
-          .from("estabelecimentos")
-          .delete()
-          .eq("id", oldEstabId);
-      }
+        .from("estabelecimentos")
+        .delete()
+        .eq("id", oldEstabId);
     }
 
     return new Response(
