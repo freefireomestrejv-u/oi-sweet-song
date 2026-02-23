@@ -184,9 +184,10 @@ export default function Comandas() {
   });
 
   const estilo = estabelecimento?.estilo_comanda ?? "numero_sequencial";
+  const momento = estabelecimento?.momento_identificacao ?? "antes";
 
   const handleNova = () => {
-    if (estilo === "numero_sequencial") {
+    if (estilo === "numero_sequencial" || momento === "depois") {
       criarMutation.mutate({});
     } else {
       setModalValue("");
