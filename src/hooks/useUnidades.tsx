@@ -15,6 +15,7 @@ interface UnidadesContextType {
   estabelecimentoAtivoId: string | null;
   isGrupo: boolean;
   loading: boolean;
+  error: string | null;
   selecionarUnidade: (unidade: Unidade) => void;
   recarregar: () => void;
 }
@@ -28,6 +29,7 @@ export function UnidadesProvider({ children }: { children: ReactNode }) {
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [unidadeAtiva, setUnidadeAtiva] = useState<Unidade | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     if (!usuario) {
@@ -59,12 +61,15 @@ export function UnidadesProvider({ children }: { children: ReactNode }) {
 
       const lista = (todasUnidades ?? []) as Unidade[];
       setUnidades(lista);
+      setError(null);
 
       // Restaura unidade ativa do localStorage ou usa a atual do usuário
       const savedId = localStorage.getItem(STORAGE_KEY);
       const saved = savedId ? lista.find((u) => u.id === savedId) : null;
       const ativa = saved ?? lista.find((u) => u.id === usuario.estabelecimento_id) ?? lista[0] ?? null;
       setUnidadeAtiva(ativa);
+    } catch (err: any) {
+      setError(err?.message ?? "Erro ao carregar unidades");
     } finally {
       setLoading(false);
     }
@@ -83,7 +88,7 @@ export function UnidadesProvider({ children }: { children: ReactNode }) {
   const estabelecimentoAtivoId = unidadeAtiva?.id ?? usuario?.estabelecimento_id ?? null;
 
   return (
-    <UnidadesContext.Provider value={{ unidades, unidadeAtiva, estabelecimentoAtivoId, isGrupo, loading, selecionarUnidade, recarregar: carregar }}>
+    <UnidadesContext.Provider value={{ unidades, unidadeAtiva, estabelecimentoAtivoId, isGrupo, loading, error, selecionarUnidade, recarregar: carregar }}>
       {children}
     </UnidadesContext.Provider>
   );

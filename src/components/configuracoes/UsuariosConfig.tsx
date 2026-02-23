@@ -101,6 +101,7 @@ export default function UsuariosConfig() {
   const [cargoId, setCargoId] = useState<string>("");
   const [sobreescritasMap, setSobreescritasMap] = useState<PermMap>({});
   const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const { data: funcionarios = [], isLoading } = useQuery({
     queryKey: ["usuarios-funcionarios", usuario?.estabelecimento_id],
@@ -138,6 +139,7 @@ export default function UsuariosConfig() {
     setSenha("");
     setCargoId("");
     setSobreescritasMap({});
+    setCreateError(null);
     setOpen(true);
   };
 
@@ -285,7 +287,9 @@ export default function UsuariosConfig() {
       queryClient.invalidateQueries({ queryKey: ["usuarios-funcionarios"] });
       setOpen(false);
     } catch (err: any) {
-      toast.error(err.message ?? "Erro ao salvar");
+      const msg = err.message ?? "Erro ao salvar";
+      toast.error(msg);
+      setCreateError(msg);
     } finally {
       setSaving(false);
     }
@@ -468,6 +472,10 @@ export default function UsuariosConfig() {
               </Accordion>
             </div>
           </div>
+
+          {createError && (
+            <p className="text-sm text-destructive bg-destructive/10 rounded-md p-2">{createError}</p>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

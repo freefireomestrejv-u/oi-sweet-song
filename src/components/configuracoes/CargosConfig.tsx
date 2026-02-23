@@ -164,6 +164,7 @@ export default function CargosConfig() {
   const [descricao, setDescricao] = useState("");
   const [permMap, setPermMap] = useState<PermMap>({});
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteCargo, setConfirmDeleteCargo] = useState<any | null>(null);
 
   const { data: cargos = [], isLoading } = useQuery({
     queryKey: ["cargos", usuario?.estabelecimento_id],
@@ -315,7 +316,7 @@ export default function CargosConfig() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => deleteMutation.mutate(cargo.id)}
+                    onClick={() => setConfirmDeleteCargo(cargo)}
                     disabled={deleteMutation.isPending}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
@@ -326,6 +327,30 @@ export default function CargosConfig() {
           })}
         </div>
       )}
+
+      {/* Confirm delete dialog */}
+      <Dialog open={!!confirmDeleteCargo} onOpenChange={(v) => !v && setConfirmDeleteCargo(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Excluir cargo</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Tem certeza que deseja excluir o cargo <strong>"{confirmDeleteCargo?.nome}"</strong>? Esta ação não pode ser desfeita.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmDeleteCargo(null)}>Cancelar</Button>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                deleteMutation.mutate(confirmDeleteCargo.id, { onSettled: () => setConfirmDeleteCargo(null) });
+              }}
+            >
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
