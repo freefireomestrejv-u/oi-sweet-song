@@ -72,7 +72,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
           </header>
 
           {/* Conteúdo */}
-          <main className="flex-1 overflow-y-auto overscroll-contain">
+          <main className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]">
             {children}
           </main>
         </div>
