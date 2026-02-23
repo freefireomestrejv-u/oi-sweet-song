@@ -184,20 +184,46 @@ export default function Dashboard() {
   const fetchFinanceiro = useCallback(async () => {
     try {
       const hoje = new Date();
-      const inicioMes = startOfMonth(hoje);
-      const fimMes = endOfMonth(hoje);
-      const inicioMesAnt = startOfMonth(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
-      const fimMesAnt = endOfMonth(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
-
       const estabFilter = estabelecimentoAtivoId ?? usuario?.estabelecimento_id;
-      const [pagRes, pagAntRes, metaRes, fixosRes, variaveisRes, configRes, comandasRes, abertas] = await Promise.all([
-        supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioMes.toISOString()).lte("criado_em", fimMes.toISOString()),
-        supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioMesAnt.toISOString()).lte("criado_em", fimMesAnt.toISOString()),
+
+      // 1. Buscar config primeiro para determinar datas do ciclo
+      const configRes = await supabase.from("configuracoes_financeiras")
+        .select("tipo_imposto, percentual_imposto, valor_das, dia_fechamento")
+        .eq("estabelecimento_id", estabFilter!)
+        .limit(1).maybeSingle();
+      const cfg = configRes.data as any;
+      const dia = cfg?.dia_fechamento ?? 1;
+
+      // 2. Calcular início/fim do ciclo atual com base no dia_fechamento
+      let inicioCiclo: Date, fimCiclo: Date;
+      if (dia === 1) {
+        inicioCiclo = startOfMonth(hoje);
+        fimCiclo = endOfMonth(hoje);
+      } else {
+        const fechamentoEsteMes = new Date(hoje.getFullYear(), hoje.getMonth(), dia);
+        if (hoje < fechamentoEsteMes) {
+          inicioCiclo = new Date(hoje.getFullYear(), hoje.getMonth() - 1, dia);
+          fimCiclo = new Date(fechamentoEsteMes.getTime() - 1); // dia anterior ao fechamento
+        } else {
+          inicioCiclo = fechamentoEsteMes;
+          const proximoFechamento = new Date(hoje.getFullYear(), hoje.getMonth() + 1, dia);
+          fimCiclo = new Date(proximoFechamento.getTime() - 1);
+        }
+      }
+
+      // Ciclo anterior (mesma duração, período imediatamente anterior)
+      const duracao = fimCiclo.getTime() - inicioCiclo.getTime();
+      const inicioCicloAnt = new Date(inicioCiclo.getTime() - duracao - 86400000);
+      const fimCicloAnt = new Date(inicioCiclo.getTime() - 1);
+
+      // 3. Buscar dados financeiros usando datas do ciclo
+      const [pagRes, pagAntRes, metaRes, fixosRes, variaveisRes, comandasRes, abertas] = await Promise.all([
+        supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioCiclo.toISOString()).lte("criado_em", fimCiclo.toISOString()),
+        supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioCicloAnt.toISOString()).lte("criado_em", fimCicloAnt.toISOString()),
         supabase.from("metas_financeiras" as any).select("valor_meta").eq("estabelecimento_id", estabFilter!).eq("tipo", "faturamento_bruto").eq("periodo", "mensal").eq("ativo", true).limit(1).maybeSingle(),
         supabase.from("gastos_fixos").select("valor").eq("estabelecimento_id", estabFilter!).eq("ativo", true),
-        supabase.from("gastos_variaveis").select("valor, data_referencia").eq("estabelecimento_id", estabFilter!).gte("data_referencia", format(inicioMes, "yyyy-MM-dd")).lte("data_referencia", format(fimMes, "yyyy-MM-dd")),
-        supabase.from("configuracoes_financeiras").select("tipo_imposto, percentual_imposto, valor_das, dia_fechamento").eq("estabelecimento_id", estabFilter!).limit(1).maybeSingle(),
-        supabase.from("comandas").select("valor_total, created_at").eq("estabelecimento_id", estabFilter!).gte("created_at", inicioMes.toISOString()).lte("created_at", fimMes.toISOString()).eq("status", "fechada"),
+        supabase.from("gastos_variaveis").select("valor, data_referencia").eq("estabelecimento_id", estabFilter!).gte("data_referencia", format(inicioCiclo, "yyyy-MM-dd")).lte("data_referencia", format(fimCiclo, "yyyy-MM-dd")),
+        supabase.from("comandas").select("valor_total, created_at").eq("estabelecimento_id", estabFilter!).gte("created_at", inicioCiclo.toISOString()).lte("created_at", fimCiclo.toISOString()).eq("status", "fechada"),
         supabase.from("comandas").select("id", { count: "exact", head: true }).eq("estabelecimento_id", estabFilter!).eq("status", "aberta"),
       ]);
 
@@ -207,7 +233,8 @@ export default function Dashboard() {
       const fatAnterior = pagsAnt.reduce((s: number, p: any) => s + Number(p.valor), 0);
       const totalFixos = (fixosRes.data ?? []).reduce((s: number, g: any) => s + Number(g.valor), 0);
       const totalVar = (variaveisRes.data ?? []).reduce((s: number, g: any) => s + Number(g.valor), 0);
-      const cfg = configRes.data as any;
+
+      // Imposto calculado sobre o faturamento TOTAL do ciclo
       let imposto = 0;
       if (cfg?.tipo_imposto === "percentual") imposto = (faturamento * Number(cfg.percentual_imposto ?? 0)) / 100;
       else if (cfg?.tipo_imposto === "fixo") imposto = Number(cfg.valor_das ?? 0);
@@ -221,16 +248,15 @@ export default function Dashboard() {
       setMetaMensal(metaRes.data ? { valor_meta: Number((metaRes.data as any).valor_meta) } : null);
       setComandasAbertas(abertas.count ?? 0);
       setDiaFechamento(cfg?.dia_fechamento ?? null);
-      // Store variacao for render
       setVariacaoMensal(variacaoMensal);
 
-      // Chart
-      const diasMes = eachDayOfInterval({ start: inicioMes, end: hoje });
+      // Chart — usa datas do ciclo
+      const diasCiclo = eachDayOfInterval({ start: inicioCiclo, end: hoje > fimCiclo ? fimCiclo : hoje });
       const porDia: Record<string, number> = {};
       const porDiaAnt: Record<string, number> = {};
       pags.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDia[d] = (porDia[d] ?? 0) + Number(p.valor); });
       pagsAnt.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDiaAnt[d] = (porDiaAnt[d] ?? 0) + Number(p.valor); });
-      setChartData(diasMes.map(d => ({ data: format(d, "dd"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
+      setChartData(diasCiclo.map(d => ({ data: format(d, "dd"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
     } catch (err: any) {
       toast.error(err?.message ?? "Erro ao carregar dados financeiros");
       setFetchError(true);
