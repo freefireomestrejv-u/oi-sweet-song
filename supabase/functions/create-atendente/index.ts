@@ -6,6 +6,26 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function waitForUsuario(
+  supabaseAdmin: ReturnType<typeof createClient>,
+  authUserId: string,
+  maxAttempts = 5,
+  intervalMs = 300
+): Promise<{ id: string; estabelecimento_id: string } | null> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const { data } = await supabaseAdmin
+      .from("usuarios")
+      .select("id, estabelecimento_id")
+      .eq("auth_user_id", authUserId)
+      .single();
+    if (data) return data;
+    if (attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -28,22 +48,19 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } = await supabaseUser.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) {
+    const { data: { user } } = await supabaseUser.auth.getUser();
+    if (!user) {
       return new Response(
         JSON.stringify({ error: "Token inválido" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const adminAuthId = claimsData.claims.sub;
-
     // Check if requesting user is admin
     const { data: adminUser, error: adminError } = await supabaseUser
       .from("usuarios")
       .select("id, estabelecimento_id, tipo")
-      .eq("auth_user_id", adminAuthId)
+      .eq("auth_user_id", user.id)
       .eq("tipo", "admin")
       .eq("ativo", true)
       .single();
@@ -70,7 +87,6 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Create auth user (this will NOT trigger handle_new_user since we'll handle it manually)
     const { data: newAuthUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password: senha,
@@ -85,39 +101,40 @@ Deno.serve(async (req) => {
       );
     }
 
-    // The trigger handle_new_user will fire and create an estabelecimento for this user.
-    // We need to fix that: delete the auto-created estabelecimento and update the usuario record.
-    // Instead, let's update the usuario to point to the admin's estabelecimento.
-    
-    // Wait a moment for the trigger to complete
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Wait for trigger with retry loop
+    const newUsuario = await waitForUsuario(supabaseAdmin, newAuthUser.user.id);
 
-    // Find the auto-created usuario record and update it
-    const { data: newUsuario, error: findError } = await supabaseAdmin
+    if (!newUsuario) {
+      return new Response(
+        JSON.stringify({ error: "Registro do usuário não foi criado pelo trigger após 5 tentativas. Tente novamente." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const oldEstabId = newUsuario.estabelecimento_id;
+
+    // Update usuario to be atendente in admin's estabelecimento
+    const { error: updateError } = await supabaseAdmin
       .from("usuarios")
-      .select("id, estabelecimento_id")
-      .eq("auth_user_id", newAuthUser.user.id)
-      .single();
+      .update({
+        estabelecimento_id: adminUser.estabelecimento_id,
+        tipo: "atendente",
+      })
+      .eq("id", newUsuario.id);
 
-    if (newUsuario) {
-      const oldEstabId = newUsuario.estabelecimento_id;
+    if (updateError) {
+      return new Response(
+        JSON.stringify({ error: "Falha ao atualizar registro do atendente: " + updateError.message }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
-      // Update usuario to be atendente in admin's estabelecimento
+    // Delete the auto-created estabelecimento
+    if (oldEstabId !== adminUser.estabelecimento_id) {
       await supabaseAdmin
-        .from("usuarios")
-        .update({
-          estabelecimento_id: adminUser.estabelecimento_id,
-          tipo: "atendente",
-        })
-        .eq("id", newUsuario.id);
-
-      // Delete the auto-created estabelecimento
-      if (oldEstabId !== adminUser.estabelecimento_id) {
-        await supabaseAdmin
-          .from("estabelecimentos")
-          .delete()
-          .eq("id", oldEstabId);
-      }
+        .from("estabelecimentos")
+        .delete()
+        .eq("id", oldEstabId);
     }
 
     return new Response(
