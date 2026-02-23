@@ -541,7 +541,15 @@ export default function ComandaDetalhe() {
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-background"><PremiumLoader /></div>;
   if (!usuario) return <Navigate to="/login" replace />;
   if (loadingComanda || loadingItens) return <div className="min-h-screen flex items-center justify-center bg-background"><PremiumLoader text="Carregando" /></div>;
-  if (!comanda) return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-destructive">Comanda não encontrada.</p></div>;
+  if (!comanda) return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
+      <XCircle className="h-12 w-12 text-destructive opacity-50" />
+      <p className="text-destructive font-medium">Comanda não encontrada.</p>
+      <Button variant="outline" onClick={() => navigate("/comandas")} className="gap-2">
+        <ArrowLeft className="h-4 w-4" /> Voltar para Comandas
+      </Button>
+    </div>
+  );
 
   const isAberta = comanda.status === "aberta";
   const canEdit = isAberta && hasLock;

@@ -317,6 +317,7 @@ export default function Producao() {
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [parcialComanda, setParcialComanda] = useState<ComandaProducao | null>(null);
+  const [confirmCompletoComanda, setConfirmCompletoComanda] = useState<ComandaProducao | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
 
   const loadComandas = useCallback(async () => {
@@ -573,7 +574,7 @@ export default function Producao() {
               key={comanda.id}
               comanda={comanda}
               onEmPreparo={handleEmPreparo}
-              onEnviadoCompleto={handleEnviadoCompleto}
+              onEnviadoCompleto={(c) => setConfirmCompletoComanda(c)}
               onEnviadoParcial={setParcialComanda}
               isUpdating={updatingId === comanda.id}
             />
