@@ -18,7 +18,7 @@ import { useUnidades } from "@/hooks/useUnidades";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBRL, formatBRLShort } from "@/utils/format";
 import { toast } from "sonner";
-import OnboardingWizard from "@/components/OnboardingWizard";
+
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const fmt = formatBRL;
@@ -181,25 +181,7 @@ export default function Dashboard() {
   const [loadingFin, setLoadingFin] = useState(true);
   const [diaFechamento, setDiaFechamento] = useState<number | null>(null);
   const [fetchError, setFetchError] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
-
-  // Check onboarding status
-  useEffect(() => {
-    if (!usuario || usuario.tipo !== "admin") { setOnboardingChecked(true); return; }
-    const checkOnboarding = async () => {
-      const estabId = estabelecimentoAtivoId ?? usuario.estabelecimento_id;
-      const [estabRes, catRes] = await Promise.all([
-        supabase.from("estabelecimentos").select("onboarding_concluido").eq("id", estabId).maybeSingle(),
-        supabase.from("categorias").select("id", { count: "exact", head: true }).eq("estabelecimento_id", estabId),
-      ]);
-      const concluido = (estabRes.data as any)?.onboarding_concluido === true;
-      const temCategorias = (catRes.count ?? 0) > 0;
-      setShowOnboarding(!concluido && !temCategorias);
-      setOnboardingChecked(true);
-    };
-    checkOnboarding();
-  }, [usuario, estabelecimentoAtivoId]);
+  const onboardingChecked = true;
 
   const fetchFinanceiro = useCallback(async () => {
     try {
@@ -315,14 +297,6 @@ export default function Dashboard() {
     );
   }
 
-  if (showOnboarding && usuario) {
-    return (
-      <OnboardingWizard
-        estabelecimentoId={estabelecimentoAtivoId ?? usuario.estabelecimento_id}
-        onComplete={() => setShowOnboarding(false)}
-      />
-    );
-  }
 
   if (!usuario) return <Navigate to="/login" replace />;
 

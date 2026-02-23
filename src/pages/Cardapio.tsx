@@ -1,16 +1,42 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Navigate, Link, useNavigate } from "react-router-dom";
+import { useUnidades } from "@/hooks/useUnidades";
+import { Navigate, useNavigate } from "react-router-dom";
 import CategoriasTab from "@/components/cardapio/CategoriasTab";
 import ProdutosTab from "@/components/cardapio/ProdutosTab";
+import OnboardingWizard from "@/components/OnboardingWizard";
 import { ArrowLeft, Tag, UtensilsCrossed } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function Cardapio() {
   const { usuario, loading } = useAuth();
+  const { estabelecimentoAtivoId } = useUnidades();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("produtos");
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
 
-  if (loading) {
+  const estabId = estabelecimentoAtivoId ?? usuario?.estabelecimento_id;
+
+  useEffect(() => {
+    if (!usuario || usuario.tipo !== "admin" || !estabId) {
+      setOnboardingChecked(true);
+      return;
+    }
+    const check = async () => {
+      const [estabRes, catRes] = await Promise.all([
+        supabase.from("estabelecimentos").select("onboarding_concluido").eq("id", estabId).maybeSingle(),
+        supabase.from("categorias").select("id", { count: "exact", head: true }).eq("estabelecimento_id", estabId),
+      ]);
+      const concluido = (estabRes.data as any)?.onboarding_concluido === true;
+      const temCategorias = (catRes.count ?? 0) > 0;
+      setShowOnboarding(!concluido && !temCategorias);
+      setOnboardingChecked(true);
+    };
+    check();
+  }, [usuario, estabId]);
+
+  if (loading || !onboardingChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#09090b]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-lime-400 border-t-transparent" />
@@ -19,6 +45,15 @@ export default function Cardapio() {
   }
 
   if (!usuario) return <Navigate to="/login" replace />;
+
+  if (showOnboarding && estabId) {
+    return (
+      <OnboardingWizard
+        estabelecimentoId={estabId}
+        onComplete={() => setShowOnboarding(false)}
+      />
+    );
+  }
 
   const isAdmin = usuario.tipo === "admin";
 
@@ -69,12 +104,12 @@ export default function Cardapio() {
         <div className="rounded-[2.5rem] border border-zinc-800 bg-zinc-900/30 p-4 md:p-8 backdrop-blur-sm min-h-[500px]">
           {activeTab === "produtos" && (
             <ProdutosTab
-              estabelecimentoId={usuario.estabelecimento_id}
+              estabelecimentoId={estabId ?? usuario.estabelecimento_id}
               isAdmin={isAdmin}
             />
           )}
           {isAdmin && activeTab === "categorias" && (
-            <CategoriasTab estabelecimentoId={usuario.estabelecimento_id} />
+            <CategoriasTab estabelecimentoId={estabId ?? usuario.estabelecimento_id} />
           )}
         </div>
 
