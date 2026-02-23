@@ -9,3 +9,6 @@ verify_jwt = false
 [functions.update-funcionario]
 verify_jwt = false
 
+[functions.calcular-mix-ideal]
+verify_jwt = false
+
