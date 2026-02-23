@@ -76,6 +76,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
   const [fichaOpen, setFichaOpen] = useState(false);
   const [ingredientesPendentes, setIngredientesPendentes] = useState<Ingrediente[]>([]);
   const [fichaTarget, setFichaTarget] = useState<string | null>(null);
+  const [estoqueInicial, setEstoqueInicial] = useState("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -139,13 +140,13 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
       if (editId) {
         const { error } = await supabase.from("produtos").update({
           nome, categoria_id: categoriaId, preco_custo: custoEfetivo, preco_venda: venda,
-          controla_estoque: controlaEstoque, estoque_minimo: estoqueMin, modo_custo: modoCusto, setor,
+          controla_estoque: modoCusto === "manual" ? true : controlaEstoque, estoque_minimo: estoqueMin, modo_custo: modoCusto, setor,
         } as any).eq("id", editId);
         if (error) throw error;
       } else {
         const { data: novoProduto, error } = await supabase.from("produtos").insert({
           nome, categoria_id: categoriaId, preco_custo: custoEfetivo, preco_venda: venda,
-          controla_estoque: controlaEstoque, estoque_minimo: estoqueMin,
+          controla_estoque: modoCusto === "manual" ? true : controlaEstoque, estoque_minimo: estoqueMin,
           estabelecimento_id: estabelecimentoId, modo_custo: modoCusto, setor,
         } as any).select().single();
         if (error) throw error;
@@ -164,6 +165,19 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
               prepItems.map(ing => ({ produto_id: novoProduto.id, preparo_id: ing.ref_id, quantidade_usada: ing.quantidade_usada }))
             );
             if (errPrep) throw errPrep;
+          }
+        }
+
+        // Initialize stock for manual cost products
+        if (modoCusto === "manual" && novoProduto) {
+          const qtdInicial = parseInt(estoqueInicial, 10) || 0;
+          if (qtdInicial > 0) {
+            await supabase.from("movimentacoes_estoque").insert({
+              produto_id: novoProduto.id,
+              tipo: "ajuste",
+              quantidade: qtdInicial,
+              observacao: "Estoque inicial ao criar produto",
+            });
           }
         }
       }
@@ -201,7 +215,7 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
     setDialogOpen(false); setEditId(null); setNome(""); setCategoriaId("");
     setPrecoCusto(""); setPrecoVenda(""); setControlaEstoque(false);
     setEstoqueMinimo("0"); setModoCusto("manual"); setSetor("cozinha");
-    setCustoInsumos(0); setIngredientesPendentes([]);
+    setCustoInsumos(0); setIngredientesPendentes([]); setEstoqueInicial("");
   };
 
   const openEdit = (p: typeof produtos[0]) => {
@@ -314,15 +328,24 @@ export default function ProdutosTab({ estabelecimentoId, isAdmin }: Props) {
                 </div>
 
                 {modoCusto === "manual" && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label>Preço Custo (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required />
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label>Preço Custo (R$)</Label>
+                        <Input type="number" step="0.01" min="0" value={precoCusto} onChange={(e) => setPrecoCusto(e.target.value)} required />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Preço Venda (R$)</Label>
+                        <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label>Preço Venda (R$)</Label>
-                      <Input type="number" step="0.01" min="0" value={precoVenda} onChange={(e) => setPrecoVenda(e.target.value)} required />
-                    </div>
+                    {!editId && (
+                      <div className="space-y-2">
+                        <Label>Quantidade em estoque</Label>
+                        <Input type="number" min="0" value={estoqueInicial} onChange={(e) => setEstoqueInicial(e.target.value)} placeholder="0" />
+                        <p className="text-xs text-muted-foreground">Informe a quantidade disponível atualmente</p>
+                      </div>
+                    )}
                   </div>
                 )}
 

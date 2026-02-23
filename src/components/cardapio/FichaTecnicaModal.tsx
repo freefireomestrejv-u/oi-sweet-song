@@ -47,14 +47,16 @@ interface Props {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getUnidadesInput(unidadeBase: string): string[] {
-  if (unidadeBase === "g")  return ["g", "kg"];
-  if (unidadeBase === "ml") return ["ml", "l"];
+  if (unidadeBase === "g" || unidadeBase === "kg")  return ["g", "kg"];
+  if (unidadeBase === "ml" || unidadeBase === "l") return ["ml", "l"];
   return [unidadeBase];
 }
 
 function converterParaBase(qtd: number, unidadeBase: string, unidadeUsada: string): number {
   if (unidadeBase === "g"  && unidadeUsada === "kg") return qtd * 1000;
+  if (unidadeBase === "kg" && unidadeUsada === "g")  return qtd / 1000;
   if (unidadeBase === "ml" && unidadeUsada === "l")  return qtd * 1000;
+  if (unidadeBase === "l"  && unidadeUsada === "ml") return qtd / 1000;
   return qtd;
 }
 

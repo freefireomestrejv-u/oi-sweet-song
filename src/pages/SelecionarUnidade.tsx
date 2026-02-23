@@ -38,12 +38,15 @@ export default function SelecionarUnidade() {
 
       const rootId = (meuEstab as any)?.parent_id ?? meuEstab?.id;
 
-      const { error } = await supabase.rpc("criar_unidade_filha" as any, {
+      if (!rootId) throw new Error("Estabelecimento não encontrado");
+
+      const { data, error } = await supabase.rpc("criar_unidade_filha", {
         p_nome: nomeNova.trim(),
         p_parent_id: rootId,
       });
 
       if (error) throw error;
+      if (!data) throw new Error("Falha ao criar unidade — verifique suas permissões");
 
       toast.success("Unidade criada com sucesso!");
       setOpenNova(false);

@@ -15,6 +15,7 @@ type ProdutoEstoque = {
   nome: string;
   controla_estoque: boolean;
   estoque_minimo: number;
+  modo_custo: string;
   estoque: { quantidade_atual: number } | null;
 };
 
@@ -126,8 +127,8 @@ export default function Estoque() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("produtos")
-        .select("id, nome, controla_estoque, estoque_minimo, estoque(quantidade_atual)")
-        .eq("controla_estoque", true)
+        .select("id, nome, controla_estoque, estoque_minimo, modo_custo, estoque(quantidade_atual)")
+        .or("controla_estoque.eq.true,modo_custo.eq.manual")
         .eq("ativo", true)
         .order("nome");
       if (error) throw error;
