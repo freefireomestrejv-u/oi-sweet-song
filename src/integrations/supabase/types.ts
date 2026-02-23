@@ -487,6 +487,7 @@ export type Database = {
           created_at: string
           estilo_comanda: string
           id: string
+          momento_identificacao: string
           nome: string
           parent_id: string | null
         }
@@ -494,6 +495,7 @@ export type Database = {
           created_at?: string
           estilo_comanda?: string
           id?: string
+          momento_identificacao?: string
           nome: string
           parent_id?: string | null
         }
@@ -501,6 +503,7 @@ export type Database = {
           created_at?: string
           estilo_comanda?: string
           id?: string
+          momento_identificacao?: string
           nome?: string
           parent_id?: string | null
         }

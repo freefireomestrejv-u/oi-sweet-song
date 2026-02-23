@@ -101,6 +101,21 @@ export default function Configuracoes() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const updateMomentoMutation = useMutation({
+    mutationFn: async (momento: string) => {
+      const { error } = await (supabase as any)
+        .from("estabelecimentos")
+        .update({ momento_identificacao: momento })
+        .eq("id", usuario!.estabelecimento_id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["estabelecimento"] });
+      toast.success("Configuração salva com sucesso!");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const saveDiaFechamento = async () => {
     const dia = parseInt(diaFechamento);
     if (isNaN(dia) || dia < 1 || dia > 28) {
@@ -180,7 +195,7 @@ export default function Configuracoes() {
               {loadingEstab ? (
                 <div className="h-12 w-full bg-white/5 rounded-2xl animate-pulse" />
               ) : (
-                <div className="space-y-4 bg-black/20 p-5 rounded-[1.5rem] border border-white/5">
+              <div className="space-y-4 bg-black/20 p-5 rounded-[1.5rem] border border-white/5">
                   <div>
                     <LabelOS>Padrão de Abertura de Comanda</LabelOS>
                     <select
@@ -195,6 +210,31 @@ export default function Configuracoes() {
                       <option value="nome_cliente" className="bg-[#141414]">Identificar pelo Nome do Cliente</option>
                     </select>
                   </div>
+
+                  {(estabelecimento?.estilo_comanda === "numero_mesa" || estabelecimento?.estilo_comanda === "nome_cliente") && (
+                    <div>
+                      <LabelOS>
+                        Quando pedir {estabelecimento?.estilo_comanda === "nome_cliente" ? "o nome do cliente" : "o número da mesa"}?
+                      </LabelOS>
+                      <select
+                        value={(estabelecimento as any)?.momento_identificacao ?? "antes"}
+                        onChange={(e) => updateMomentoMutation.mutate(e.target.value)}
+                        disabled={updateMomentoMutation.isPending}
+                        className="flex h-12 w-full rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer disabled:opacity-50"
+                        style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 20 20\'%3E%3Cpath stroke=\'%2371717a\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1.5\' d=\'M6 8l4 4 4-4\'/%3E%3C/svg%3E")', backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.2em 1.2em' }}
+                      >
+                        <option value="antes" className="bg-[#141414]">Antes de adicionar os itens</option>
+                        <option value="depois" className="bg-[#141414]">Depois de adicionar os itens</option>
+                      </select>
+                      <p className="text-[10px] text-zinc-500 mt-2 leading-relaxed">
+                        {(estabelecimento as any)?.momento_identificacao === "depois"
+                          ? "O atendente adiciona os itens primeiro e só depois informa " + (estabelecimento?.estilo_comanda === "nome_cliente" ? "o nome do cliente." : "o número da mesa.")
+                          : "O atendente informa " + (estabelecimento?.estilo_comanda === "nome_cliente" ? "o nome do cliente" : "o número da mesa") + " antes de adicionar os itens."
+                        }
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex items-start gap-2 text-zinc-500 pt-2">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#a3e635]/70" />
                     <p className="text-[10px] uppercase tracking-widest font-bold leading-relaxed">

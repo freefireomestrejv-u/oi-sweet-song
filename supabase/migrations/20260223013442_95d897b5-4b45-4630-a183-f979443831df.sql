@@ -1,0 +1,1 @@
+ALTER TABLE public.estabelecimentos ADD COLUMN momento_identificacao text NOT NULL DEFAULT 'antes';
