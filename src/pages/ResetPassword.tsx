@@ -1,17 +1,33 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Lock, ChefHat } from "lucide-react";
+import { Lock, ChefHat, AlertTriangle } from "lucide-react";
 
 export default function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tokenExpired, setTokenExpired] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "TOKEN_REFRESHED") return;
+      // If no recovery session detected after URL parse, token is likely expired
+    });
+
+    // Check URL hash for error
+    const hash = window.location.hash;
+    if (hash.includes("error_description") || hash.includes("error=")) {
+      setTokenExpired(true);
+    }
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +62,17 @@ export default function ResetPassword() {
             <p className="mt-1 text-sm text-muted-foreground text-center">Defina sua nova senha abaixo</p>
           </div>
 
+          {tokenExpired ? (
+            <div className="flex flex-col items-center gap-4 text-center">
+              <AlertTriangle className="h-10 w-10 text-destructive" />
+              <p className="text-sm text-muted-foreground">
+                O link de recuperação expirou ou é inválido.
+              </p>
+              <Link to="/login">
+                <Button variant="outline">Solicitar novo link</Button>
+              </Link>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
               <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Nova senha</Label>
@@ -65,6 +92,7 @@ export default function ResetPassword() {
               {loading ? "Salvando..." : "Redefinir senha"}
             </Button>
           </form>
+          )}
         </div>
       </div>
     </div>

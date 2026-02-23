@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUnidades } from "@/hooks/useUnidades";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Building2, ChevronRight, LogOut, Plus, Loader2 } from "lucide-react";
+import { Building2, ChevronRight, LogOut, Plus, Loader2, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +14,7 @@ import { toast } from "sonner";
 
 export default function SelecionarUnidade() {
   const { usuario, signOut } = useAuth();
-  const { unidades, unidadeAtiva, selecionarUnidade, recarregar, loading } = useUnidades();
+  const { unidades, unidadeAtiva, selecionarUnidade, recarregar, loading, error } = useUnidades();
   const navigate = useNavigate();
   const [openNova, setOpenNova] = useState(false);
   const [nomeNova, setNomeNova] = useState("");
@@ -80,6 +80,14 @@ export default function SelecionarUnidade() {
       </header>
 
       <div className="max-w-lg mx-auto p-4 space-y-3">
+        {error && (
+          <div className="flex items-center gap-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
+            <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+            <p className="text-sm text-destructive">{error}</p>
+            <Button size="sm" variant="outline" onClick={recarregar}>Tentar novamente</Button>
+          </div>
+        )}
+
         <p className="text-sm text-muted-foreground">
           Selecione a unidade que deseja gerenciar:
         </p>

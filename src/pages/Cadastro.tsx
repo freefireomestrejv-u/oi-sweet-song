@@ -15,6 +15,8 @@ export default function Cadastro() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
 
+  const passwordStrength = password.length === 0 ? "" : password.length < 6 ? "fraca" : password.length < 10 ? "média" : "forte";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 6) {
@@ -74,6 +76,26 @@ export default function Cadastro() {
                 required
                 minLength={6}
               />
+              {password.length > 0 && (
+                <div className="flex items-center gap-2 mt-1">
+                  <div className="flex-1 h-1.5 rounded-full bg-secondary overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        passwordStrength === "fraca" ? "w-1/3 bg-destructive" :
+                        passwordStrength === "média" ? "w-2/3 bg-yellow-500" :
+                        "w-full bg-green-500"
+                      }`}
+                    />
+                  </div>
+                  <span className={`text-xs ${
+                    passwordStrength === "fraca" ? "text-destructive" :
+                    passwordStrength === "média" ? "text-yellow-500" :
+                    "text-green-500"
+                  }`}>
+                    {passwordStrength === "fraca" ? "Fraca" : passwordStrength === "média" ? "Média" : "Forte"}
+                  </span>
+                </div>
+              )}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-3">

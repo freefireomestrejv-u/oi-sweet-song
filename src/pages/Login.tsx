@@ -22,6 +22,11 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      toast.error("Informe um e-mail válido");
+      return;
+    }
     setLoading(true);
     const { error } = await signIn(email, password);
     setLoading(false);
