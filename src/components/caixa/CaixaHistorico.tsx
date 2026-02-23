@@ -176,7 +176,13 @@ export function CaixaHistorico({ historico, usuariosMap }: CaixaHistoricoProps) 
   const [filterDif, setFilterDif] = useState<DiferencaFiltro>("todos");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  if (historico.length === 0) return null;
+  if (historico.length === 0) return (
+    <div className="flex flex-col items-center justify-center py-12 text-center space-y-2">
+      <History className="h-8 w-8 text-muted-foreground/30" />
+      <p className="text-sm font-medium text-muted-foreground">Nenhum caixa fechado ainda</p>
+      <p className="text-xs text-muted-foreground">O histórico aparecerá aqui após o primeiro fechamento de caixa.</p>
+    </div>
+  );
 
   const rawItems = monthsMap.get(selectedMonth) ?? [];
 

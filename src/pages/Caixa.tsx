@@ -111,7 +111,7 @@ export default function Caixa() {
         .from("usuarios")
         .select("nome")
         .eq("id", caixa!.aberto_por)
-        .single();
+        .maybeSingle();
       return data?.nome ?? null;
     },
   });
