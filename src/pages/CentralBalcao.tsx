@@ -64,7 +64,8 @@ async function fetchPedidosCompletos(estabelecimentoId: string): Promise<PedidoB
     .order("criado_em", { ascending: false })
     .limit(200);
 
-  if (error || !pedidos) return [];
+  if (error) throw error;
+  if (!pedidos) return [];
 
   return await Promise.all(
     (pedidos as PedidoBalcao[]).map(async (p) => {
@@ -193,9 +194,14 @@ export default function CentralBalcao() {
   // ── Carregar pedidos
   const loadPedidos = useCallback(async () => {
     if (!usuario?.estabelecimento_id) return;
-    const data = await fetchPedidosCompletos(usuario.estabelecimento_id);
-    setPedidos(data);
-    setIsLoading(false);
+    try {
+      const data = await fetchPedidosCompletos(usuario.estabelecimento_id);
+      setPedidos(data);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Erro ao carregar pedidos do balcão");
+    } finally {
+      setIsLoading(false);
+    }
   }, [usuario?.estabelecimento_id]);
 
   useEffect(() => { loadPedidos(); }, [loadPedidos]);

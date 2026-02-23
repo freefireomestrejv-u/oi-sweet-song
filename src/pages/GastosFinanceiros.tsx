@@ -732,7 +732,7 @@ export default function GastosFinanceiros() {
           </p>
           <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" />
-            <p className="text-xs font-bold text-amber-500/90 leading-relaxed">ATENÇÃO: Este fecho irá eliminar permanentemente da visualização todos os gastos variáveis do ciclo corrente. Confirme que o mês efetivamente já terminou.</p>
+            <p className="text-xs font-bold text-amber-500/90 leading-relaxed">⚠️ AÇÃO IRREVERSÍVEL: Este fecho irá eliminar permanentemente da visualização todos os gastos variáveis do ciclo corrente. Confirme que o mês efetivamente já terminou. Esta ação não pode ser desfeita.</p>
           </div>
         </div>
       </ModalOS>

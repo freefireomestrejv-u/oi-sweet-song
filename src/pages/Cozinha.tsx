@@ -86,8 +86,8 @@ export default function Cozinha() {
     try {
       const data = await fetchFilaEnriquecida(usuario.estabelecimento_id, setor);
       setFila(data);
-    } catch {
-      // silently fail
+    } catch (err: any) {
+      toast.error(err?.message ?? "Erro ao carregar fila de impressão");
     } finally {
       setIsLoading(false);
     }

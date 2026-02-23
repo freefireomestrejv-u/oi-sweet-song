@@ -155,6 +155,7 @@ export default function Preparos() {
   const [produzirPreparoId, setProduzirPreparoId] = useState<string | null>(null);
   const [produzirPreparo, setProduzirPreparo] = useState<Preparo | null>(null);
   const [qtdProduzir, setQtdProduzir] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // ── Queries ──────────────────────────────────────────────────────────────────
 
@@ -424,7 +425,7 @@ export default function Preparos() {
                                 <Pencil className="h-4 w-4 text-zinc-400" /> Editar Receita
                               </ButtonOS>
                               <ButtonOS size="sm" variant="outline" className="gap-2 border-red-500/20 text-red-400 hover:bg-red-500/10 ml-auto"
-                                onClick={() => { if (confirm(`Deseja mesmo excluir "${prep.nome}"?`)) deleteMutation.mutate(prep.id); }}
+                                onClick={() => setConfirmDeleteId(prep.id)}
                                 disabled={deleteMutation.isPending}
                               >
                                 <Trash2 className="h-4 w-4" /> Excluir
@@ -638,6 +639,32 @@ export default function Preparos() {
             )}
           </div>
         )}
+      </ModalOS>
+      {/* Modal de confirmação de exclusão */}
+      <ModalOS
+        open={!!confirmDeleteId}
+        onClose={() => setConfirmDeleteId(null)}
+        title="Excluir Preparo"
+        headerIcon={AlertTriangle}
+        footer={
+          <>
+            <ButtonOS variant="ghost" onClick={() => setConfirmDeleteId(null)}>Cancelar</ButtonOS>
+            <ButtonOS
+              variant="danger"
+              onClick={() => {
+                if (confirmDeleteId) deleteMutation.mutate(confirmDeleteId);
+                setConfirmDeleteId(null);
+              }}
+              disabled={deleteMutation.isPending}
+            >
+              Excluir Permanentemente
+            </ButtonOS>
+          </>
+        }
+      >
+        <p className="text-sm font-medium text-zinc-400 leading-relaxed">
+          Tem certeza que deseja excluir este preparo? Esta ação é <strong className="text-red-400">irreversível</strong> e removerá toda a receita e o estoque associado.
+        </p>
       </ModalOS>
     </div>
   );

@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUnidades } from "@/hooks/useUnidades";
 import { supabase } from "@/integrations/supabase/client";
 import { formatBRL, formatBRLShort } from "@/utils/format";
+import { toast } from "sonner";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const fmt = formatBRL;
@@ -178,6 +179,7 @@ export default function Dashboard() {
   const [comandasAbertas, setComandasAbertas] = useState(0);
   const [loadingFin, setLoadingFin] = useState(true);
   const [diaFechamento, setDiaFechamento] = useState<number | null>(null);
+  const [fetchError, setFetchError] = useState(false);
 
   const fetchFinanceiro = useCallback(async () => {
     try {
@@ -229,8 +231,10 @@ export default function Dashboard() {
       pags.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDia[d] = (porDia[d] ?? 0) + Number(p.valor); });
       pagsAnt.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDiaAnt[d] = (porDiaAnt[d] ?? 0) + Number(p.valor); });
       setChartData(diasMes.map(d => ({ data: format(d, "dd"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
-    } catch { /* silent */ }
-    finally { setLoadingFin(false); }
+    } catch (err: any) {
+      toast.error(err?.message ?? "Erro ao carregar dados financeiros");
+      setFetchError(true);
+    } finally { setLoadingFin(false); }
   }, [estabelecimentoAtivoId]);
 
   const [variacaoMensal, setVariacaoMensal] = useState<number | undefined>(undefined);
@@ -318,6 +322,13 @@ export default function Dashboard() {
           </h1>
           <p className="mt-2 text-zinc-400 capitalize">{format(hoje, "MMMM 'de' yyyy", { locale: ptBR })} · Resumo financeiro da unidade.</p>
         </div>
+
+        {/* Error banner */}
+        {fetchError && (
+          <div className="mb-6">
+            <AlertBanner type="danger" msg="Não foi possível carregar os dados financeiros. Os valores exibidos podem estar desatualizados." />
+          </div>
+        )}
 
         {/* Alert */}
         {isAdmin && alertMsg && (
