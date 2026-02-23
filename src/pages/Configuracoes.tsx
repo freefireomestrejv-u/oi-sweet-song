@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,6 +52,59 @@ const LabelOS = ({ children, className = "" }: { children: React.ReactNode; clas
   </label>
 );
 
+const MOMENTO_OPTIONS = [
+  { value: "antes", label: "Antes de adicionar os itens" },
+  { value: "depois", label: "Depois de adicionar os itens" },
+];
+
+const MomentoSelect = ({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = MOMENTO_OPTIONS.find((o) => o.value === value) ?? MOMENTO_OPTIONS[0];
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+        className="flex h-12 w-full items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all cursor-pointer disabled:opacity-50"
+      >
+        <span>{selected.label}</span>
+        <svg className={`w-4 h-4 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 20 20">
+          <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 8l4 4 4-4" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-[#141414] shadow-xl overflow-hidden">
+          {MOMENTO_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`flex w-full items-center px-4 py-3 text-sm font-bold transition-all cursor-pointer ${
+                opt.value === value
+                  ? "bg-[#a3e635]/10 text-[#a3e635]"
+                  : "text-white hover:bg-white/5"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ── Main Component ─────────────────────────────────────────
 
 export default function Configuracoes() {
@@ -64,7 +117,7 @@ export default function Configuracoes() {
     queryKey: ["estabelecimento", usuario?.estabelecimento_id],
     enabled: !!usuario,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("estabelecimentos")
         .select("*")
         .eq("id", usuario!.estabelecimento_id)
@@ -216,18 +269,13 @@ export default function Configuracoes() {
                       <LabelOS>
                         Quando pedir {estabelecimento?.estilo_comanda === "nome_cliente" ? "o nome do cliente" : "o número da mesa"}?
                       </LabelOS>
-                      <select
-                        value={(estabelecimento as any)?.momento_identificacao ?? "antes"}
-                        onChange={(e) => updateMomentoMutation.mutate(e.target.value)}
+                      <MomentoSelect
+                        value={estabelecimento?.momento_identificacao ?? "antes"}
+                        onChange={(v: string) => updateMomentoMutation.mutate(v)}
                         disabled={updateMomentoMutation.isPending}
-                        className="flex h-12 w-full rounded-xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer disabled:opacity-50"
-                        style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 20 20\'%3E%3Cpath stroke=\'%2371717a\' stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1.5\' d=\'M6 8l4 4 4-4\'/%3E%3C/svg%3E")', backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.2em 1.2em' }}
-                      >
-                        <option value="antes" className="bg-[#141414]">Antes de adicionar os itens</option>
-                        <option value="depois" className="bg-[#141414]">Depois de adicionar os itens</option>
-                      </select>
+                      />
                       <p className="text-[10px] text-zinc-500 mt-2 leading-relaxed">
-                        {(estabelecimento as any)?.momento_identificacao === "depois"
+                        {estabelecimento?.momento_identificacao === "depois"
                           ? "O atendente adiciona os itens primeiro e só depois informa " + (estabelecimento?.estilo_comanda === "nome_cliente" ? "o nome do cliente." : "o número da mesa.")
                           : "O atendente informa " + (estabelecimento?.estilo_comanda === "nome_cliente" ? "o nome do cliente" : "o número da mesa") + " antes de adicionar os itens."
                         }
