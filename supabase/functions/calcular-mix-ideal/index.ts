@@ -136,9 +136,10 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    // Validate user via getUser instead of getClaims
-    const { data: userData, error: userErr } = await supabase.auth.getUser();
-    if (userErr || !userData?.user) {
+    // Validate user
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(token);
+    if (claimsErr || !claimsData?.claims) {
       return new Response(JSON.stringify({ error: "Não autorizado" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -146,7 +147,8 @@ Deno.serve(async (req) => {
     }
 
     // Get estabelecimento_id
-    const { data: estabData } = await supabase.rpc("get_user_estabelecimento_id");
+    const { data: estabData, error: estabErr } = await supabase.rpc("get_user_estabelecimento_id");
+    console.log("estabData:", estabData, "estabErr:", estabErr);
     if (!estabData) {
       return jsonOk({ error: "Usuário sem estabelecimento" });
     }
@@ -169,6 +171,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: allProducts, error: prodErr } = await prodQuery;
+    console.log("allProducts:", allProducts?.length, "prodErr:", prodErr);
     if (prodErr) throw prodErr;
     if (!allProducts || allProducts.length === 0) {
       return jsonOk({ error: "Nenhum produto ativo encontrado." });
@@ -195,6 +198,9 @@ Deno.serve(async (req) => {
     (ppData ?? []).forEach((r) => prodWithFicha.add(r.produto_id));
 
     const products = allProducts.filter((p) => prodWithFicha.has(p.id));
+    console.log("piData:", piData?.length, "ppData:", ppData?.length, "products w/ ficha:", products.length);
+    console.log("insumosMap:", JSON.stringify(insumosMap));
+    console.log("preparosMap:", JSON.stringify(preparosMap));
     if (products.length === 0) {
       return jsonOk({ error: "Nenhum produto com ficha técnica encontrado." });
     }
@@ -288,6 +294,7 @@ Deno.serve(async (req) => {
 
     // 6. Solve
     const solution = solveLP(model);
+    console.log("LP solution:", JSON.stringify(solution));
 
     if (!solution.feasible) {
       return jsonOk({

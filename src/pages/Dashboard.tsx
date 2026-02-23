@@ -168,7 +168,7 @@ function AlertBanner({ type, msg }: { type: "success" | "warning" | "danger" | "
 // ── Main ──────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { usuario, loading } = useAuth();
-  const { isGrupo } = useUnidades();
+  const { isGrupo, estabelecimentoAtivoId } = useUnidades();
   const navigate = useNavigate();
 
   const [realizado, setRealizado] = useState({ faturamento: 0, lucro: 0, ticketMedio: 0, qtdVendas: 0 });
@@ -187,15 +187,16 @@ export default function Dashboard() {
       const inicioMesAnt = startOfMonth(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
       const fimMesAnt = endOfMonth(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
 
+      const estabFilter = estabelecimentoAtivoId ?? usuario?.estabelecimento_id;
       const [pagRes, pagAntRes, metaRes, fixosRes, variaveisRes, configRes, comandasRes, abertas] = await Promise.all([
-        supabase.from("pagamentos").select("valor, criado_em").gte("criado_em", inicioMes.toISOString()).lte("criado_em", fimMes.toISOString()),
-        supabase.from("pagamentos").select("valor, criado_em").gte("criado_em", inicioMesAnt.toISOString()).lte("criado_em", fimMesAnt.toISOString()),
-        supabase.from("metas_financeiras" as any).select("valor_meta").eq("tipo", "faturamento_bruto").eq("periodo", "mensal").eq("ativo", true).limit(1).maybeSingle(),
-        supabase.from("gastos_fixos").select("valor").eq("ativo", true),
-        supabase.from("gastos_variaveis").select("valor, data_referencia").gte("data_referencia", format(inicioMes, "yyyy-MM-dd")).lte("data_referencia", format(fimMes, "yyyy-MM-dd")),
-        supabase.from("configuracoes_financeiras").select("tipo_imposto, percentual_imposto, valor_das, dia_fechamento").limit(1).maybeSingle(),
-        supabase.from("comandas").select("valor_total, created_at").gte("created_at", inicioMes.toISOString()).lte("created_at", fimMes.toISOString()).eq("status", "fechada"),
-        supabase.from("comandas").select("id", { count: "exact", head: true }).eq("status", "aberta"),
+        supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioMes.toISOString()).lte("criado_em", fimMes.toISOString()),
+        supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioMesAnt.toISOString()).lte("criado_em", fimMesAnt.toISOString()),
+        supabase.from("metas_financeiras" as any).select("valor_meta").eq("estabelecimento_id", estabFilter!).eq("tipo", "faturamento_bruto").eq("periodo", "mensal").eq("ativo", true).limit(1).maybeSingle(),
+        supabase.from("gastos_fixos").select("valor").eq("estabelecimento_id", estabFilter!).eq("ativo", true),
+        supabase.from("gastos_variaveis").select("valor, data_referencia").eq("estabelecimento_id", estabFilter!).gte("data_referencia", format(inicioMes, "yyyy-MM-dd")).lte("data_referencia", format(fimMes, "yyyy-MM-dd")),
+        supabase.from("configuracoes_financeiras").select("tipo_imposto, percentual_imposto, valor_das, dia_fechamento").eq("estabelecimento_id", estabFilter!).limit(1).maybeSingle(),
+        supabase.from("comandas").select("valor_total, created_at").eq("estabelecimento_id", estabFilter!).gte("created_at", inicioMes.toISOString()).lte("created_at", fimMes.toISOString()).eq("status", "fechada"),
+        supabase.from("comandas").select("id", { count: "exact", head: true }).eq("estabelecimento_id", estabFilter!).eq("status", "aberta"),
       ]);
 
       const pags = pagRes.data ?? [];
@@ -230,7 +231,7 @@ export default function Dashboard() {
       setChartData(diasMes.map(d => ({ data: format(d, "dd"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
     } catch { /* silent */ }
     finally { setLoadingFin(false); }
-  }, []);
+  }, [estabelecimentoAtivoId]);
 
   const [variacaoMensal, setVariacaoMensal] = useState<number | undefined>(undefined);
 
@@ -254,7 +255,7 @@ export default function Dashboard() {
     };
   }, [usuario, debouncedFetch]);
 
-  useEffect(() => { if (usuario) fetchFinanceiro(); }, [usuario, fetchFinanceiro]);
+  useEffect(() => { if (usuario && estabelecimentoAtivoId) fetchFinanceiro(); }, [usuario, estabelecimentoAtivoId, fetchFinanceiro]);
 
   if (loading || loadingFin) {
     return (

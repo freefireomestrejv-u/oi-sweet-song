@@ -33,6 +33,7 @@ import Metas from "./pages/Metas";
 import SelecionarUnidade from "./pages/SelecionarUnidade";
 import NotFound from "./pages/NotFound";
 import LandingPage from "./pages/LandingPage";
+import ResetPassword from "./pages/ResetPassword";
 import PremiumLoader from "@/components/PremiumLoader";
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const App = () => (
                 {/* ── Pages without sidebar ── */}
                 <Route path="/landing" element={<LandingPage />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/cadastro" element={<Cadastro />} />
                 <Route path="/selecionar-unidade" element={<ProtectedRoute><SelecionarUnidade /></ProtectedRoute>} />
                 <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
