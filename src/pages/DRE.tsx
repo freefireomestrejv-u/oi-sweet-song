@@ -316,15 +316,15 @@ export default function DRE() {
               </div>
 
               <div className="space-y-1">
-                {expenses.map((line, i) => (
-                  <div key={i} className="flex items-center justify-between py-3 px-4 rounded-2xl hover:bg-white/[0.03] transition-colors group">
+              {expenses.map((line, i) => (
+                  <div key={i} className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 px-4 rounded-2xl hover:bg-white/[0.03] transition-colors group gap-1 sm:gap-0">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="h-9 w-9 rounded-xl bg-white/5 flex items-center justify-center text-zinc-400 group-hover:text-zinc-200 transition-colors shrink-0">
                         {line.icon}
                       </div>
-                      <span className="text-sm font-semibold text-zinc-300 truncate">{line.label}</span>
+                      <span className="text-sm font-semibold text-zinc-300">{line.label}</span>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-3 pl-12 sm:pl-0 shrink-0">
                       <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-white/5 px-2.5 py-1 rounded-full">
                         {line.pct.toFixed(1)}%
                       </span>
