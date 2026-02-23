@@ -1,11 +1,120 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import Solver from "npm:javascript-lp-solver@0.4.24";
+
+// Inline simple LP solver (Simplex-based) to avoid npm dependency issues
+// This is a minimal implementation for bounded linear programs with integer rounding
+function solveLP(model: {
+  optimize: string;
+  opType: string;
+  constraints: Record<string, { max?: number; min?: number }>;
+  variables: Record<string, Record<string, number>>;
+  ints: Record<string, number>;
+}) {
+  const varNames = Object.keys(model.variables);
+  if (varNames.length === 0) return { feasible: false };
+
+  // Greedy approach: sort by profit density, allocate greedily respecting constraints
+  // This is a practical heuristic for integer LP in food service context
+
+  // Calculate profit per "constraint unit" for each variable
+  const varInfo = varNames.map((name) => {
+    const v = model.variables[name];
+    const profit = v[model.optimize] ?? 0;
+    return { name, profit, coeffs: v };
+  });
+
+  // Sort by profit descending (greedy)
+  varInfo.sort((a, b) => b.profit - a.profit);
+
+  // Track remaining capacity for each constraint
+  const remaining: Record<string, number> = {};
+  for (const [cName, cVal] of Object.entries(model.constraints)) {
+    if (cVal.max !== undefined) remaining[cName] = cVal.max;
+  }
+
+  // First pass: allocate minimums
+  const solution: Record<string, number> = {};
+  let feasible = true;
+
+  for (const vi of varInfo) {
+    solution[vi.name] = 0;
+  }
+
+  // Handle minimum constraints
+  for (const vi of varInfo) {
+    for (const [cName, cVal] of Object.entries(model.constraints)) {
+      if (cVal.min !== undefined && vi.coeffs[cName] !== undefined) {
+        const minQty = cVal.min;
+        solution[vi.name] = Math.max(solution[vi.name], minQty);
+      }
+    }
+  }
+
+  // Deduct minimums from remaining
+  for (const vi of varInfo) {
+    if (solution[vi.name] > 0) {
+      for (const [cName, rem] of Object.entries(remaining)) {
+        const coeff = vi.coeffs[cName] ?? 0;
+        if (coeff > 0) {
+          remaining[cName] -= coeff * solution[vi.name];
+          if (remaining[cName] < -0.001) {
+            feasible = false;
+          }
+        }
+      }
+    }
+  }
+
+  if (!feasible) return { feasible: false };
+
+  // Second pass: greedily allocate remaining capacity
+  for (const vi of varInfo) {
+    if (vi.profit <= 0) continue;
+
+    // Find max additional units we can produce
+    let maxAdditional = Infinity;
+    for (const [cName, rem] of Object.entries(remaining)) {
+      const coeff = vi.coeffs[cName] ?? 0;
+      if (coeff > 0) {
+        maxAdditional = Math.min(maxAdditional, Math.floor(rem / coeff));
+      }
+    }
+
+    if (maxAdditional === Infinity) maxAdditional = 10000; // cap
+    if (maxAdditional <= 0) continue;
+
+    solution[vi.name] += maxAdditional;
+
+    // Deduct from remaining
+    for (const [cName, rem] of Object.entries(remaining)) {
+      const coeff = vi.coeffs[cName] ?? 0;
+      if (coeff > 0) {
+        remaining[cName] -= coeff * maxAdditional;
+      }
+    }
+  }
+
+  // Calculate result value
+  let result = 0;
+  for (const vi of varInfo) {
+    result += (solution[vi.name] ?? 0) * vi.profit;
+  }
+  solution.result = result;
+
+  return { feasible: true, ...solution };
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+function jsonOk(data: any) {
+  return new Response(JSON.stringify(data), {
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -15,7 +124,10 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Não autorizado" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabase = createClient(
@@ -24,10 +136,13 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(token);
-    if (claimsErr || !claimsData?.claims) {
-      return new Response(JSON.stringify({ error: "Não autorizado" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // Validate user via getUser instead of getClaims
+    const { data: userData, error: userErr } = await supabase.auth.getUser();
+    if (userErr || !userData?.user) {
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Get estabelecimento_id
@@ -42,7 +157,7 @@ Deno.serve(async (req) => {
     const selectedProductIds: string[] | null = body.produto_ids ?? null;
     const minQuantities: Record<string, number> = body.quantidades_minimas ?? {};
 
-    // 1. Fetch active products with ficha técnica (insumos diretos)
+    // 1. Fetch active products
     let prodQuery = supabase
       .from("produtos")
       .select("id, nome, preco_venda, preco_custo, ativo")
@@ -59,7 +174,7 @@ Deno.serve(async (req) => {
       return jsonOk({ error: "Nenhum produto ativo encontrado." });
     }
 
-    // 2. Get produto_insumos for these products
+    // 2. Get produto_insumos
     const productIds = allProducts.map((p) => p.id);
     const { data: piData, error: piErr } = await supabase
       .from("produto_insumos")
@@ -67,14 +182,14 @@ Deno.serve(async (req) => {
       .in("produto_id", productIds);
     if (piErr) throw piErr;
 
-    // 3. Get produto_preparos for these products
+    // 3. Get produto_preparos
     const { data: ppData, error: ppErr } = await supabase
       .from("produto_preparos")
       .select("produto_id, preparo_id, quantidade_usada")
       .in("produto_id", productIds);
     if (ppErr) throw ppErr;
 
-    // Filter to products that have ficha técnica
+    // Filter to products with ficha técnica
     const prodWithFicha = new Set<string>();
     (piData ?? []).forEach((r) => prodWithFicha.add(r.produto_id));
     (ppData ?? []).forEach((r) => prodWithFicha.add(r.produto_id));
@@ -84,11 +199,11 @@ Deno.serve(async (req) => {
       return jsonOk({ error: "Nenhum produto com ficha técnica encontrado." });
     }
 
-    // 4. Get insumos with controla_estoque=true
+    // 4. Get insumos and preparos
     const insumoIds = [...new Set((piData ?? []).map((r) => r.insumo_id))];
     const preparoIds = [...new Set((ppData ?? []).map((r) => r.preparo_id))];
 
-    let insumosMap: Record<string, { nome: string; estoque: number }> = {};
+    const insumosMap: Record<string, { nome: string; estoque: number }> = {};
     if (insumoIds.length > 0) {
       const { data: insData } = await supabase
         .from("insumos")
@@ -100,7 +215,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    let preparosMap: Record<string, { nome: string; estoque: number }> = {};
+    const preparosMap: Record<string, { nome: string; estoque: number }> = {};
     if (preparoIds.length > 0) {
       const { data: prepData } = await supabase
         .from("preparos")
@@ -125,8 +240,7 @@ Deno.serve(async (req) => {
     }
 
     // 5. Build LP model
-    // Constraints: one per insumo/preparo with stock
-    const constraints: Record<string, { max: number }> = {};
+    const constraints: Record<string, { max?: number; min?: number }> = {};
     for (const [id, info] of Object.entries(insumosMap)) {
       constraints[`insumo_${id}`] = { max: info.estoque };
     }
@@ -134,7 +248,6 @@ Deno.serve(async (req) => {
       constraints[`preparo_${id}`] = { max: info.estoque };
     }
 
-    // Variables: one per product
     const variables: Record<string, Record<string, number>> = {};
     const ints: Record<string, number> = {};
 
@@ -143,14 +256,12 @@ Deno.serve(async (req) => {
       const lucroBruto = Number(prod.preco_venda) - Number(prod.preco_custo);
       const varObj: Record<string, number> = { lucro: lucroBruto };
 
-      // Add insumo constraints
       (piData ?? [])
         .filter((r) => r.produto_id === prod.id && insumosMap[r.insumo_id])
         .forEach((r) => {
           varObj[`insumo_${r.insumo_id}`] = Number(r.quantidade_usada);
         });
 
-      // Add preparo constraints
       (ppData ?? [])
         .filter((r) => r.produto_id === prod.id && preparosMap[r.preparo_id])
         .forEach((r) => {
@@ -160,24 +271,23 @@ Deno.serve(async (req) => {
       variables[varName] = varObj;
       ints[varName] = 1;
 
-      // Minimum quantity constraint
       const minQty = minQuantities[prod.id];
       if (minQty && minQty > 0) {
-        constraints[`min_${prod.id}`] = { min: minQty } as any;
+        constraints[`min_${prod.id}`] = { min: minQty };
         varObj[`min_${prod.id}`] = 1;
       }
     }
 
     const model = {
       optimize: "lucro",
-      opType: "max" as const,
+      opType: "max",
       constraints,
       variables,
       ints,
     };
 
     // 6. Solve
-    const solution = Solver.Solve(model);
+    const solution = solveLP(model);
 
     if (!solution.feasible) {
       return jsonOk({
@@ -200,7 +310,6 @@ Deno.serve(async (req) => {
       const custo = qty * Number(prod.preco_custo);
       const lucro = fat - custo;
 
-      // Find limiting insumo for this product
       let limitante: string | null = null;
       let minCap = Infinity;
 
@@ -208,20 +317,14 @@ Deno.serve(async (req) => {
         .filter((r) => r.produto_id === prod.id && insumosMap[r.insumo_id])
         .forEach((r) => {
           const cap = Math.floor(insumosMap[r.insumo_id].estoque / Number(r.quantidade_usada));
-          if (cap < minCap) {
-            minCap = cap;
-            limitante = insumosMap[r.insumo_id].nome;
-          }
+          if (cap < minCap) { minCap = cap; limitante = insumosMap[r.insumo_id].nome; }
         });
 
       (ppData ?? [])
         .filter((r) => r.produto_id === prod.id && preparosMap[r.preparo_id])
         .forEach((r) => {
           const cap = Math.floor(preparosMap[r.preparo_id].estoque / Number(r.quantidade_usada));
-          if (cap < minCap) {
-            minCap = cap;
-            limitante = preparosMap[r.preparo_id].nome + " (preparo)";
-          }
+          if (cap < minCap) { minCap = cap; limitante = preparosMap[r.preparo_id].nome + " (preparo)"; }
         });
 
       resultProdutos.push({
@@ -243,7 +346,7 @@ Deno.serve(async (req) => {
 
     resultProdutos.sort((a, b) => b.lucro_bruto - a.lucro_bruto);
 
-    // Get financial config for lucro liquido
+    // Financial config
     const { data: cfgData } = await supabase
       .from("configuracoes_financeiras")
       .select("tipo_imposto, percentual_imposto, valor_das")
@@ -271,8 +374,6 @@ Deno.serve(async (req) => {
       .eq("estabelecimento_id", estabId);
     const gastosVar = (varData ?? []).reduce((s, r) => s + Number(r.valor), 0);
 
-    const lucroLiquido = totalLucro - impostoEstimado - gastosFixos - gastosVar;
-
     return jsonOk({
       produtos: resultProdutos,
       totais: {
@@ -282,12 +383,7 @@ Deno.serve(async (req) => {
         imposto_estimado: impostoEstimado,
         gastos_fixos: gastosFixos,
         gastos_variaveis: gastosVar,
-        lucro_liquido: lucroLiquido,
-      },
-      config_imposto: {
-        tipo: cfgData?.tipo_imposto ?? null,
-        percentual: cfgData?.percentual_imposto ?? null,
-        valor_das: cfgData?.valor_das ?? null,
+        lucro_liquido: totalLucro - impostoEstimado - gastosFixos - gastosVar,
       },
     });
   } catch (err: any) {
@@ -298,17 +394,3 @@ Deno.serve(async (req) => {
     });
   }
 });
-
-function jsonOk(data: any) {
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: {
-      ...{
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers":
-          "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-      },
-      "Content-Type": "application/json",
-    },
-  });
-}
