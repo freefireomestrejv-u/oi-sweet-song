@@ -294,7 +294,7 @@ export default function Caixa() {
             {/* Grid Vendas */}
             <div>
               <h3 className="text-sm font-extrabold text-white uppercase tracking-widest mb-4 px-1">Vendas Acumuladas</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: "Dinheiro", value: caixa.total_dinheiro, icon: <Banknote className="h-4 w-4 text-[#a3e635]" /> },
                   { label: "Crédito", value: caixa.total_credito, icon: <CreditCard className="h-4 w-4 text-[#3b82f6]" /> },
@@ -303,7 +303,7 @@ export default function Caixa() {
                 ].map(({ label, value, icon }) => (
                   <CardOS key={label} className="p-5 justify-center">
                     <div className="w-8 h-8 bg-white/5 rounded-full flex items-center justify-center mb-3">{icon}</div>
-                    <p className="text-2xl font-extrabold text-white tracking-tight mb-1">{fmt(value)}</p>
+                    <p className="font-extrabold text-white tracking-tight mb-1 whitespace-nowrap" style={{ fontSize: "clamp(1rem, 5vw, 1.5rem)" }}>{fmt(value)}</p>
                     <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{label}</p>
                   </CardOS>
                 ))}
@@ -316,7 +316,7 @@ export default function Caixa() {
                 <p className="text-[10px] font-bold text-[#a3e635] uppercase tracking-widest mb-2 flex items-center gap-1">
                   <DollarSign className="h-3 w-3" /> Faturação Total
                 </p>
-                <p className="text-5xl font-extrabold text-white tracking-tighter">{fmt(caixa.total_geral)}</p>
+                <p className="font-extrabold text-white tracking-tighter whitespace-nowrap" style={{ fontSize: "clamp(1.5rem, 8vw, 3rem)" }}>{fmt(caixa.total_geral)}</p>
               </CardOS>
 
               <CardOS
