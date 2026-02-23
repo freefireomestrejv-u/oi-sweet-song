@@ -35,6 +35,7 @@ import NotFound from "./pages/NotFound";
 import LandingPage from "./pages/LandingPage";
 import ResetPassword from "./pages/ResetPassword";
 import PremiumLoader from "@/components/PremiumLoader";
+import DRE from "./pages/DRE";
 
 const queryClient = new QueryClient();
 
@@ -92,6 +93,7 @@ const App = () => (
                 <Route path="/projecao-estoque" element={<ProtectedRoute><AppLayout><ProjecaoEstoque /></AppLayout></ProtectedRoute>} />
                 <Route path="/mix-ideal" element={<ProtectedRoute><AppLayout><MixIdeal /></AppLayout></ProtectedRoute>} />
                 <Route path="/metas" element={<ProtectedRoute><AppLayout><Metas /></AppLayout></ProtectedRoute>} />
+                <Route path="/dre" element={<ProtectedRoute><AppLayout><DRE /></AppLayout></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </UnidadesProvider>

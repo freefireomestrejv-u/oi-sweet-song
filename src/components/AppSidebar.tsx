@@ -253,6 +253,7 @@ function SidebarContent({
 
   const finItems: MenuItem[] = [];
   if (isAdmin) finItems.push({ icon: PiggyBank, label: "Gestão de Gastos", path: "/gastos-financeiros" });
+  if (isAdmin) finItems.push({ icon: BarChart2, label: "DRE", path: "/dre" });
   if (isAdmin) finItems.push({ icon: LineChart, label: "Relatórios", path: "/relatorios" });
   if (finItems.length > 0) groups.push({ label: "Financeiro", items: finItems });
 
