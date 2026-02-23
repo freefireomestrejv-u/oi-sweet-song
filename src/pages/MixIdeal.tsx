@@ -152,9 +152,16 @@ export default function MixIdeal() {
         body: { produto_ids: ids, quantidades_minimas: mins },
       });
 
+      console.log("Mix ideal response:", { data, error });
+
       if (error) throw error;
+      if (!data) { setErrorMsg("Resposta vazia do servidor."); return; }
       if (data?.error) { setErrorMsg(data.error); return; }
       if (data?.aviso) { setErrorMsg(data.aviso); return; }
+      if (!data?.produtos || data.produtos.length === 0) {
+        setErrorMsg("Nenhum produto pode ser produzido com o estoque atual. Verifique se os insumos com controle de estoque possuem saldo.");
+        return;
+      }
 
       setResult({
         produtos: (data.produtos ?? []).map((p: any) => ({
