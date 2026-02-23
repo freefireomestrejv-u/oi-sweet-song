@@ -118,17 +118,36 @@ const ModalOS = ({ open, onClose, title, children, footer, headerIcon: HeaderIco
   );
 };
 
-const SelectOS = ({ value, onChange, options, placeholder, className = "" }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder: string; className?: string }) => (
-  <select
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    className={`flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-[#a3e635] transition-all appearance-none cursor-pointer ${className}`}
-    style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2371717a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E")`, backgroundPosition: "right 0.75rem center", backgroundRepeat: "no-repeat", backgroundSize: "1.2em 1.2em" }}
-  >
-    <option value="" disabled className="bg-[#141414] text-zinc-500">{placeholder}</option>
-    {options.map((opt) => <option key={opt.value} value={opt.value} className="bg-[#141414]">{opt.label}</option>)}
-  </select>
-);
+const SelectOS = ({ value, onChange, options, placeholder, className = "" }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder: string; className?: string }) => {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(o => o.value === value);
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className={`flex h-12 w-full items-center justify-between rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm font-bold transition-all cursor-pointer ${value ? "text-white" : "text-zinc-500"} focus:outline-none focus:border-[#a3e635]`}
+      >
+        <span className="truncate">{selected?.label ?? placeholder}</span>
+        <svg className={`h-4 w-4 text-zinc-500 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 20 20"><path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 8l4 4 4-4"/></svg>
+      </button>
+      {open && (
+        <div className="absolute z-50 mt-1 w-full rounded-2xl border border-white/10 bg-[#141414] shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`w-full text-left px-4 py-3 text-sm font-bold transition-colors hover:bg-white/5 ${opt.value === value ? "text-[#a3e635] bg-[#a3e635]/5" : "text-white"}`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -311,7 +330,7 @@ export default function Preparos() {
   const qtdProdNum = parseFloat(qtdProduzir) || 0;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] pb-20 overscroll-contain">
 
       {/* Header */}
       <header className="border-b border-white/5 bg-[#0a0a0a]/80 backdrop-blur-md sticky top-0 z-10 px-6 py-4 flex items-center gap-4">
@@ -417,14 +436,14 @@ export default function Preparos() {
                                 </div>
                               ))}
                             </div>
-                            <div className="flex flex-wrap items-center gap-3">
-                              <ButtonOS size="sm" onClick={() => openProduzirMais(prep)} className="gap-2">
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-3">
+                              <ButtonOS size="sm" onClick={() => openProduzirMais(prep)} className="gap-2 w-full sm:w-auto">
                                 <Play className="h-4 w-4" /> Nova Produção
                               </ButtonOS>
-                              <ButtonOS size="sm" variant="outline" onClick={() => openEditRecipe(prep)} className="gap-2 border-white/10 text-white">
+                              <ButtonOS size="sm" variant="outline" onClick={() => openEditRecipe(prep)} className="gap-2 border-white/10 text-white w-full sm:w-auto">
                                 <Pencil className="h-4 w-4 text-zinc-400" /> Editar Receita
                               </ButtonOS>
-                              <ButtonOS size="sm" variant="outline" className="gap-2 border-red-500/20 text-red-400 hover:bg-red-500/10 ml-auto"
+                              <ButtonOS size="sm" variant="outline" className="gap-2 border-red-500/20 text-red-400 hover:bg-red-500/10 w-full sm:w-auto"
                                 onClick={() => setConfirmDeleteId(prep.id)}
                                 disabled={deleteMutation.isPending}
                               >
@@ -516,39 +535,35 @@ export default function Preparos() {
           {/* Composição */}
           <div className="space-y-4 pt-2">
             <h4 className="text-sm font-extrabold text-white tracking-tight border-b border-white/5 pb-2">Composição da Receita</h4>
-            <div className="grid grid-cols-[1fr_auto] gap-3 items-end bg-[#141414] p-4 rounded-2xl border border-white/5">
-              <div className="space-y-4">
+            <div className="bg-[#141414] p-4 rounded-2xl border border-white/5 space-y-4">
+              <div className="space-y-2">
+                <LabelOS>Ingrediente</LabelOS>
+                <SelectOS
+                  value={insumoSel}
+                  onChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}
+                  placeholder="Procurar insumo..."
+                  options={insumos.filter(i => !itens.some(it => it.insumo_id === i.id)).map(i => ({ value: i.id, label: `${i.nome} (${formatBRL(i.custo_unitario_atual)}/${i.unidade_medida})` }))}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <LabelOS>Ingrediente</LabelOS>
-                  <SelectOS
-                    value={insumoSel}
-                    onChange={(v) => { setInsumoSel(v); setUnidadeInput(""); }}
-                    placeholder="Procurar insumo..."
-                    options={insumos.filter(i => !itens.some(it => it.insumo_id === i.id)).map(i => ({ value: i.id, label: `${i.nome} (${formatBRL(i.custo_unitario_atual)}/${i.unidade_medida})` }))}
-                  />
+                  <LabelOS>Qtd. na Receita</LabelOS>
+                  <InputOS type="number" step="0.001" min="0.001" value={qtdUsada} onChange={(e: any) => setQtdUsada(e.target.value)} placeholder="0" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <LabelOS>Qtd. na Receita</LabelOS>
-                    <InputOS type="number" step="0.001" min="0.001" value={qtdUsada} onChange={(e: any) => setQtdUsada(e.target.value)} placeholder="0" />
-                  </div>
-                  {selectedInsumo && (() => {
-                    const opts = getUnidadesInput(selectedInsumo.unidade_medida);
-                    const currentUnit = unidadeInput || opts[0];
-                    if (opts.length === 1) return (
-                      <div className="space-y-2"><LabelOS>Medida</LabelOS><div className="flex h-12 items-center rounded-2xl border border-white/5 bg-black/20 px-4 text-sm font-bold text-zinc-500 uppercase">{opts[0]}</div></div>
-                    );
-                    return (
-                      <div className="space-y-2"><LabelOS>Medida</LabelOS><SelectOS value={currentUnit} onChange={setUnidadeInput} options={opts.map(o => ({ value: o, label: o }))} placeholder="" /></div>
-                    );
-                  })()}
-                </div>
+                {selectedInsumo && (() => {
+                  const opts = getUnidadesInput(selectedInsumo.unidade_medida);
+                  const currentUnit = unidadeInput || opts[0];
+                  if (opts.length === 1) return (
+                    <div className="space-y-2"><LabelOS>Medida</LabelOS><div className="flex h-12 items-center rounded-2xl border border-white/5 bg-black/20 px-4 text-sm font-bold text-zinc-500 uppercase">{opts[0]}</div></div>
+                  );
+                  return (
+                    <div className="space-y-2"><LabelOS>Medida</LabelOS><SelectOS value={currentUnit} onChange={setUnidadeInput} options={opts.map(o => ({ value: o, label: o.toUpperCase() }))} placeholder="" /></div>
+                  );
+                })()}
               </div>
-              <div className="h-full flex items-end">
-                <ButtonOS type="button" onClick={addItem} disabled={!insumoSel || !qtdUsada} className="h-[104px] w-14 rounded-2xl p-0">
-                  <Plus className="h-6 w-6" />
-                </ButtonOS>
-              </div>
+              <ButtonOS type="button" onClick={addItem} disabled={!insumoSel || !qtdUsada} className="w-full gap-2">
+                <Plus className="h-5 w-5" /> Adicionar Ingrediente
+              </ButtonOS>
             </div>
 
             {itens.length > 0 && (
@@ -560,12 +575,14 @@ export default function Preparos() {
                     <div key={it.insumo_id} className="flex items-center gap-3 bg-black/20 border border-white/5 p-3 rounded-xl">
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-white text-sm truncate">{ins?.nome ?? "—"}</p>
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{formatBRL(custoP)}</p>
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+                          {formatQtdDisplay(it.quantidade_usada, ins?.unidade_medida ?? "un")} · {formatBRL(custoP)}
+                        </p>
                       </div>
                       <div className="flex items-center gap-2">
                         <InputOS type="number" step="0.001" min="0.001" value={String(it.quantidade_usada)} onChange={(e: any) => updateItemQtd(it.insumo_id, e.target.value)} className="w-20 h-10 text-center px-1" />
                         <span className="text-[10px] font-bold text-zinc-600 uppercase w-6">{ins?.unidade_medida}</span>
-                        <button type="button" onClick={() => removeItem(it.insumo_id)} className="w-8 h-8 flex items-center justify-center rounded-full text-red-400 hover:bg-red-500/20 transition-colors"><Trash2 className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => removeItem(it.insumo_id)} className="w-8 h-8 flex items-center justify-center rounded-full text-red-400 hover:bg-red-500/20 transition-colors shrink-0"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     </div>
                   );
