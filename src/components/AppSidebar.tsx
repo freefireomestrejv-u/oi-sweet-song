@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSidebarState } from "@/contexts/SidebarStateContext";
 import { useLocation, useNavigate } from "react-router-dom";
+import logoVaibly from "@/assets/logo-vaibly.png";
 import {
   ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen,
   LayoutGrid, BarChart2, Gauge, Target,
@@ -336,9 +337,7 @@ function SidebarContent({
         "flex items-center gap-3 px-4 py-6 shrink-0",
         collapsed && "flex-col justify-center items-center px-2 gap-2"
       )}>
-        <div className="h-9 w-9 rounded-2xl bg-lime-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(163,230,53,0.4)]">
-          <BarChart2 className="h-5 w-5 text-black" />
-        </div>
+        <img src={logoVaibly} alt="Vaibly" className="h-9 w-9 rounded-2xl object-contain shrink-0" />
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <p className="text-lg font-bold text-white leading-none tracking-tight">VAIBLY</p>
