@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SidebarStateProvider } from "@/contexts/SidebarStateContext";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -77,6 +78,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
           </main>
         </div>
       </div>
+      <SpeedInsights />
     </SidebarStateProvider>
   );
 }
