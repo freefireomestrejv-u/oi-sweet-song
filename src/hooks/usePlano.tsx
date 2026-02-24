@@ -44,6 +44,7 @@ const ROTA_MODULO: Record<string, string> = {
   "/projecao-estoque": "projecao_estoque",
   "/mix-ideal": "mix_ideal",
   "/historico-financeiro": "historico_financeiro",
+  "/vendas-rapidas": "vendas_rapidas",
 };
 
 export function getModuloFromPath(path: string): string | undefined {
