@@ -455,19 +455,20 @@ function FeatureSection({ section }: { section: { cat: string; features: { title
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // Mobile: cascade on scroll into view
+  // Mobile: cascade on scroll into view — use RAF for smoother timing
   useEffect(() => {
-    if (!isMobile) return;
-    if (isInView) {
-      setLitIndex(-1);
-      const timers: NodeJS.Timeout[] = [];
-      section.features.forEach((_, i) => {
-        timers.push(setTimeout(() => setLitIndex(i), (i + 1) * 250));
-      });
-      return () => timers.forEach(clearTimeout);
-    } else {
-      setLitIndex(-1);
+    if (!isMobile || !isInView) {
+      if (!isInView) setLitIndex(-1);
+      return;
     }
+    setLitIndex(-1);
+    const timers: NodeJS.Timeout[] = [];
+    section.features.forEach((_, i) => {
+      timers.push(setTimeout(() => {
+        requestAnimationFrame(() => setLitIndex(i));
+      }, (i + 1) * 300));
+    });
+    return () => timers.forEach(clearTimeout);
   }, [isInView, isMobile, section.features]);
 
   // Desktop: cascade on hover over section
@@ -602,79 +603,34 @@ function Pricing() {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const navigate = useNavigate();
 
+  const ALL_FEATURES = [
+    { label: "Registre vendas em segundos no PDV", essencial: true, profissional: true, rede: true },
+    { label: "Abertura e fechamento de caixa", essencial: true, profissional: true, rede: true },
+    { label: "Monte seu cardápio digital", essencial: true, profissional: true, rede: true },
+    { label: "Controle de gastos fixos e variáveis", essencial: true, profissional: true, rede: true },
+    { label: "Painel com resumo diário de vendas", essencial: true, profissional: true, rede: true },
+    { label: "Relatório de faturamento por período", essencial: true, profissional: true, rede: true },
+    { label: "Suporte por e-mail", essencial: true, profissional: true, rede: true },
+    { label: "Comandas ilimitadas com acompanhamento", essencial: false, profissional: true, rede: true },
+    { label: "Tela exclusiva pra cozinha e balcão", essencial: false, profissional: true, rede: true },
+    { label: "Controle completo de estoque e insumos", essencial: false, profissional: true, rede: true },
+    { label: "Fichas técnicas com custo automático", essencial: false, profissional: true, rede: true },
+    { label: "Resultado financeiro detalhado (DRE)", essencial: false, profissional: true, rede: true },
+    { label: "Permissões por cargo e funcionário", essencial: false, profissional: true, rede: true },
+    { label: "Suporte prioritário", essencial: false, profissional: true, rede: true },
+    { label: "Visão consolidada de todas as unidades", essencial: false, profissional: false, rede: true },
+    { label: "Defina e acompanhe metas de faturamento", essencial: false, profissional: false, rede: true },
+    { label: "Saiba exatamente o que produzir por dia", essencial: false, profissional: false, rede: true },
+    { label: "Previsão de necessidade de compras", essencial: false, profissional: false, rede: true },
+    { label: "Histórico financeiro mês a mês", essencial: false, profissional: false, rede: true },
+    { label: "Implantação dedicada", essencial: false, profissional: false, rede: true },
+    { label: "Suporte com SLA e gerente de conta", essencial: false, profissional: false, rede: true },
+  ];
+
   const plans = [
-    {
-      name: "Essencial",
-      desc: "Ideal para quem está começando ou tem uma operação enxuta.",
-      price: annual ? 97 : 127,
-      plano_id: "a127e523-402a-4617-a416-10d7b7c1db68",
-      features: [
-        "1 unidade",
-        "Registre vendas em segundos no PDV",
-        "Abertura e fechamento de caixa",
-        "Monte seu cardápio digital",
-        "Controle de gastos fixos e variáveis",
-        "Painel com resumo diário de vendas",
-        "Relatório de faturamento por período",
-        "Suporte por e-mail",
-      ],
-      cta: "Começar Agora",
-      highlight: false,
-    },
-    {
-      name: "Profissional",
-      desc: "Para negócios que precisam de controle total e estão crescendo.",
-      price: annual ? 197 : 247,
-      plano_id: "3f823146-6152-43f4-bb52-f2c6d7dfa585",
-      features: [
-        "Até 3 unidades",
-        "Registre vendas em segundos no PDV",
-        "Abertura e fechamento de caixa",
-        "Monte seu cardápio digital",
-        "Controle de gastos fixos e variáveis",
-        "Painel com resumo diário de vendas",
-        "Relatório de faturamento por período",
-        "Comandas ilimitadas com acompanhamento",
-        "Tela exclusiva pra cozinha e balcão",
-        "Controle completo de estoque e insumos",
-        "Fichas técnicas com custo automático",
-        "Resultado financeiro detalhado (DRE)",
-        "Permissões por cargo e funcionário",
-        "Suporte prioritário",
-      ],
-      cta: "Escolher Profissional",
-      highlight: true,
-    },
-    {
-      name: "Rede",
-      desc: "Para redes, franquias e operações com múltiplas unidades.",
-      price: null,
-      plano_id: null,
-      features: [
-        "Unidades ilimitadas",
-        "Registre vendas em segundos no PDV",
-        "Abertura e fechamento de caixa",
-        "Monte seu cardápio digital",
-        "Controle de gastos fixos e variáveis",
-        "Painel com resumo diário de vendas",
-        "Relatório de faturamento por período",
-        "Comandas ilimitadas com acompanhamento",
-        "Tela exclusiva pra cozinha e balcão",
-        "Controle completo de estoque e insumos",
-        "Fichas técnicas com custo automático",
-        "Resultado financeiro detalhado (DRE)",
-        "Permissões por cargo e funcionário",
-        "Visão consolidada de todas as unidades",
-        "Defina e acompanhe metas de faturamento",
-        "Saiba exatamente o que produzir por dia",
-        "Previsão de necessidade de compras",
-        "Histórico financeiro mês a mês",
-        "Implantação dedicada",
-        "Suporte com SLA e gerente de conta",
-      ],
-      cta: "Falar com a Equipe",
-      highlight: false,
-    },
+    { name: "Essencial", desc: "Ideal para quem está começando ou tem uma operação enxuta.", price: annual ? 97 : 127, plano_id: "a127e523-402a-4617-a416-10d7b7c1db68", unidades: "1 unidade", featureKey: "essencial" as const, cta: "Começar Agora", highlight: false },
+    { name: "Profissional", desc: "Para negócios que precisam de controle total e estão crescendo.", price: annual ? 197 : 247, plano_id: "3f823146-6152-43f4-bb52-f2c6d7dfa585", unidades: "Até 3 unidades", featureKey: "profissional" as const, cta: "Escolher Profissional", highlight: true },
+    { name: "Rede", desc: "Para redes, franquias e operações com múltiplas unidades.", price: null, plano_id: null, unidades: "Unidades ilimitadas", featureKey: "rede" as const, cta: "Falar com a Equipe", highlight: false },
   ];
 
   const [emailInput, setEmailInput] = useState("");
@@ -691,46 +647,23 @@ function Pricing() {
   const handleConfirmCheckout = async () => {
     const plan = showEmailModal;
     if (!plan?.plano_id || !emailInput.trim()) return;
-
     setLoadingPlan(plan.plano_id);
     setShowEmailModal(null);
     try {
-      const response = await fetch(
-        `https://thvyqjljhhpzkuytgznl.supabase.co/functions/v1/mercadopago-checkout`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            plano_id: plan.plano_id,
-            periodo: annual ? "anual" : "mensal",
-            email: emailInput.trim(),
-          }),
-        }
-      );
-
+      const response = await fetch(`https://thvyqjljhhpzkuytgznl.supabase.co/functions/v1/mercadopago-checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plano_id: plan.plano_id, periodo: annual ? "anual" : "mensal", email: emailInput.trim() }),
+      });
       const data = await response.json();
-      if (!response.ok) {
-        toast.error(data.error || "Erro ao criar checkout");
-        return;
-      }
-      if (data.checkout_url) {
-        window.location.href = data.checkout_url;
-      } else {
-        toast.error("Erro ao gerar link de pagamento");
-      }
-    } catch (err) {
-      console.error("Checkout error:", err);
-      toast.error("Erro de conexão. Tente novamente.");
-    } finally {
-      setLoadingPlan(null);
-    }
+      if (!response.ok) { toast.error(data.error || "Erro ao criar checkout"); return; }
+      if (data.checkout_url) { window.location.href = data.checkout_url; } else { toast.error("Erro ao gerar link de pagamento"); }
+    } catch (err) { console.error("Checkout error:", err); toast.error("Erro de conexão. Tente novamente."); } finally { setLoadingPlan(null); }
   };
 
   return (
     <section id="planos" className="py-24 sm:py-40 bg-black relative px-6 overflow-hidden">
-      {/* Ambient glow */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-[radial-gradient(ellipse_at_center,#a3e63508_0%,transparent_60%)] pointer-events-none" />
-
       <div className="mx-auto max-w-7xl text-center relative z-10">
         <ScrollReveal>
         <div className="mb-16 sm:mb-20">
@@ -738,39 +671,20 @@ function Pricing() {
           <WordReveal as="h2" text="Escolha seu plano" className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-4" />
           <p className="text-sm text-zinc-500 font-medium mb-8">Pague mensal ou economize com o plano anual</p>
           <div className="inline-flex items-center rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm p-1.5">
-            <button
-              onClick={() => setAnnual(false)}
-              className={`px-7 py-3 rounded-xl text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${!annual ? "bg-[#a3e635] text-black shadow-[0_0_24px_rgba(163,230,53,0.25)]" : "text-zinc-500 hover:text-white"}`}
-            >
-              Mensal
-            </button>
-            <button
-              onClick={() => setAnnual(true)}
-              className={`px-7 py-3 rounded-xl text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 flex items-center gap-2 ${annual ? "bg-[#a3e635] text-black shadow-[0_0_24px_rgba(163,230,53,0.25)]" : "text-zinc-500 hover:text-white"}`}
-            >
+            <button onClick={() => setAnnual(false)} className={`px-7 py-3 rounded-xl text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${!annual ? "bg-[#a3e635] text-black shadow-[0_0_24px_rgba(163,230,53,0.25)]" : "text-zinc-500 hover:text-white"}`}>Mensal</button>
+            <button onClick={() => setAnnual(true)} className={`px-7 py-3 rounded-xl text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 flex items-center gap-2 ${annual ? "bg-[#a3e635] text-black shadow-[0_0_24px_rgba(163,230,53,0.25)]" : "text-zinc-500 hover:text-white"}`}>
               Anual <span className={`px-2.5 py-0.5 rounded-lg text-[9px] font-black ${annual ? "bg-black/20 text-zinc-950" : "bg-[#a3e635]/15 text-[#a3e635]"}`}>-20%</span>
             </button>
           </div>
         </div>
         </ScrollReveal>
 
-        <div className="grid gap-6 lg:grid-cols-3 max-w-6xl mx-auto items-stretch">
+        <div className="grid gap-6 lg:grid-cols-3 max-w-6xl mx-auto items-start">
           {plans.map((plan) => (
-            <div
-              key={plan.name}
-              className={`group relative rounded-3xl p-[1px] transition-all duration-500 ${
-                plan.highlight
-                  ? "bg-gradient-to-b from-[#a3e635]/60 via-[#a3e635]/20 to-transparent lg:scale-[1.03] z-10"
-                  : "bg-gradient-to-b from-white/10 via-white/5 to-transparent hover:from-white/20"
-              }`}
-            >
-              <div className={`relative rounded-3xl p-8 sm:p-10 text-left flex flex-col h-full ${
-                plan.highlight ? "bg-[#0a0a0a]" : "bg-[#0e0e0e]"
-              }`}>
+            <div key={plan.name} className={`group relative rounded-3xl p-[1px] transition-all duration-500 ${plan.highlight ? "bg-gradient-to-b from-[#a3e635]/60 via-[#a3e635]/20 to-transparent lg:scale-[1.03] z-10" : "bg-gradient-to-b from-white/10 via-white/5 to-transparent hover:from-white/20"}`}>
+              <div className={`relative rounded-3xl p-8 sm:p-10 text-left flex flex-col h-full ${plan.highlight ? "bg-[#0a0a0a]" : "bg-[#0e0e0e]"}`}>
                 {plan.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-5 py-1.5 bg-[#a3e635] text-black text-[9px] font-black uppercase tracking-[0.25em] rounded-full shadow-[0_0_30px_rgba(163,230,53,0.3)]">
-                    Mais Escolhido
-                  </div>
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-5 py-1.5 bg-[#a3e635] text-black text-[9px] font-black uppercase tracking-[0.25em] rounded-full shadow-[0_0_30px_rgba(163,230,53,0.3)]">Mais Escolhido</div>
                 )}
                 <div className={plan.highlight ? "mt-4" : ""}>
                   <div className="flex items-center gap-3 mb-6">
@@ -794,15 +708,24 @@ function Pricing() {
                   <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-8" />
                 </div>
 
-                <ul className="space-y-4 mb-10 flex-grow">
-                  {plan.features.map((f) => (
-                    <li key={f} className="text-[13px] font-semibold text-zinc-300 flex items-start gap-3">
-                      <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${plan.highlight ? "bg-[#a3e635]/15" : "bg-white/5"}`}>
-                        <Check size={11} className={plan.highlight ? "text-[#a3e635]" : "text-zinc-500"} />
-                      </div>
-                      {f}
-                    </li>
-                  ))}
+                <ul className="space-y-3 mb-10 flex-grow">
+                  <li className="text-[13px] font-semibold text-zinc-300 flex items-start gap-3">
+                    <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${plan.highlight ? "bg-[#a3e635]/15" : "bg-[#a3e635]/10"}`}>
+                      <Check size={11} className="text-[#a3e635]" />
+                    </div>
+                    {plan.unidades}
+                  </li>
+                  {ALL_FEATURES.map((f) => {
+                    const included = f[plan.featureKey];
+                    return (
+                      <li key={f.label} className={`text-[13px] font-semibold flex items-start gap-3 ${included ? "text-zinc-300" : "text-zinc-600"}`}>
+                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${included ? plan.highlight ? "bg-[#a3e635]/15" : "bg-[#a3e635]/10" : "bg-red-500/10"}`}>
+                          {included ? <Check size={11} className="text-[#a3e635]" /> : <X size={11} className="text-red-400" />}
+                        </div>
+                        {f.label}
+                      </li>
+                    );
+                  })}
                 </ul>
 
                 <ButtonPremium
