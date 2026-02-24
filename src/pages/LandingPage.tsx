@@ -135,6 +135,7 @@ function Navbar() {
 
 function Hero() {
   const navigate = useNavigate();
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   return (
     <section className="relative pt-48 sm:pt-48 pb-20 md:pt-52 md:pb-40 overflow-hidden bg-black flex flex-col items-center min-h-screen px-6">
       {/* Background */}
@@ -147,7 +148,7 @@ function Hero() {
       </div>
 
       {/* Arco SVG animado */}
-      <div className="absolute top-[8%] sm:top-[15%] left-1/2 -translate-x-1/2 w-full max-w-5xl z-10 pointer-events-none overflow-visible">
+      <div className="absolute top-[18%] sm:top-[20%] left-1/2 -translate-x-1/2 w-full max-w-5xl z-10 pointer-events-none overflow-visible">
         <svg viewBox="0 0 1000 400" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full opacity-50 sm:opacity-70 filter blur-[0.5px]">
           <style>{`
             @keyframes drawArc {
@@ -173,7 +174,7 @@ function Hero() {
 
       <div className="relative mx-auto max-w-5xl text-center z-20 flex flex-col items-center w-full">
         <ScrollReveal>
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#a3e635] mb-8 sm:mb-12 backdrop-blur-md">
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#a3e635] mb-6 sm:mb-8 backdrop-blur-md">
           Sistema completo para bares e restaurantes
         </div>
         </ScrollReveal>
@@ -205,18 +206,26 @@ function Hero() {
         </ScrollReveal>
 
         <ScrollReveal delay={0.4}>
-        <div className="w-full max-w-5xl mx-auto relative">
-          {/* Glowing border lines - top strong, fading down sides */}
-          <div className="absolute inset-0 rounded-t-[2rem] sm:rounded-t-[3.5rem] pointer-events-none z-10">
-            <div className="absolute top-0 left-[2rem] sm:left-[3.5rem] right-[2rem] sm:right-[3.5rem] h-[2px] bg-[#a3e635] shadow-[0_0_15px_rgba(163,230,53,0.6),0_0_40px_rgba(163,230,53,0.3)]" />
-            <div className="absolute top-[2rem] sm:top-[3.5rem] left-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
-            <div className="absolute top-[2rem] sm:top-[3.5rem] right-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
-            <div className="absolute top-0 left-0 w-16 h-16 bg-[#a3e635]/20 blur-2xl rounded-full" />
-            <div className="absolute top-0 right-0 w-16 h-16 bg-[#a3e635]/20 blur-2xl rounded-full" />
+        <div className="w-full max-w-5xl mx-auto relative cursor-pointer group" onClick={() => setLightboxOpen(true)}>
+          {/* Glowing border lines */}
+          <div className="absolute -inset-[1px] rounded-t-[2rem] sm:rounded-t-[3.5rem] pointer-events-none z-10 overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#a3e635] shadow-[0_0_15px_rgba(163,230,53,0.6),0_0_40px_rgba(163,230,53,0.3)]" />
+            <div className="absolute top-0 left-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
+            <div className="absolute top-0 right-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
+            <div className="absolute top-0 left-0 w-20 h-20 bg-[#a3e635]/15 blur-2xl rounded-full" />
+            <div className="absolute top-0 right-0 w-20 h-20 bg-[#a3e635]/15 blur-2xl rounded-full" />
           </div>
 
-          <div className="rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden border-x border-t border-white/10 bg-[#0a0a0a] shadow-[0_0_100px_rgba(163,230,53,0.05)]">
-            <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-5 border-b border-white/5 bg-black/60">
+          {/* Hover hint */}
+          <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/30 rounded-t-[2rem] sm:rounded-t-[3.5rem]">
+            <div className="bg-black/70 backdrop-blur-sm rounded-full px-6 py-3 flex items-center gap-2 border border-white/10">
+              <Zap size={16} className="text-[#a3e635]" />
+              <span className="text-xs font-black text-white uppercase tracking-widest">Clique para expandir</span>
+            </div>
+          </div>
+
+          <div className="rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden border border-white/10 bg-[#111] shadow-[0_0_100px_rgba(163,230,53,0.05)]">
+            <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-5 border-b border-white/5 bg-black/60 rounded-t-[2rem] sm:rounded-t-[3.5rem]">
               <div className="flex gap-2.5 shrink-0">
                 <div className="w-3 h-3 rounded-full bg-white/10" />
                 <div className="w-3 h-3 rounded-full bg-white/10" />
@@ -241,6 +250,27 @@ function Hero() {
         </div>
         </ScrollReveal>
       </div>
+
+      {/* Lightbox */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 cursor-pointer"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            className="absolute top-6 right-6 text-white/60 hover:text-white transition-colors z-10"
+            onClick={() => setLightboxOpen(false)}
+          >
+            <X size={32} />
+          </button>
+          <img
+            src={dashboardReal}
+            alt="Dashboard real do Vaibly - expandido"
+            className="max-w-full max-h-full rounded-2xl shadow-2xl border border-white/10 object-contain cursor-default"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </section>
   );
 }
