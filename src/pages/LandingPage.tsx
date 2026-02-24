@@ -94,9 +94,8 @@ function Navbar() {
   return (
     <nav className="fixed top-6 inset-x-0 z-50 px-4 sm:px-6 flex justify-center">
       <div className={`flex w-full max-w-5xl items-center justify-between px-6 py-3 rounded-full border transition-all duration-500 ${scrolled ? "bg-black/60 backdrop-blur-2xl border-white/10 shadow-2xl" : "bg-white/[0.03] backdrop-blur-md border-white/5"}`}>
-        <span className="text-xl font-black tracking-tighter flex items-center gap-2">
-          <img src="/logo-vaibly.png" alt="Vaibly" className="w-7 h-7 object-contain" width={28} height={28} loading="eager" />
-          <span className="text-white">Vaibly</span>
+        <span className="flex items-center">
+          <img src="/logo-vaibly.png" alt="Vaibly" className="w-8 h-8 object-contain" width={32} height={32} loading="eager" />
         </span>
 
         <div className="hidden md:flex items-center gap-8">
@@ -108,11 +107,11 @@ function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
-          <ButtonPremium variant="ghost" size="sm" onClick={() => navigate("/login")} className="hidden sm:flex border-none text-zinc-300 px-4">
+          <ButtonPremium variant="outline" size="sm" onClick={() => navigate("/login")} className="px-5">
             Entrar
           </ButtonPremium>
-          <ButtonPremium size="sm" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })} className="bg-[#a3e635] text-black px-6">
-            Começar Agora
+          <ButtonPremium size="sm" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })} className="bg-[#a3e635] text-black px-5">
+            Começar
           </ButtonPremium>
           <button className="md:hidden text-white ml-2" onClick={() => setOpen(!open)}>
             {open ? <X size={20} /> : <Menu size={20} />}
@@ -127,7 +126,8 @@ function Navbar() {
               {l.label}
             </a>
           ))}
-          <ButtonPremium className="w-full" onClick={() => { setOpen(false); document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" }); }}>Começar Agora</ButtonPremium>
+          <ButtonPremium variant="outline" className="w-full mb-3" onClick={() => { setOpen(false); navigate("/login"); }}>Entrar</ButtonPremium>
+          <ButtonPremium className="w-full" onClick={() => { setOpen(false); document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" }); }}>Começar</ButtonPremium>
         </div>
       )}
     </nav>
