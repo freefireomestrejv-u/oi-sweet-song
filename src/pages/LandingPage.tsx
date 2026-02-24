@@ -968,9 +968,8 @@ function Footer() {
         </p>
 
         <div className="mb-8">
-          <p className="text-xs font-black text-white uppercase tracking-widest mb-4">Suporte</p>
-          <a href="https://wa.me/5515998175561" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-zinc-400 hover:text-[#a3e635] transition-colors flex items-center gap-2 justify-center">
-            WhatsApp: (15) 99817-5561
+          <a href="https://wa.me/5515998175561" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-black text-[#a3e635] hover:text-[#b4f34d] transition-colors uppercase tracking-widest">
+            Fale com o Suporte →
           </a>
         </div>
 
