@@ -87,9 +87,7 @@ function Navbar() {
     <nav className="fixed top-6 inset-x-0 z-50 px-4 sm:px-6 flex justify-center">
       <div className={`flex w-full max-w-5xl items-center justify-between px-6 py-3 rounded-full border transition-all duration-500 ${scrolled ? "bg-black/60 backdrop-blur-2xl border-white/10 shadow-2xl" : "bg-white/[0.03] backdrop-blur-md border-white/5"}`}>
         <span className="text-xl font-black tracking-tighter flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#a3e635] flex items-center justify-center shadow-[0_0_15px_rgba(163,230,53,0.4)]">
-            <Zap size={14} className="text-black fill-black" />
-          </div>
+          <img src="/logo-vaibly.png" alt="Vaibly" className="w-7 h-7 object-contain" />
           <span className="text-white">Vaibly</span>
         </span>
 
@@ -868,9 +866,7 @@ function Footer() {
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-6 lg:gap-8 mb-16">
           <div className="lg:col-span-2">
             <span className="text-2xl font-black tracking-tighter flex items-center gap-2 mb-4">
-              <div className="w-6 h-6 rounded-lg bg-[#a3e635] flex items-center justify-center">
-                <Zap size={14} className="text-black fill-black" />
-              </div>
+              <img src="/logo-vaibly.png" alt="Vaibly" className="w-6 h-6 object-contain" />
               <span className="text-white">Vaibly</span>
             </span>
             <p className="text-sm font-medium text-zinc-500 leading-relaxed max-w-xs">
