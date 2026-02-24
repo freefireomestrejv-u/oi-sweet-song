@@ -595,76 +595,92 @@ function Pricing() {
   };
 
   return (
-    <section id="planos" className="py-24 sm:py-40 bg-black relative px-6 overflow-hidden border-y border-white/5">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,#a3e63505_0%,transparent_70%)] pointer-events-none" />
+    <section id="planos" className="py-24 sm:py-40 bg-black relative px-6 overflow-hidden">
+      {/* Ambient glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-[radial-gradient(ellipse_at_center,#a3e63508_0%,transparent_60%)] pointer-events-none" />
 
       <div className="mx-auto max-w-7xl text-center relative z-10">
-        <div className="mb-24">
+        <div className="mb-16 sm:mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Preços simples e transparentes</p>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-6">Escolha seu plano</h2>
-          <p className="text-sm text-zinc-400 font-medium mb-10">Pague mensal ou anual com desconto especial</p>
-          <div className="inline-flex items-center rounded-full border border-white/10 bg-white/5 p-1">
+          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-4">Escolha seu plano</h2>
+          <p className="text-sm text-zinc-500 font-medium mb-8">Pague mensal ou economize com o plano anual</p>
+          <div className="inline-flex items-center rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm p-1.5">
             <button
               onClick={() => setAnnual(false)}
-              className={`px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${!annual ? "bg-[#a3e635] text-black shadow-[0_0_20px_rgba(163,230,53,0.3)]" : "text-zinc-400 hover:text-white"}`}
+              className={`px-7 py-3 rounded-xl text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${!annual ? "bg-[#a3e635] text-black shadow-[0_0_24px_rgba(163,230,53,0.25)]" : "text-zinc-500 hover:text-white"}`}
             >
               Mensal
             </button>
             <button
               onClick={() => setAnnual(true)}
-              className={`px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 flex items-center gap-2 ${annual ? "bg-[#a3e635] text-black shadow-[0_0_20px_rgba(163,230,53,0.3)]" : "text-zinc-400 hover:text-white"}`}
+              className={`px-7 py-3 rounded-xl text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 flex items-center gap-2 ${annual ? "bg-[#a3e635] text-black shadow-[0_0_24px_rgba(163,230,53,0.25)]" : "text-zinc-500 hover:text-white"}`}
             >
-              Anual <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${annual ? "bg-black/20 text-zinc-950" : "bg-[#a3e635]/20 text-[#a3e635]"}`}>-20%</span>
+              Anual <span className={`px-2.5 py-0.5 rounded-lg text-[9px] font-black ${annual ? "bg-black/20 text-zinc-950" : "bg-[#a3e635]/15 text-[#a3e635]"}`}>-20%</span>
             </button>
           </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-3 max-w-6xl mx-auto items-stretch">
+        <div className="grid gap-6 lg:grid-cols-3 max-w-6xl mx-auto items-stretch">
           {plans.map((plan) => (
-            <GlassCard
+            <div
               key={plan.name}
-              className={`p-10 sm:p-14 text-left flex flex-col ${plan.highlight ? "border-[#a3e635]/40 bg-black shadow-[0_0_80px_rgba(163,230,53,0.15)] lg:scale-105 z-10" : "opacity-80"}`}
+              className={`group relative rounded-3xl p-[1px] transition-all duration-500 ${
+                plan.highlight
+                  ? "bg-gradient-to-b from-[#a3e635]/60 via-[#a3e635]/20 to-transparent lg:scale-[1.03] z-10"
+                  : "bg-gradient-to-b from-white/10 via-white/5 to-transparent hover:from-white/20"
+              }`}
             >
-              {plan.highlight && (
-                <div className="absolute top-0 left-0 w-full py-2 bg-[#a3e635] text-black text-[10px] font-black uppercase tracking-[0.3em] text-center rounded-t-[2.5rem]">
-                  Mais Escolhido
-                </div>
-              )}
-              <div className={plan.highlight ? "mt-6" : ""}>
-                <h3 className="text-xs font-black text-[#a3e635] uppercase tracking-[0.3em] mb-6">{plan.name}</h3>
-                <div className="flex items-baseline gap-1 mb-4">
-                  {plan.price ? (
-                    <>
-                      <span className="text-5xl sm:text-6xl font-black text-white tracking-tighter">R${plan.price}</span>
-                      <span className="text-zinc-500 text-[10px] font-black uppercase tracking-widest ml-1">/mês</span>
-                    </>
-                  ) : (
-                    <span className="text-4xl font-black text-white tracking-tighter">Sob consulta</span>
-                  )}
-                </div>
-                <p className="text-xs font-medium text-zinc-400 mb-10 pb-10 border-b border-white/5 leading-relaxed">{plan.desc}</p>
-              </div>
-
-              <ul className="space-y-5 mb-12 flex-grow">
-                {plan.features.map((f) => (
-                  <li key={f} className="text-sm font-bold text-zinc-300 flex items-center gap-4">
-                    <div className="w-5 h-5 rounded-full bg-[#a3e635]/10 flex items-center justify-center shrink-0">
-                      <Check size={12} className="text-[#a3e635]" />
+              <div className={`relative rounded-3xl p-8 sm:p-10 text-left flex flex-col h-full ${
+                plan.highlight ? "bg-[#0a0a0a]" : "bg-[#0e0e0e]"
+              }`}>
+                {plan.highlight && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-5 py-1.5 bg-[#a3e635] text-black text-[9px] font-black uppercase tracking-[0.25em] rounded-full shadow-[0_0_30px_rgba(163,230,53,0.3)]">
+                    Mais Escolhido
+                  </div>
+                )}
+                <div className={plan.highlight ? "mt-4" : ""}>
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${plan.highlight ? "bg-[#a3e635]/15" : "bg-white/5"}`}>
+                      <Zap size={18} className={plan.highlight ? "text-[#a3e635]" : "text-zinc-500"} />
                     </div>
-                    {f}
-                  </li>
-                ))}
-              </ul>
+                    <h3 className={`text-sm font-black uppercase tracking-[0.2em] ${plan.highlight ? "text-[#a3e635]" : "text-zinc-400"}`}>{plan.name}</h3>
+                  </div>
+                  <div className="flex items-baseline gap-1 mb-3">
+                    {plan.price ? (
+                      <>
+                        <span className="text-[10px] text-zinc-500 font-bold self-start mt-2">R$</span>
+                        <span className="text-5xl font-black text-white tracking-tighter">{plan.price}</span>
+                        <span className="text-zinc-600 text-[10px] font-black uppercase tracking-widest ml-1">/mês</span>
+                      </>
+                    ) : (
+                      <span className="text-3xl font-black text-white tracking-tighter">Sob consulta</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-500 font-medium mb-8 leading-relaxed">{plan.desc}</p>
+                  <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent mb-8" />
+                </div>
 
-              <ButtonPremium
-                variant={plan.highlight ? "primary" : "outline"}
-                className="w-full h-14 text-xs uppercase tracking-[0.2em]"
-                onClick={() => handleCheckout(plan)}
-                disabled={loadingPlan === plan.plano_id}
-              >
-                {loadingPlan === plan.plano_id ? "Redirecionando..." : plan.cta}
-              </ButtonPremium>
-            </GlassCard>
+                <ul className="space-y-4 mb-10 flex-grow">
+                  {plan.features.map((f) => (
+                    <li key={f} className="text-[13px] font-semibold text-zinc-300 flex items-start gap-3">
+                      <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${plan.highlight ? "bg-[#a3e635]/15" : "bg-white/5"}`}>
+                        <Check size={11} className={plan.highlight ? "text-[#a3e635]" : "text-zinc-500"} />
+                      </div>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+
+                <ButtonPremium
+                  variant={plan.highlight ? "primary" : "outline"}
+                  className="w-full h-14 text-xs uppercase tracking-[0.2em]"
+                  onClick={() => handleCheckout(plan)}
+                  disabled={loadingPlan === plan.plano_id}
+                >
+                  {loadingPlan === plan.plano_id ? "Redirecionando..." : plan.cta}
+                </ButtonPremium>
+              </div>
+            </div>
           ))}
         </div>
       </div>
