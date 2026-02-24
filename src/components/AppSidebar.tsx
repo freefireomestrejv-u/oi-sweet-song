@@ -7,13 +7,14 @@ import {
   ScrollText, BellRing, Flame, Banknote,
   UtensilsCrossed, PiggyBank, LineChart,
   PackageSearch, Boxes, FlaskConical,
-  SlidersHorizontal, Store, Plus, Check, Loader2, Globe,
+  SlidersHorizontal, Store, Plus, Check, Loader2, Globe, Lock, Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnidades } from "@/hooks/useUnidades";
+import { usePlano } from "@/hooks/usePlano";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ interface MenuItem {
   path: string;
   badge?: string;
   highlight?: boolean;
+  modulo?: string; // módulo do plano necessário
 }
 interface MenuGroup {
   label: string;
@@ -36,19 +38,30 @@ interface MenuGroup {
 // ── Sidebar Nav Item ───────────────────────────────────────────────────────
 
 function SidebarItem({
-  icon: Icon, label, path, badge, highlight, collapsed, onClick,
-}: MenuItem & { collapsed: boolean; onClick?: () => void }) {
+  icon: Icon, label, path, badge, highlight, collapsed, onClick, locked, onLockedClick,
+}: MenuItem & { collapsed: boolean; onClick?: () => void; locked?: boolean; onLockedClick?: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const isActive = location.pathname === path || (path !== "/" && location.pathname.startsWith(path));
+  const isActive = !locked && (location.pathname === path || (path !== "/" && location.pathname.startsWith(path)));
+
+  const handleClick = () => {
+    if (locked) {
+      onLockedClick?.();
+      return;
+    }
+    navigate(path);
+    onClick?.();
+  };
 
   return (
     <button
-      onClick={() => { navigate(path); onClick?.(); }}
+      onClick={handleClick}
       title={collapsed ? label : undefined}
       className={cn(
         "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-200 group relative",
-        isActive
+        locked
+          ? "text-zinc-600 cursor-pointer hover:bg-zinc-800/50"
+          : isActive
           ? "bg-lime-400 text-black font-bold shadow-[0_0_15px_rgba(163,230,53,0.3)]"
           : highlight
           ? "text-zinc-100 hover:bg-zinc-800"
@@ -56,21 +69,69 @@ function SidebarItem({
         collapsed && "justify-center px-2"
       )}
     >
-      <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-black" : "group-hover:text-lime-400 transition-colors")} />
+      <Icon className={cn(
+        "h-5 w-5 shrink-0",
+        locked
+          ? "text-zinc-600"
+          : isActive ? "text-black" : "group-hover:text-lime-400 transition-colors"
+      )} />
       {!collapsed && (
         <>
-          <span className="text-sm flex-1 truncate">{label}</span>
-          {badge && (
+          <span className={cn("text-sm flex-1 truncate", locked && "text-zinc-600")}>{label}</span>
+          {locked ? (
+            <Lock className="h-3.5 w-3.5 text-zinc-600" />
+          ) : badge ? (
             <span className={cn(
               "text-[10px] font-bold px-1.5 py-0.5 rounded-md",
               isActive ? "bg-black/20 text-black" : "bg-lime-400/20 text-lime-400"
             )}>
               {badge}
             </span>
-          )}
+          ) : null}
         </>
       )}
     </button>
+  );
+}
+
+// ── Upgrade Modal ──────────────────────────────────────────────────────────
+
+function UpgradeModal({ open, onClose, moduloLabel }: { open: boolean; onClose: () => void; moduloLabel: string }) {
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-sm border-zinc-800 bg-zinc-950 text-white sm:rounded-[2rem]">
+        <DialogHeader>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 rounded-2xl bg-lime-400/10 flex items-center justify-center">
+              <Sparkles className="h-5 w-5 text-lime-400" />
+            </div>
+            <DialogTitle className="text-white text-lg">Recurso Premium</DialogTitle>
+          </div>
+          <DialogDescription className="text-zinc-400">
+            O módulo <strong className="text-white">{moduloLabel}</strong> não está disponível no seu plano atual. Faça upgrade para desbloquear.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-3 space-y-2">
+          <div className="flex items-center gap-2 text-sm text-zinc-300">
+            <Check className="h-4 w-4 text-lime-400" /> Acesse todos os módulos
+          </div>
+          <div className="flex items-center gap-2 text-sm text-zinc-300">
+            <Check className="h-4 w-4 text-lime-400" /> Comandas completas
+          </div>
+          <div className="flex items-center gap-2 text-sm text-zinc-300">
+            <Check className="h-4 w-4 text-lime-400" /> Controle de estoque e insumos
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} className="border-zinc-800 bg-transparent text-white hover:bg-zinc-900">
+            Fechar
+          </Button>
+          <Button onClick={onClose} className="bg-lime-400 text-black hover:bg-lime-300 font-bold">
+            Ver Planos
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -226,6 +287,8 @@ function SidebarContent({
 }) {
   const { usuario, signOut } = useAuth();
   const { isGrupo } = useUnidades();
+  const { temAcesso, plano } = usePlano();
+  const [upgradeModal, setUpgradeModal] = useState<string | null>(null);
 
   if (!usuario) return null;
 
@@ -235,35 +298,35 @@ function SidebarContent({
   const groups: MenuGroup[] = [];
 
   const visaoItems: MenuItem[] = [
-    { icon: LayoutGrid, label: "Dashboard", path: "/" },
+    { icon: LayoutGrid, label: "Dashboard", path: "/", modulo: "dashboard" },
   ];
-  if (isAdmin && isGrupo) visaoItems.push({ icon: Globe, label: "Visão Consolidada", path: "/dashboard-consolidado", badge: "Grupo", highlight: true });
-  if (isAdmin) visaoItems.push({ icon: Gauge, label: "Dashboard Gerencial", path: "/dashboard-gerencial" });
-  if (isAdmin) visaoItems.push({ icon: Target, label: "Metas & Projeção", path: "/metas", badge: "Novo", highlight: true });
+  if (isAdmin && isGrupo) visaoItems.push({ icon: Globe, label: "Visão Consolidada", path: "/dashboard-consolidado", badge: "Grupo", highlight: true, modulo: "dashboard_consolidado" });
+  if (isAdmin) visaoItems.push({ icon: Gauge, label: "Dashboard Gerencial", path: "/dashboard-gerencial", modulo: "dashboard_gerencial" });
+  if (isAdmin) visaoItems.push({ icon: Target, label: "Metas & Projeção", path: "/metas", badge: "Novo", highlight: true, modulo: "metas" });
   groups.push({ label: "Visão Geral", items: visaoItems });
 
   const opItems: MenuItem[] = [];
-  if (!isBalconista) opItems.push({ icon: ScrollText, label: "Comandas", path: "/comandas" });
-  if (isAdmin || isBalconista) opItems.push({ icon: BellRing, label: "Central do Balcão", path: "/central-balcao" });
-  if (!isBalconista) opItems.push({ icon: Flame, label: "Painel de Produção", path: "/producao" });
-  opItems.push({ icon: Banknote, label: "Caixa", path: "/caixa" });
+  if (!isBalconista) opItems.push({ icon: ScrollText, label: "Comandas", path: "/comandas", modulo: "comandas" });
+  if (isAdmin || isBalconista) opItems.push({ icon: BellRing, label: "Central do Balcão", path: "/central-balcao", modulo: "central_balcao" });
+  if (!isBalconista) opItems.push({ icon: Flame, label: "Painel de Produção", path: "/producao", modulo: "comandas" });
+  opItems.push({ icon: Banknote, label: "Caixa", path: "/caixa", modulo: "caixa" });
   if (opItems.length > 0) groups.push({ label: "Operações", items: opItems });
 
-  if (isAdmin) groups.push({ label: "Cardápio", items: [{ icon: UtensilsCrossed, label: "Cardápio", path: "/cardapio" }] });
+  if (isAdmin) groups.push({ label: "Cardápio", items: [{ icon: UtensilsCrossed, label: "Cardápio", path: "/cardapio", modulo: "cardapio" }] });
 
   const finItems: MenuItem[] = [];
-  if (isAdmin) finItems.push({ icon: PiggyBank, label: "Gestão de Gastos", path: "/gastos-financeiros" });
-  if (isAdmin) finItems.push({ icon: BarChart2, label: "DRE", path: "/dre" });
-  if (isAdmin) finItems.push({ icon: LineChart, label: "Relatórios", path: "/relatorios" });
+  if (isAdmin) finItems.push({ icon: PiggyBank, label: "Gestão de Gastos", path: "/gastos-financeiros", modulo: "gastos" });
+  if (isAdmin) finItems.push({ icon: BarChart2, label: "DRE", path: "/dre", modulo: "dre" });
+  if (isAdmin) finItems.push({ icon: LineChart, label: "Relatórios", path: "/relatorios", modulo: "relatorios_basicos" });
   if (finItems.length > 0) groups.push({ label: "Financeiro", items: finItems });
 
   const estItems: MenuItem[] = [];
-  if (isAdmin) estItems.push({ icon: PackageSearch, label: "Estoque", path: "/estoque" });
-  if (isAdmin) estItems.push({ icon: Boxes, label: "Insumos", path: "/insumos" });
-  if (isAdmin) estItems.push({ icon: FlaskConical, label: "Preparos", path: "/preparos" });
+  if (isAdmin) estItems.push({ icon: PackageSearch, label: "Estoque", path: "/estoque", modulo: "estoque" });
+  if (isAdmin) estItems.push({ icon: Boxes, label: "Insumos", path: "/insumos", modulo: "insumos" });
+  if (isAdmin) estItems.push({ icon: FlaskConical, label: "Preparos", path: "/preparos", modulo: "preparos" });
   if (estItems.length > 0) groups.push({ label: "Estoque & Produção", items: estItems });
 
-  if (isAdmin) groups.push({ label: "Sistema", items: [{ icon: SlidersHorizontal, label: "Configurações", path: "/configuracoes" }] });
+  if (isAdmin) groups.push({ label: "Sistema", items: [{ icon: SlidersHorizontal, label: "Configurações", path: "/configuracoes", modulo: "configuracoes" }] });
 
   return (
     <div className="flex flex-col h-full bg-[#09090b] text-zinc-100">
@@ -295,6 +358,21 @@ function SidebarContent({
         )}
       </div>
 
+      {/* Plan badge */}
+      {!collapsed && plano && (
+        <div className="px-4 mb-3">
+          <div className={cn(
+            "flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold",
+            plano.nome === "Business" ? "bg-amber-400/10 text-amber-400" :
+            plano.nome === "Profissional" ? "bg-blue-400/10 text-blue-400" :
+            "bg-zinc-800 text-zinc-400"
+          )}>
+            <Sparkles className="h-3 w-3" />
+            Plano {plano.nome}
+          </div>
+        </div>
+      )}
+
       {/* Navigation */}
       <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6">
         {(isGrupo || isAdmin) && (
@@ -303,20 +381,36 @@ function SidebarContent({
           </div>
         )}
 
-        {groups.map(group => (
-          <div key={group.label}>
-            {!collapsed && (
-              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-3 mb-2">
-                {group.label}
-              </p>
-            )}
-            <div className="space-y-1">
-              {group.items.map(item => (
-                <SidebarItem key={item.path} {...item} collapsed={collapsed} onClick={onNavigate} />
-              ))}
+        {groups.map(group => {
+          // Filter: only show groups that have at least one visible item
+          const visibleItems = group.items;
+          if (visibleItems.length === 0) return null;
+          
+          return (
+            <div key={group.label}>
+              {!collapsed && (
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-3 mb-2">
+                  {group.label}
+                </p>
+              )}
+              <div className="space-y-1">
+                {visibleItems.map(item => {
+                  const locked = item.modulo ? !temAcesso(item.modulo) : false;
+                  return (
+                    <SidebarItem
+                      key={item.path}
+                      {...item}
+                      collapsed={collapsed}
+                      onClick={onNavigate}
+                      locked={locked}
+                      onLockedClick={() => setUpgradeModal(item.label)}
+                    />
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Footer */}
@@ -346,6 +440,13 @@ function SidebarContent({
           </div>
         )}
       </div>
+
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        open={!!upgradeModal}
+        onClose={() => setUpgradeModal(null)}
+        moduloLabel={upgradeModal ?? ""}
+      />
     </div>
   );
 }

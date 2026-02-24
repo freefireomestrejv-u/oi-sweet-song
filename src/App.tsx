@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { PermissoesProvider } from "@/hooks/usePermissoes";
 import { UnidadesProvider } from "@/hooks/useUnidades";
+import { PlanoProvider } from "@/hooks/usePlano";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import Login from "./pages/Login";
@@ -64,6 +65,7 @@ const App = () => (
         <AuthProvider>
           <PermissoesProvider>
             <UnidadesProvider>
+            <PlanoProvider>
               <Routes>
                 {/* ── Pages without sidebar ── */}
                 <Route path="/landing" element={<LandingPage />} />
@@ -96,6 +98,7 @@ const App = () => (
                 <Route path="/dre" element={<ProtectedRoute><AppLayout><DRE /></AppLayout></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+            </PlanoProvider>
             </UnidadesProvider>
           </PermissoesProvider>
         </AuthProvider>
