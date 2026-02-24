@@ -135,7 +135,7 @@ function Navbar() {
 function Hero() {
   const navigate = useNavigate();
   return (
-    <section className="relative pt-36 sm:pt-48 pb-20 md:pt-52 md:pb-40 overflow-hidden bg-black flex flex-col items-center min-h-screen px-6">
+    <section className="relative pt-48 sm:pt-48 pb-20 md:pt-52 md:pb-40 overflow-hidden bg-black flex flex-col items-center min-h-screen px-6">
       {/* Background */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-40 overflow-hidden">
         <div
@@ -145,10 +145,21 @@ function Hero() {
         <div className="absolute inset-0 bg-gradient-to-b from-black via-black/80 to-[#0a0a0a]" />
       </div>
 
-      {/* Arco SVG */}
-      <div className="absolute top-[12%] sm:top-[15%] left-1/2 -translate-x-1/2 w-full max-w-5xl z-10 pointer-events-none overflow-visible">
+      {/* Arco SVG animado */}
+      <div className="absolute top-[8%] sm:top-[15%] left-1/2 -translate-x-1/2 w-full max-w-5xl z-10 pointer-events-none overflow-visible">
         <svg viewBox="0 0 1000 400" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full opacity-50 sm:opacity-70 filter blur-[0.5px]">
-          <path d="M50 350C50 150 300 50 500 50C700 50 950 150 950 350" stroke="url(#glowGradient)" strokeWidth="4" strokeLinecap="round" />
+          <style>{`
+            @keyframes drawArc {
+              0% { stroke-dashoffset: 1600; }
+              100% { stroke-dashoffset: 0; }
+            }
+            .arc-path {
+              stroke-dasharray: 1600;
+              stroke-dashoffset: 1600;
+              animation: drawArc 2s ease-out 0.3s forwards;
+            }
+          `}</style>
+          <path className="arc-path" d="M50 350C50 150 300 50 500 50C700 50 950 150 950 350" stroke="url(#glowGradient)" strokeWidth="4" strokeLinecap="round" />
           <defs>
             <linearGradient id="glowGradient" x1="500" y1="50" x2="500" y2="350" gradientUnits="userSpaceOnUse">
               <stop stopColor="#a3e635" />
