@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { ScrollReveal, ScrollRevealGroup } from "@/components/ScrollReveal";
 import { WordReveal } from "@/components/WordReveal";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { motion, useInView } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
   ChefHat, BarChart3, Package, CreditCard, Users, MapPin,
@@ -418,34 +419,122 @@ function FeaturesGrid() {
 
         <div className="space-y-32">
           {sections.map((section, idx) => (
-            <ScrollRevealGroup key={idx}>
-            <div>
-              <div className="flex items-center justify-center gap-6 mb-16">
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent to-white/10" />
-                <h3 className="text-xs font-black text-white uppercase tracking-[0.3em] px-8 py-3 border border-white/10 rounded-full bg-white/[0.02] whitespace-nowrap">
-                  {section.cat}
-                </h3>
-                <div className="h-px flex-1 bg-gradient-to-l from-transparent to-white/10" />
-              </div>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                {section.features.map((f, i) => (
-                  <ScrollReveal key={i} delay={i * 0.08}>
-                  <GlassCard className="p-10 group h-full hover:border-[#a3e635]/30">
-                    <div className="mb-10 flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-white/[0.03] border border-white/10 group-hover:bg-[#a3e635] group-hover:text-black transition-all duration-500">
-                      <f.icon size={28} />
-                    </div>
-                    <h3 className="text-lg font-black text-white mb-4 tracking-tight group-hover:text-[#a3e635] transition-colors">{f.title}</h3>
-                    <p className="text-sm font-medium text-zinc-500 leading-relaxed group-hover:text-zinc-400 transition-colors">{f.desc}</p>
-                  </GlassCard>
-                  </ScrollReveal>
-                ))}
-              </div>
-            </div>
-            </ScrollRevealGroup>
+            <FeatureSection key={idx} section={section} />
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+function FeatureSection({ section }: { section: { cat: string; features: { title: string; desc: string; icon: any }[] } }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(sectionRef, { once: false, amount: 0.2 });
+  const [litIndex, setLitIndex] = useState(-1);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  // Mobile: cascade on scroll into view
+  useEffect(() => {
+    if (!isMobile) return;
+    if (isInView) {
+      setLitIndex(-1);
+      const timers: NodeJS.Timeout[] = [];
+      section.features.forEach((_, i) => {
+        timers.push(setTimeout(() => setLitIndex(i), (i + 1) * 250));
+      });
+      return () => timers.forEach(clearTimeout);
+    } else {
+      setLitIndex(-1);
+    }
+  }, [isInView, isMobile, section.features]);
+
+  // Desktop: cascade on hover over section
+  const hoverTimers = useRef<NodeJS.Timeout[]>([]);
+
+  const handleSectionEnter = useCallback(() => {
+    if (isMobile) return;
+    hoverTimers.current.forEach(clearTimeout);
+    hoverTimers.current = [];
+    setHoveredIndex(-1);
+    section.features.forEach((_, i) => {
+      hoverTimers.current.push(
+        setTimeout(() => setHoveredIndex(i), (i + 1) * 200)
+      );
+    });
+  }, [isMobile, section.features]);
+
+  const handleSectionLeave = useCallback(() => {
+    if (isMobile) return;
+    hoverTimers.current.forEach(clearTimeout);
+    hoverTimers.current = [];
+    setHoveredIndex(-1);
+  }, [isMobile]);
+
+  const isLit = (i: number) => {
+    if (isMobile) return i <= litIndex;
+    return hoveredIndex !== null && i <= hoveredIndex;
+  };
+
+  return (
+    <ScrollRevealGroup>
+    <div
+      ref={sectionRef}
+      onMouseEnter={handleSectionEnter}
+      onMouseLeave={handleSectionLeave}
+    >
+      <div className="flex items-center justify-center gap-6 mb-16">
+        <div className="h-px flex-1 bg-gradient-to-r from-transparent to-white/10" />
+        <h3 className="text-xs font-black text-white uppercase tracking-[0.3em] px-8 py-3 border border-white/10 rounded-full bg-white/[0.02] whitespace-nowrap">
+          {section.cat}
+        </h3>
+        <div className="h-px flex-1 bg-gradient-to-l from-transparent to-white/10" />
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {section.features.map((f, i) => {
+          const lit = isLit(i);
+          return (
+            <ScrollReveal key={i} delay={i * 0.08}>
+            <div
+              className={`
+                relative rounded-[2.5rem] border overflow-hidden p-10 h-full
+                transition-all duration-500 ease-out
+                ${lit
+                  ? "border-[#a3e635]/40 bg-[#0a0a0a]/90 shadow-[0_0_40px_rgba(163,230,53,0.12)]"
+                  : "border-white/5 bg-[#0a0a0a]/50 backdrop-blur-md"
+                }
+              `}
+            >
+              <div className={`
+                mb-10 flex h-16 w-16 items-center justify-center rounded-[1.5rem] border
+                transition-all duration-500 ease-out
+                ${lit
+                  ? "bg-[#a3e635] text-black border-[#a3e635]/50"
+                  : "bg-white/[0.03] border-white/10 text-white"
+                }
+              `}>
+                <f.icon size={28} />
+              </div>
+              <h3 className={`text-lg font-black mb-4 tracking-tight transition-colors duration-500 ${lit ? "text-[#a3e635]" : "text-white"}`}>
+                {f.title}
+              </h3>
+              <p className={`text-sm font-medium leading-relaxed transition-colors duration-500 ${lit ? "text-zinc-400" : "text-zinc-500"}`}>
+                {f.desc}
+              </p>
+            </div>
+            </ScrollReveal>
+          );
+        })}
+      </div>
+    </div>
+    </ScrollRevealGroup>
   );
 }
 
