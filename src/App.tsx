@@ -51,7 +51,7 @@ function HomeRedirect() {
       </div>
     );
   }
-  if (!usuario) return <Navigate to="/login" replace />;
+  if (!usuario) return <LandingPage />;
   return <Dashboard />;
 }
 
@@ -80,7 +80,8 @@ const App = () => (
                 <Route path="/central-balcao" element={<ProtectedRoute><CentralBalcao /></ProtectedRoute>} />
 
                 {/* ── Pages with sidebar ── */}
-                <Route path="/" element={<ProtectedRoute><AppLayout><HomeRedirect /></AppLayout></ProtectedRoute>} />
+                <Route path="/" element={<HomeRedirect />} />
+                <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
                 <Route path="/dashboard-consolidado" element={<ProtectedRoute><AppLayout><DashboardConsolidado /></AppLayout></ProtectedRoute>} />
                 <Route path="/cardapio" element={<ProtectedRoute><AppLayout><Cardapio /></AppLayout></ProtectedRoute>} />
                 <Route path="/comandas" element={<ProtectedRoute><AppLayout><Comandas /></AppLayout></ProtectedRoute>} />
