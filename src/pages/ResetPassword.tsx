@@ -12,21 +12,42 @@ export default function ResetPassword() {
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [tokenExpired, setTokenExpired] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "TOKEN_REFRESHED") return;
-      // If no recovery session detected after URL parse, token is likely expired
-    });
-
     // Check URL hash for error
     const hash = window.location.hash;
     if (hash.includes("error_description") || hash.includes("error=")) {
       setTokenExpired(true);
+      return;
     }
 
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setSessionReady(true);
+      }
+    });
+
+    // Also check if we already have a session (user clicked link and session was established)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setSessionReady(true);
+      }
+    });
+
+    // Timeout: if no recovery session after 5 seconds, show expired
+    const timeout = setTimeout(() => {
+      setSessionReady((ready) => {
+        if (!ready) setTokenExpired(true);
+        return ready;
+      });
+    }, 5000);
+
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(timeout);
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -71,6 +92,11 @@ export default function ResetPassword() {
               <Link to="/login">
                 <Button variant="outline">Solicitar novo link</Button>
               </Link>
+            </div>
+          ) : !sessionReady ? (
+            <div className="flex flex-col items-center gap-4 text-center">
+              <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm text-muted-foreground">Verificando link...</p>
             </div>
           ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
