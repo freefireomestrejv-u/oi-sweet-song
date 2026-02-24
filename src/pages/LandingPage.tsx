@@ -215,13 +215,9 @@ function Hero() {
 
         <ScrollReveal delay={0.4}>
         <div className="w-full max-w-5xl mx-auto relative cursor-pointer group" onClick={() => setLightboxOpen(true)}>
-          {/* Glowing border lines */}
-          <div className="absolute -inset-[1px] rounded-t-[2rem] sm:rounded-t-[3.5rem] pointer-events-none z-10 overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#a3e635] shadow-[0_0_15px_rgba(163,230,53,0.6),0_0_40px_rgba(163,230,53,0.3)]" />
-            <div className="absolute top-0 left-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
-            <div className="absolute top-0 right-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
-            <div className="absolute top-0 left-0 w-20 h-20 bg-[#a3e635]/15 blur-2xl rounded-full" />
-            <div className="absolute top-0 right-0 w-20 h-20 bg-[#a3e635]/15 blur-2xl rounded-full" />
+          {/* White glow behind dashboard - top focused */}
+          <div className="absolute -inset-4 rounded-t-[3rem] sm:rounded-t-[4.5rem] pointer-events-none z-0">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-[120px] bg-white/[0.07] blur-[80px] rounded-full" />
           </div>
 
           {/* Hover hint */}
@@ -232,7 +228,7 @@ function Hero() {
             </div>
           </div>
 
-          <div className="rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden border border-white/10 bg-[#0e0e0e] shadow-[0_0_100px_rgba(163,230,53,0.05)]">
+          <div className="relative z-[1] rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden bg-[#0e0e0e] shadow-[0_0_100px_rgba(255,255,255,0.03)]">
             <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-5 border-b border-white/5 bg-[#0e0e0e]">
               <div className="flex gap-2.5 shrink-0">
                 <div className="w-3 h-3 rounded-full bg-white/10" />
@@ -322,7 +318,10 @@ function SocialProof() {
   ];
 
   return (
-    <section className="border-y border-white/5 bg-[#141414]/50 py-16">
+    <section className="relative border-y border-white/5 bg-[#141414]/50 py-16 overflow-hidden">
+      {/* White glow top & bottom */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60%] h-[60px] bg-white/[0.04] blur-[60px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-[60px] bg-white/[0.04] blur-[60px] rounded-full pointer-events-none" />
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {stats.map((s, i) => (
@@ -979,7 +978,7 @@ function FinalCTA() {
              <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
                Comece agora e tenha o controle total da sua operação. 7 dias de garantia, cancele quando quiser.
              </p>
-             <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="px-12 gap-2">
+             <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="px-12 gap-2 whitespace-nowrap">
                Criar Minha Conta <ArrowRight size={20} />
              </ButtonPremium>
              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600 mt-6">
