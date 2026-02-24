@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { ScrollLine } from "@/components/ScrollLine";
 import dashboardReal from "@/assets/dashboard-real.png";
 import { ScrollReveal, ScrollRevealGroup } from "@/components/ScrollReveal";
 import { WordReveal } from "@/components/WordReveal";
@@ -1029,7 +1030,8 @@ function Footer() {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-black text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] overflow-x-hidden">
+    <div className="relative min-h-screen bg-black text-zinc-200 font-sans selection:bg-[#a3e635]/30 selection:text-[#a3e635] overflow-x-hidden">
+      <ScrollLine />
       <Navbar />
       <Hero />
       <BrandsMarquee />
