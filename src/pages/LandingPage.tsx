@@ -92,7 +92,7 @@ function Navbar() {
     <nav className="fixed top-6 inset-x-0 z-50 px-4 sm:px-6 flex justify-center">
       <div className={`flex w-full max-w-5xl items-center justify-between px-6 py-3 rounded-full border transition-all duration-500 ${scrolled ? "bg-black/60 backdrop-blur-2xl border-white/10 shadow-2xl" : "bg-white/[0.03] backdrop-blur-md border-white/5"}`}>
         <span className="text-xl font-black tracking-tighter flex items-center gap-2">
-          <img src="/logo-vaibly.png" alt="Vaibly" className="w-7 h-7 object-contain" />
+          <img src="/logo-vaibly.png" alt="Vaibly" className="w-7 h-7 object-contain" width={28} height={28} loading="eager" />
           <span className="text-white">Vaibly</span>
         </span>
 
@@ -141,7 +141,7 @@ function Hero() {
       <div className="absolute inset-0 z-0 pointer-events-none opacity-40 overflow-hidden">
         <div
           className="w-full h-full bg-cover bg-center grayscale mix-blend-overlay scale-110"
-          style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1550966841-3ee390457e72?q=80&w=2070&auto=format&fit=crop")' }}
+          style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1550966841-3ee390457e72?q=80&w=1080&auto=format&fit=crop")' }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black via-black/80 to-[#0a0a0a]" />
       </div>
@@ -232,6 +232,10 @@ function Hero() {
               alt="Dashboard real do Vaibly mostrando faturamento, lucro líquido e métricas"
               className="w-full h-auto block"
               loading="eager"
+              fetchPriority="high"
+              width={1366}
+              height={768}
+              decoding="async"
             />
           </div>
         </div>
@@ -959,7 +963,7 @@ function Footer() {
         <h2 className="text-6xl sm:text-[10rem] font-black text-white/[0.03] tracking-tighter leading-none select-none mb-16">VAIBLY</h2>
 
         <span className="text-2xl font-black tracking-tighter flex items-center gap-2 mb-4">
-          <img src="/logo-vaibly.png" alt="Vaibly" className="w-6 h-6 object-contain" />
+          <img src="/logo-vaibly.png" alt="Vaibly" className="w-6 h-6 object-contain" width={24} height={24} loading="lazy" />
           <span className="text-white">Vaibly</span>
         </span>
 
