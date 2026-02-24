@@ -39,6 +39,7 @@ import PremiumLoader from "@/components/PremiumLoader";
 import DRE from "./pages/DRE";
 import VendasRapidas from "./pages/VendasRapidas";
 import PagamentoSucesso from "./pages/PagamentoSucesso";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 const queryClient = new QueryClient();
 
@@ -108,6 +109,7 @@ const App = () => (
           </PermissoesProvider>
         </AuthProvider>
       </BrowserRouter>
+      <SpeedInsights />
     </TooltipProvider>
   </QueryClientProvider>
 );
