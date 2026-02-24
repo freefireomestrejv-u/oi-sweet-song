@@ -137,9 +137,8 @@ Deno.serve(async (req) => {
     );
 
     // Validate user
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(token);
-    if (claimsErr || !claimsData?.claims) {
+    const { data: { user }, error: userErr } = await supabase.auth.getUser();
+    if (userErr || !user) {
       return new Response(JSON.stringify({ error: "Não autorizado" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -199,8 +198,6 @@ Deno.serve(async (req) => {
 
     const products = allProducts.filter((p) => prodWithFicha.has(p.id));
     console.log("piData:", piData?.length, "ppData:", ppData?.length, "products w/ ficha:", products.length);
-    console.log("insumosMap:", JSON.stringify(insumosMap));
-    console.log("preparosMap:", JSON.stringify(preparosMap));
     if (products.length === 0) {
       return jsonOk({ error: "Nenhum produto com ficha técnica encontrado." });
     }

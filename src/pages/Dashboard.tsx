@@ -318,19 +318,33 @@ export default function Dashboard() {
 
   const isAdmin = usuario.tipo === "admin";
   const hoje = new Date();
-  const inicioMes = startOfMonth(hoje);
-  const fimMes = endOfMonth(hoje);
-  const diasPassados = differenceInDays(hoje, inicioMes) + 1;
-  const totalDias = differenceInDays(fimMes, inicioMes) + 1;
+
+  // Calcular datas do ciclo para projeção (mesma lógica do fetchFinanceiro)
+  const dia = diaFechamento ?? 1;
+  let inicioCicloCalc: Date, fimCicloCalc: Date;
+  if (dia === 1) {
+    inicioCicloCalc = startOfMonth(hoje);
+    fimCicloCalc = endOfMonth(hoje);
+  } else {
+    const fechamentoEsteMes = new Date(hoje.getFullYear(), hoje.getMonth(), dia);
+    if (hoje < fechamentoEsteMes) {
+      inicioCicloCalc = new Date(hoje.getFullYear(), hoje.getMonth() - 1, dia);
+      fimCicloCalc = new Date(fechamentoEsteMes.getTime() - 1);
+    } else {
+      inicioCicloCalc = fechamentoEsteMes;
+      const proximoFechamento = new Date(hoje.getFullYear(), hoje.getMonth() + 1, dia);
+      fimCicloCalc = new Date(proximoFechamento.getTime() - 1);
+    }
+  }
+
+  const diasPassados = differenceInDays(hoje, inicioCicloCalc) + 1;
+  const totalDias = differenceInDays(fimCicloCalc, inicioCicloCalc) + 1;
   const projecao = diasPassados > 0 ? (realizado.faturamento / diasPassados) * totalDias : 0;
   const pctMeta = metaMensal ? Math.min((realizado.faturamento / metaMensal.valor_meta) * 100, 100) : null;
   const mesNome = format(hoje, "MMMM", { locale: ptBR });
 
   const calcFimCiclo = () => {
-    if (!diaFechamento) return fimMes;
-    const fechamentoEsteMes = new Date(hoje.getFullYear(), hoje.getMonth(), diaFechamento);
-    if (hoje <= fechamentoEsteMes) return fechamentoEsteMes;
-    return new Date(hoje.getFullYear(), hoje.getMonth() + 1, diaFechamento);
+    return fimCicloCalc;
   };
   const diasRestantes = differenceInDays(calcFimCiclo(), hoje);
 

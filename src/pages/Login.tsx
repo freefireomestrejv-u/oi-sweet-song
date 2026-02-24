@@ -183,7 +183,7 @@ export default function Login() {
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Não tem conta?{" "}
             <Link to="/cadastro" className="font-semibold text-primary hover:underline underline-offset-4 transition-colors">
-              Criar conta gratuita
+              Assine agora
             </Link>
           </p>
         </div>
