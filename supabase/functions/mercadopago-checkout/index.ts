@@ -16,10 +16,10 @@ serve(async (req) => {
     const MP_ACCESS_TOKEN = Deno.env.get("MERCADOPAGO_ACCESS_TOKEN");
     if (!MP_ACCESS_TOKEN) throw new Error("MERCADOPAGO_ACCESS_TOKEN not configured");
 
-    const { plano_id, periodo, email, estabelecimento_id, success_url, failure_url } = await req.json();
+    const { plano_id, periodo, email } = await req.json();
 
-    if (!plano_id || !email || !estabelecimento_id) {
-      return new Response(JSON.stringify({ error: "Missing required fields" }), {
+    if (!plano_id || !email) {
+      return new Response(JSON.stringify({ error: "Missing required fields: plano_id, email" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -44,10 +44,19 @@ serve(async (req) => {
       });
     }
 
+    // Check if user already exists
+    const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
+    const userExists = existingUsers?.users?.some((u) => u.email === email);
+    if (userExists) {
+      return new Response(JSON.stringify({ error: "Este e-mail já possui uma conta. Faça login." }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Calculate price based on period
     const isAnual = periodo === "anual";
     const precoMensal = plano.preco_mensal;
-    // Annual: 20% discount, charged as 12 months upfront
     const valorTotal = isAnual ? Math.round(precoMensal * 12 * 0.8) : precoMensal;
     const descricao = isAnual
       ? `Vaibly ${plano.nome} — Plano Anual`
@@ -69,17 +78,15 @@ serve(async (req) => {
             currency_id: "BRL",
           },
         ],
-        payer: {
-          email,
-        },
+        payer: { email },
         back_urls: {
-          success: success_url || "https://oi-sweet-song.lovable.app/pagamento-sucesso",
-          failure: failure_url || "https://oi-sweet-song.lovable.app/landing#planos",
-          pending: success_url || "https://oi-sweet-song.lovable.app/pagamento-sucesso",
+          success: "https://oi-sweet-song.lovable.app/pagamento-sucesso",
+          failure: "https://oi-sweet-song.lovable.app/landing#planos",
+          pending: "https://oi-sweet-song.lovable.app/pagamento-sucesso",
         },
         auto_return: "approved",
         external_reference: JSON.stringify({
-          estabelecimento_id,
+          email,
           plano_id,
           periodo: isAnual ? "anual" : "mensal",
         }),
