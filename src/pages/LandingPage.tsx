@@ -894,6 +894,50 @@ export default function LandingPage() {
       <ProblemSolution />
       <FeaturesGrid />
       <HowItWorks />
+
+      {/* ── Garantia 7 dias ── */}
+      <section className="py-20 sm:py-28 px-6 bg-black relative overflow-hidden">
+        <div className="mx-auto max-w-4xl">
+          <CardOS variant="green" className="relative p-8 sm:p-12 lg:p-16 text-center">
+            {/* Decorative elements */}
+            <div className="absolute top-4 right-4 sm:top-8 sm:right-8 w-20 h-20 sm:w-28 sm:h-28 rounded-full border-4 border-zinc-950/10 flex items-center justify-center">
+              <span className="text-3xl sm:text-5xl font-black text-zinc-950/20">7</span>
+            </div>
+            <div className="absolute bottom-4 left-4 sm:bottom-8 sm:left-8 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-zinc-950/10 flex items-center justify-center">
+              <Lock size={20} className="text-zinc-950/40" />
+            </div>
+
+            <div className="relative z-10 flex flex-col items-center gap-6">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-zinc-950 flex items-center justify-center shadow-xl">
+                <Check size={32} className="text-[#a3e635]" />
+              </div>
+
+              <h3 className="text-2xl sm:text-4xl lg:text-5xl font-black text-zinc-950 tracking-tighter leading-tight">
+                7 dias de garantia total
+              </h3>
+
+              <p className="text-base sm:text-lg text-zinc-950/70 font-medium max-w-xl leading-relaxed">
+                Independente do plano escolhido. Suporte 24h para qualquer dúvida ou problema. Se não ficar satisfeito,{" "}
+                <span className="font-black text-zinc-950">100% do dinheiro devolvido</span>. Sem burocracia.
+              </p>
+
+              <div className="flex flex-wrap justify-center gap-4 mt-4">
+                {[
+                  { icon: HelpCircle, text: "Suporte 24 horas" },
+                  { icon: DollarSign, text: "Reembolso integral" },
+                  { icon: Zap, text: "Sem burocracia" },
+                ].map((item) => (
+                  <div key={item.text} className="flex items-center gap-2 bg-zinc-950/10 rounded-full px-5 py-2.5">
+                    <item.icon size={16} className="text-zinc-950/60" />
+                    <span className="text-xs font-black uppercase tracking-wider text-zinc-950/80">{item.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardOS>
+        </div>
+      </section>
+
       <Pricing />
       <Testimonials />
       <FAQ />
