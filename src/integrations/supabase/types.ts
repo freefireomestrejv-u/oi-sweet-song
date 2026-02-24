@@ -1877,6 +1877,106 @@ export type Database = {
           },
         ]
       }
+      venda_rapida_itens: {
+        Row: {
+          id: string
+          nome_produto: string
+          preco_unitario: number
+          produto_id: string
+          quantidade: number
+          subtotal: number
+          venda_rapida_id: string
+        }
+        Insert: {
+          id?: string
+          nome_produto: string
+          preco_unitario: number
+          produto_id: string
+          quantidade?: number
+          subtotal: number
+          venda_rapida_id: string
+        }
+        Update: {
+          id?: string
+          nome_produto?: string
+          preco_unitario?: number
+          produto_id?: string
+          quantidade?: number
+          subtotal?: number
+          venda_rapida_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venda_rapida_itens_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venda_rapida_itens_venda_rapida_id_fkey"
+            columns: ["venda_rapida_id"]
+            isOneToOne: false
+            referencedRelation: "vendas_rapidas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendas_rapidas: {
+        Row: {
+          caixa_id: string | null
+          created_at: string
+          estabelecimento_id: string
+          forma_pagamento: string
+          id: string
+          observacoes: string | null
+          registrado_por: string
+          valor_total: number
+        }
+        Insert: {
+          caixa_id?: string | null
+          created_at?: string
+          estabelecimento_id: string
+          forma_pagamento?: string
+          id?: string
+          observacoes?: string | null
+          registrado_por: string
+          valor_total?: number
+        }
+        Update: {
+          caixa_id?: string | null
+          created_at?: string
+          estabelecimento_id?: string
+          forma_pagamento?: string
+          id?: string
+          observacoes?: string | null
+          registrado_por?: string
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendas_rapidas_caixa_id_fkey"
+            columns: ["caixa_id"]
+            isOneToOne: false
+            referencedRelation: "caixas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendas_rapidas_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: false
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendas_rapidas_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

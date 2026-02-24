@@ -7,7 +7,7 @@ import {
   ScrollText, BellRing, Flame, Banknote,
   UtensilsCrossed, PiggyBank, LineChart,
   PackageSearch, Boxes, FlaskConical,
-  SlidersHorizontal, Store, Plus, Check, Loader2, Globe, Lock, Sparkles,
+  SlidersHorizontal, Store, Plus, Check, Loader2, Globe, Lock, Sparkles, Receipt,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnidades } from "@/hooks/useUnidades";
@@ -309,6 +309,7 @@ function SidebarContent({
   if (!isBalconista) opItems.push({ icon: ScrollText, label: "Comandas", path: "/comandas", modulo: "comandas" });
   if (isAdmin || isBalconista) opItems.push({ icon: BellRing, label: "Central do Balcão", path: "/central-balcao", modulo: "central_balcao" });
   if (!isBalconista) opItems.push({ icon: Flame, label: "Painel de Produção", path: "/producao", modulo: "comandas" });
+  if (!isBalconista) opItems.push({ icon: Receipt, label: "Venda Rápida", path: "/vendas-rapidas", modulo: "vendas_rapidas" });
   opItems.push({ icon: Banknote, label: "Caixa", path: "/caixa", modulo: "caixa" });
   if (opItems.length > 0) groups.push({ label: "Operações", items: opItems });
 

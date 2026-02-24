@@ -37,6 +37,7 @@ import LandingPage from "./pages/LandingPage";
 import ResetPassword from "./pages/ResetPassword";
 import PremiumLoader from "@/components/PremiumLoader";
 import DRE from "./pages/DRE";
+import VendasRapidas from "./pages/VendasRapidas";
 
 const queryClient = new QueryClient();
 
@@ -96,6 +97,7 @@ const App = () => (
                 <Route path="/mix-ideal" element={<ProtectedRoute><AppLayout><MixIdeal /></AppLayout></ProtectedRoute>} />
                 <Route path="/metas" element={<ProtectedRoute><AppLayout><Metas /></AppLayout></ProtectedRoute>} />
                 <Route path="/dre" element={<ProtectedRoute><AppLayout><DRE /></AppLayout></ProtectedRoute>} />
+                <Route path="/vendas-rapidas" element={<ProtectedRoute><AppLayout><VendasRapidas /></AppLayout></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </PlanoProvider>
