@@ -50,6 +50,8 @@ const ButtonPremium = ({ children, variant = "primary", size = "default", classN
   };
   return (
     <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
+      {/* Shimmer effect */}
+      <span className="absolute inset-0 -translate-x-full animate-[shimmer_3s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
       <span className="relative z-10 flex items-center justify-center gap-2">{children}</span>
     </button>
   );
@@ -109,7 +111,7 @@ function Navbar() {
             Entrar
           </ButtonPremium>
           <ButtonPremium size="sm" onClick={() => navigate("/cadastro")} className="bg-[#a3e635] text-black px-6">
-            Criar Conta
+            Começar Agora
           </ButtonPremium>
           <button className="md:hidden text-white ml-2" onClick={() => setOpen(!open)}>
             {open ? <X size={20} /> : <Menu size={20} />}
@@ -146,6 +148,9 @@ function Hero() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black via-black/80 to-[#0a0a0a]" />
       </div>
+
+      {/* Ambient diagonal light from top-left */}
+      <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-[radial-gradient(ellipse_at_top_left,rgba(163,230,53,0.08)_0%,transparent_70%)] pointer-events-none z-[1] rotate-[-15deg] -translate-x-[10%] -translate-y-[10%]" />
 
       {/* Arco SVG animado */}
       <div className="absolute top-[18%] sm:top-[20%] left-1/2 -translate-x-1/2 w-full max-w-5xl z-10 pointer-events-none overflow-visible">
@@ -284,6 +289,7 @@ function BrandsMarquee() {
       <style>{`
         @keyframes marquee { 0% { transform: translateX(0%); } 100% { transform: translateX(-100%); } }
         .animate-marquee { display: flex; min-width: 100%; animation: marquee 35s linear infinite; }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
       `}</style>
       <div className="absolute inset-y-0 left-0 w-20 sm:w-64 bg-gradient-to-r from-black to-transparent z-10 pointer-events-none" />
       <div className="absolute inset-y-0 right-0 w-20 sm:w-64 bg-gradient-to-l from-black to-transparent z-10 pointer-events-none" />
