@@ -180,7 +180,7 @@ function Hero() {
       <div className="relative mx-auto max-w-5xl text-center z-20 flex flex-col items-center w-full">
         <ScrollReveal>
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#a3e635] mb-6 sm:mb-8 backdrop-blur-md">
-          O melhor sistema de gestão para o Setor Alimentício
+          O melhor sistema de gestão{" "}<br className="sm:hidden" />para o Setor Alimentício
         </div>
         </ScrollReveal>
 
@@ -555,7 +555,7 @@ function FeatureSection({ section }: { section: { cat: string; features: { title
 
 function HowItWorks() {
   const steps = [
-    { icon: Users, num: "01", title: "Crie sua conta", desc: "Cadastro rápido e gratuito. Em 2 minutos você já está dentro da plataforma." },
+    { icon: Zap, num: "01", title: "Desbloqueie seu acesso", desc: "Após desbloquear o acesso, todas as funções são liberadas instantaneamente." },
     { icon: Settings, num: "02", title: "Monte sua operação", desc: "Cadastre seu cardápio, insumos, equipe e configure o caixa do seu jeito." },
     { icon: Rocket, num: "03", title: "Comece a vender", desc: "Acompanhe tudo em tempo real, tome decisões com dados e veja o lucro crescer." },
   ];
@@ -589,6 +589,59 @@ function HowItWorks() {
             </ScrollReveal>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Multi-Dispositivo ─────────────────────────────────────────────────────────
+
+function MultiDevice() {
+  const devices = [
+    { icon: LayoutDashboard, title: "Computador", desc: "Gestão completa com visão ampla de todas as métricas e operações." },
+    { icon: UtensilsCrossed, title: "Tablet", desc: "Ideal para garçons, cozinha e balcão. Praticidade na operação." },
+    { icon: Users, title: "Celular", desc: "Acompanhe seu negócio de qualquer lugar, a qualquer momento." },
+  ];
+
+  return (
+    <section className="py-24 md:py-32 bg-black relative">
+      <div className="mx-auto max-w-7xl px-6">
+        <ScrollReveal>
+          <div className="text-center mb-20">
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Acesso ilimitado</p>
+            <WordReveal as="h2" text="Vários usuários, qualquer dispositivo" className="text-3xl sm:text-5xl font-black tracking-tighter text-white mb-4" />
+            <p className="text-sm text-zinc-500 font-medium max-w-xl mx-auto">
+              Toda a sua equipe pode acessar ao mesmo tempo — do computador, tablet ou celular. Sem limite de conexões simultâneas.
+            </p>
+          </div>
+        </ScrollReveal>
+
+        <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
+          {devices.map((d, i) => (
+            <ScrollReveal key={i} delay={i * 0.1}>
+              <GlassCard className="p-10 text-center h-full group">
+                <div className="mx-auto mb-8 flex h-20 w-20 items-center justify-center rounded-3xl border border-[#a3e635]/20 bg-[#a3e635]/10 group-hover:bg-[#a3e635] transition-colors duration-500">
+                  <d.icon size={32} className="text-[#a3e635] group-hover:text-zinc-950 transition-colors duration-500" />
+                </div>
+                <h3 className="text-lg font-black text-white mb-3 tracking-tight">{d.title}</h3>
+                <p className="text-sm font-medium text-zinc-500 leading-relaxed">{d.desc}</p>
+              </GlassCard>
+            </ScrollReveal>
+          ))}
+        </div>
+
+        <ScrollReveal delay={0.3}>
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
+            {["Sem limite de usuários simultâneos", "Funciona em qualquer navegador", "Dados sincronizados em tempo real"].map((t, i) => (
+              <div key={i} className="flex items-center gap-2 text-xs font-bold text-zinc-400">
+                <div className="w-5 h-5 rounded-lg bg-[#a3e635]/10 flex items-center justify-center">
+                  <Check size={11} className="text-[#a3e635]" />
+                </div>
+                {t}
+              </div>
+            ))}
+          </div>
+        </ScrollReveal>
       </div>
     </section>
   );
@@ -988,6 +1041,7 @@ export default function LandingPage() {
       <ProblemSolution />
       <FeaturesGrid />
       <HowItWorks />
+      <MultiDevice />
 
       {/* ── Garantia 7 dias ── */}
       <section className="py-20 sm:py-28 px-6 bg-black relative overflow-hidden">
