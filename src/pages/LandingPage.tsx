@@ -601,13 +601,21 @@ function Pricing() {
       <div className="mx-auto max-w-7xl text-center relative z-10">
         <div className="mb-24">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Preços simples e transparentes</p>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-12">Escolha o plano ideal para o seu negócio</h2>
-          <div className="inline-flex items-center gap-4 rounded-full border border-white/10 bg-black/50 p-2 pl-6 pr-2">
-            <span className={`text-[10px] font-black uppercase tracking-widest ${!annual ? "text-white" : "text-zinc-600"}`}>Mensal</span>
-            <SwitchOS checked={annual} onCheckedChange={setAnnual} />
-            <span className={`text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${annual ? "text-white" : "text-zinc-600"}`}>
-              Anual <span className="bg-[#a3e635] text-black px-3 py-1 rounded-full font-black text-[9px]">-20%</span>
-            </span>
+          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-6">Escolha seu plano</h2>
+          <p className="text-sm text-zinc-400 font-medium mb-10">Pague mensal ou anual com desconto especial</p>
+          <div className="inline-flex items-center rounded-full border border-white/10 bg-white/5 p-1">
+            <button
+              onClick={() => setAnnual(false)}
+              className={`px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${!annual ? "bg-[#a3e635] text-black shadow-[0_0_20px_rgba(163,230,53,0.3)]" : "text-zinc-400 hover:text-white"}`}
+            >
+              Mensal
+            </button>
+            <button
+              onClick={() => setAnnual(true)}
+              className={`px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-[0.15em] transition-all duration-300 flex items-center gap-2 ${annual ? "bg-[#a3e635] text-black shadow-[0_0_20px_rgba(163,230,53,0.3)]" : "text-zinc-400 hover:text-white"}`}
+            >
+              Anual <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${annual ? "bg-black/20 text-zinc-950" : "bg-[#a3e635]/20 text-[#a3e635]"}`}>-20%</span>
+            </button>
           </div>
         </div>
 
@@ -898,16 +906,8 @@ export default function LandingPage() {
       {/* ── Garantia 7 dias ── */}
       <section className="py-20 sm:py-28 px-6 bg-black relative overflow-hidden">
         <div className="mx-auto max-w-4xl">
-          <CardOS variant="green" className="relative p-8 sm:p-12 lg:p-16 text-center">
-            {/* Decorative elements */}
-            <div className="absolute top-4 right-4 sm:top-8 sm:right-8 w-20 h-20 sm:w-28 sm:h-28 rounded-full border-4 border-zinc-950/10 flex items-center justify-center">
-              <span className="text-3xl sm:text-5xl font-black text-zinc-950/20">7</span>
-            </div>
-            <div className="absolute bottom-4 left-4 sm:bottom-8 sm:left-8 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-zinc-950/10 flex items-center justify-center">
-              <Lock size={20} className="text-zinc-950/40" />
-            </div>
-
-            <div className="relative z-10 flex flex-col items-center gap-6">
+          <CardOS variant="green" className="p-8 sm:p-12 lg:p-16 text-center">
+            <div className="flex flex-col items-center gap-6">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-zinc-950 flex items-center justify-center shadow-xl">
                 <Check size={32} className="text-[#a3e635]" />
               </div>
