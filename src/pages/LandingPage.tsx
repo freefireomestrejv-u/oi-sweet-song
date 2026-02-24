@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ScrollReveal, ScrollRevealGroup } from "@/components/ScrollReveal";
+import { WordReveal } from "@/components/WordReveal";
+import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { useNavigate } from "react-router-dom";
 import {
   ChefHat, BarChart3, Package, CreditCard, Users, MapPin,
@@ -164,9 +166,11 @@ function Hero() {
         </ScrollReveal>
 
         <ScrollReveal delay={0.1}>
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tighter text-white max-w-5xl mb-6 sm:mb-8 leading-[1.1]">
-          Controle total do seu restaurante em um só lugar
-        </h1>
+        <WordReveal
+          as="h1"
+          text="Controle total do seu restaurante em um só lugar"
+          className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tighter text-white max-w-5xl mb-6 sm:mb-8 leading-[1.1]"
+        />
         </ScrollReveal>
 
         <ScrollReveal delay={0.2}>
@@ -292,10 +296,10 @@ function BrandsMarquee() {
 
 function SocialProof() {
   const stats = [
-    { value: "500+", label: "Estabelecimentos ativos" },
-    { value: "1.2M+", label: "Comandas já processadas" },
-    { value: "4.9", label: "Nota dos clientes", icon: <Star size={16} className="text-[#a3e635] fill-[#a3e635]" /> },
-    { value: "99.9%", label: "Sistema sempre no ar" },
+    { num: 500, suffix: "+", label: "Estabelecimentos ativos" },
+    { num: 1.2, suffix: "M+", decimals: 1, label: "Comandas já processadas" },
+    { num: 4.9, suffix: "", decimals: 1, label: "Nota dos clientes", icon: <Star size={16} className="text-[#a3e635] fill-[#a3e635]" /> },
+    { num: 99.9, suffix: "%", decimals: 1, label: "Sistema sempre no ar" },
   ];
 
   return (
@@ -306,7 +310,7 @@ function SocialProof() {
             <ScrollReveal key={s.label} delay={i * 0.1}>
             <div className="text-center">
               <div className="flex items-center justify-center gap-2 mb-2">
-                <span className="text-3xl font-extrabold text-white tracking-tight md:text-4xl">{s.value}</span>
+                <AnimatedCounter value={s.num} suffix={s.suffix} decimals={s.decimals || 0} className="text-3xl font-extrabold text-white tracking-tight md:text-4xl" />
                 {s.icon}
               </div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{s.label}</p>
@@ -343,9 +347,7 @@ function ProblemSolution() {
         <ScrollReveal>
         <div className="text-center mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Por que o Vaibly?</p>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
-            Chega de improvisar a gestão do seu negócio
-          </h2>
+          <WordReveal as="h2" text="Chega de improvisar a gestão do seu negócio" className="text-3xl sm:text-5xl font-black tracking-tighter text-white" />
         </div>
         </ScrollReveal>
 
@@ -410,9 +412,7 @@ function FeaturesGrid() {
         <ScrollReveal>
         <div className="text-center mb-32 max-w-3xl mx-auto">
           <p className="text-[11px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-6">Tudo que você precisa</p>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter leading-tight">
-            Da comanda ao relatório, tudo dentro do Vaibly
-          </h2>
+          <WordReveal as="h2" text="Da comanda ao relatório, tudo dentro do Vaibly" className="text-3xl sm:text-5xl font-black text-white tracking-tighter leading-tight" />
         </div>
         </ScrollReveal>
 
@@ -464,9 +464,7 @@ function HowItWorks() {
         <ScrollReveal>
         <div className="text-center mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Comece em minutos</p>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
-            Três passos para organizar seu negócio
-          </h2>
+          <WordReveal as="h2" text="Três passos para organizar seu negócio" className="text-3xl sm:text-5xl font-black tracking-tighter text-white" />
         </div>
         </ScrollReveal>
 
@@ -626,7 +624,7 @@ function Pricing() {
         <ScrollReveal>
         <div className="mb-16 sm:mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Preços simples e transparentes</p>
-          <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-4">Escolha seu plano</h2>
+          <WordReveal as="h2" text="Escolha seu plano" className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-4" />
           <p className="text-sm text-zinc-500 font-medium mb-8">Pague mensal ou economize com o plano anual</p>
           <div className="inline-flex items-center rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm p-1.5">
             <button
@@ -674,7 +672,7 @@ function Pricing() {
                     {plan.price ? (
                       <>
                         <span className="text-[10px] text-zinc-500 font-bold self-start mt-2">R$</span>
-                        <span className="text-5xl font-black text-white tracking-tighter">{plan.price}</span>
+                        <AnimatedCounter value={plan.price} className="text-5xl font-black text-white tracking-tighter" />
                         <span className="text-zinc-600 text-[10px] font-black uppercase tracking-widest ml-1">/mês</span>
                       </>
                     ) : (
@@ -743,9 +741,7 @@ function Testimonials() {
         <ScrollReveal>
         <div className="text-center mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Quem já usa, aprova</p>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
-            Veja o que dizem nossos clientes
-          </h2>
+          <WordReveal as="h2" text="Veja o que dizem nossos clientes" className="text-3xl sm:text-5xl font-black tracking-tighter text-white" />
         </div>
         </ScrollReveal>
 
@@ -819,9 +815,7 @@ function FAQ() {
         <ScrollReveal>
         <div className="text-center mb-16">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Perguntas Frequentes</p>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
-            Tire suas dúvidas
-          </h2>
+          <WordReveal as="h2" text="Tire suas dúvidas" className="text-3xl sm:text-5xl font-black tracking-tighter text-white" />
         </div>
         </ScrollReveal>
 
@@ -861,9 +855,7 @@ function FinalCTA() {
         <div className="relative rounded-[3rem] border border-[#a3e635]/20 bg-[#0a0a0a] overflow-hidden p-12 md:p-20 text-center shadow-[0_0_80px_rgba(163,230,53,0.05)]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#a3e63515,transparent_70%)]" />
           <div className="relative z-10">
-            <h2 className="text-3xl font-black tracking-tighter sm:text-5xl text-white mb-6">
-              Pronto para organizar seu negócio?
-            </h2>
+            <WordReveal as="h2" text="Pronto para organizar seu negócio?" className="text-3xl font-black tracking-tighter sm:text-5xl text-white mb-6" />
             <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
               Crie sua conta agora, é grátis. Sem cartão de crédito, sem compromisso.
             </p>
