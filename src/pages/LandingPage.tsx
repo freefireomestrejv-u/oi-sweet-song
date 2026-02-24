@@ -183,7 +183,7 @@ function Hero() {
         <ScrollReveal delay={0.3}>
         <div className="flex flex-col sm:flex-row gap-4 mb-20 w-full sm:w-auto px-6 sm:px-0">
           <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="w-full sm:w-auto sm:px-12 group">
-            Testar Grátis
+            Começar Agora
             <ChevronRight size={20} className="transition-transform group-hover:translate-x-1" />
           </ButtonPremium>
           <ButtonPremium variant="outline" size="lg" className="w-full sm:w-auto sm:px-12 gap-2 border-white/10">
@@ -796,6 +796,19 @@ function Pricing() {
           ))}
         </div>
       </div>
+
+      {/* Proteção de dados */}
+      <div className="mt-16 text-center max-w-3xl mx-auto">
+        <ScrollReveal>
+          <div className="rounded-2xl border border-white/5 bg-white/[0.02] backdrop-blur-sm p-8">
+            <Lock size={24} className="text-[#a3e635] mx-auto mb-4" />
+            <h4 className="text-sm font-black text-white uppercase tracking-widest mb-3">Seus dados estão protegidos</h4>
+            <p className="text-xs text-zinc-500 leading-relaxed max-w-xl mx-auto">
+              O Vaibly segue as diretrizes da LGPD (Lei Geral de Proteção de Dados). Todos os dados são criptografados em trânsito e em repouso, com infraestrutura hospedada em servidores seguros com certificação SSL/TLS. Suas informações nunca são compartilhadas com terceiros.
+            </p>
+          </div>
+        </ScrollReveal>
+      </div>
     </section>
   );
 }
@@ -874,7 +887,7 @@ function FAQ() {
     },
     {
       question: "Posso testar antes de pagar?",
-      answer: "Sim! Você pode criar sua conta gratuitamente e testar a plataforma sem compromisso e sem cartão de crédito.",
+      answer: "Sim! Oferecemos 7 dias de garantia total. Se não ficar satisfeito, devolvemos 100% do valor pago, sem burocracia.",
     },
     {
       question: "Funciona para food trucks e quiosques?",
@@ -944,16 +957,16 @@ function FinalCTA() {
         <div className="relative rounded-[3rem] border border-[#a3e635]/20 bg-[#0a0a0a] overflow-hidden p-12 md:p-20 text-center shadow-[0_0_80px_rgba(163,230,53,0.05)]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#a3e63515,transparent_70%)]" />
           <div className="relative z-10">
-            <WordReveal as="h2" text="Pronto para organizar seu negócio?" className="text-3xl font-black tracking-tighter sm:text-5xl text-white mb-6" />
-            <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
-              Crie sua conta agora, é grátis. Sem cartão de crédito, sem compromisso.
-            </p>
-            <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="px-12 gap-2">
-              Criar Conta Gratuita <ArrowRight size={20} />
-            </ButtonPremium>
-            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600 mt-6">
-              Cancele quando quiser, sem multa.
-            </p>
+             <WordReveal as="h2" text="Pronto para organizar seu negócio?" className="text-3xl font-black tracking-tighter sm:text-5xl text-white mb-6" />
+             <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
+               Comece agora e tenha o controle total da sua operação. 7 dias de garantia, cancele quando quiser.
+             </p>
+             <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="px-12 gap-2">
+               Criar Minha Conta <ArrowRight size={20} />
+             </ButtonPremium>
+             <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600 mt-6">
+               Cancele quando quiser, sem multa.
+             </p>
           </div>
         </div>
       </div>
@@ -965,51 +978,31 @@ function FinalCTA() {
 // ── Rodapé ────────────────────────────────────────────────────────────────────
 
 function Footer() {
-  const cols = [
-    { title: "Produto", links: ["Funcionalidades", "Planos e Preços", "Tela da Cozinha", "Integrações"] },
-    { title: "Empresa", links: ["Sobre nós", "Blog", "Carreiras", "Contato"] },
-    { title: "Suporte", links: ["Central de Ajuda", "Documentação", "Status do Sistema", "Comunidade"] },
-    { title: "Legal", links: ["Termos de Uso", "Privacidade", "Cookies", "LGPD"] },
-  ];
-
   return (
-    <footer className="bg-black pt-40 pb-12 px-6 border-t border-white/5">
-      <div className="mx-auto max-w-7xl">
-        <h2 className="text-6xl sm:text-[10rem] font-black text-white/[0.03] tracking-tighter leading-none select-none mb-20 text-center">VAIBLY</h2>
+    <footer className="bg-black pt-20 pb-12 px-6 border-t border-white/5">
+      <div className="mx-auto max-w-7xl flex flex-col items-center text-center">
+        <h2 className="text-6xl sm:text-[10rem] font-black text-white/[0.03] tracking-tighter leading-none select-none mb-16">VAIBLY</h2>
 
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-6 lg:gap-8 mb-16">
-          <div className="lg:col-span-2">
-            <span className="text-2xl font-black tracking-tighter flex items-center gap-2 mb-4">
-              <img src="/logo-vaibly.png" alt="Vaibly" className="w-6 h-6 object-contain" />
-              <span className="text-white">Vaibly</span>
-            </span>
-            <p className="text-sm font-medium text-zinc-500 leading-relaxed max-w-xs">
-              Sistema de gestão para restaurantes, bares, lanchonetes e negócios de alimentação.
-            </p>
-          </div>
-          {cols.map((col) => (
-            <div key={col.title}>
-              <p className="text-xs font-black text-white uppercase tracking-widest mb-6">{col.title}</p>
-              <ul className="space-y-4">
-                {col.links.map((l) => (
-                  <li key={l}>
-                    <a href="#" className="text-sm font-medium text-zinc-400 hover:text-[#a3e635] transition-colors">{l}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <span className="text-2xl font-black tracking-tighter flex items-center gap-2 mb-4">
+          <img src="/logo-vaibly.png" alt="Vaibly" className="w-6 h-6 object-contain" />
+          <span className="text-white">Vaibly</span>
+        </span>
+
+        <p className="text-sm font-medium text-zinc-500 leading-relaxed max-w-sm mb-8">
+          Sistema de gestão para restaurantes, bares, lanchonetes e negócios de alimentação.
+        </p>
+
+        <div className="mb-8">
+          <p className="text-xs font-black text-white uppercase tracking-widest mb-4">Suporte</p>
+          <a href="https://wa.me/5515998175561" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-zinc-400 hover:text-[#a3e635] transition-colors flex items-center gap-2 justify-center">
+            WhatsApp: (15) 99817-5561
+          </a>
         </div>
 
-        <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="w-full pt-8 border-t border-white/5 flex flex-col items-center gap-4">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700">
-            &copy; {new Date().getFullYear()} Vaibly · Sistema de Gestão para Food Service
+            &copy; {new Date().getFullYear()} Vaibly · Todos os direitos reservados
           </p>
-          <div className="flex gap-8">
-            {["LinkedIn", "Instagram", "YouTube"].map((s) => (
-              <a key={s} href="#" className="text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors">{s}</a>
-            ))}
-          </div>
         </div>
       </div>
     </footer>
