@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import dashboardReal from "@/assets/dashboard-real.png";
 import { ScrollReveal, ScrollRevealGroup } from "@/components/ScrollReveal";
 import { WordReveal } from "@/components/WordReveal";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
@@ -203,10 +204,19 @@ function Hero() {
         </div>
         </ScrollReveal>
 
-        {/* Dashboard Mockup */}
-        <div className="w-full max-w-5xl mx-auto rounded-t-[2rem] sm:rounded-t-[3.5rem] border-x border-t border-white/10 bg-[#0a0a0a] p-2 sm:p-3 shadow-[0_0_100px_rgba(163,230,53,0.05)]">
-          <div className="rounded-t-[1.6rem] sm:rounded-t-[2.8rem] bg-[#111] border border-white/5 min-h-[350px] sm:h-[500px] flex flex-col overflow-hidden">
-            <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-6 border-b border-white/5 bg-black/40">
+        <ScrollReveal delay={0.4}>
+        <div className="w-full max-w-5xl mx-auto relative">
+          {/* Glowing border lines - top strong, fading down sides */}
+          <div className="absolute inset-0 rounded-t-[2rem] sm:rounded-t-[3.5rem] pointer-events-none z-10">
+            <div className="absolute top-0 left-[2rem] sm:left-[3.5rem] right-[2rem] sm:right-[3.5rem] h-[2px] bg-[#a3e635] shadow-[0_0_15px_rgba(163,230,53,0.6),0_0_40px_rgba(163,230,53,0.3)]" />
+            <div className="absolute top-[2rem] sm:top-[3.5rem] left-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
+            <div className="absolute top-[2rem] sm:top-[3.5rem] right-0 w-[2px] h-[60%] bg-gradient-to-b from-[#a3e635] via-[#a3e635]/30 to-transparent shadow-[0_0_15px_rgba(163,230,53,0.4)]" />
+            <div className="absolute top-0 left-0 w-16 h-16 bg-[#a3e635]/20 blur-2xl rounded-full" />
+            <div className="absolute top-0 right-0 w-16 h-16 bg-[#a3e635]/20 blur-2xl rounded-full" />
+          </div>
+
+          <div className="rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden border-x border-t border-white/10 bg-[#0a0a0a] shadow-[0_0_100px_rgba(163,230,53,0.05)]">
+            <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-5 border-b border-white/5 bg-black/60">
               <div className="flex gap-2.5 shrink-0">
                 <div className="w-3 h-3 rounded-full bg-white/10" />
                 <div className="w-3 h-3 rounded-full bg-white/10" />
@@ -217,61 +227,15 @@ function Hero() {
                 <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest truncate">app.vaibly.com/painel</span>
               </div>
             </div>
-
-            <div className="flex-1 p-6 sm:p-10 bg-[#0a0a0a] overflow-y-auto">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 h-full">
-                <div className="md:col-span-1 bg-[#a3e635] rounded-[2rem] p-6 flex flex-col justify-between">
-                  <div>
-                    <div className="w-12 h-12 bg-black/10 rounded-full flex items-center justify-center mb-4">
-                      <DollarSign className="text-zinc-900" size={24} />
-                    </div>
-                    <p className="text-xs font-black text-zinc-900 uppercase tracking-widest mb-1">Faturamento</p>
-                    <p className="text-4xl font-black text-zinc-950 tracking-tighter leading-none">R$ 318,6K</p>
-                  </div>
-                  <div className="bg-black/10 rounded-2xl p-4 mt-8">
-                    <p className="text-[10px] font-black text-zinc-900 uppercase tracking-widest mb-1">Lucro Líquido</p>
-                    <p className="text-xl font-black text-zinc-900">R$ 196,5K</p>
-                  </div>
-                </div>
-
-                <div className="md:col-span-2 bg-[#141414] border border-white/5 rounded-[2rem] p-6 flex flex-col">
-                  <div className="flex justify-between items-center mb-8">
-                    <h4 className="text-white font-black text-lg tracking-tight">Vendas do Mês</h4>
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Fevereiro</span>
-                  </div>
-                  <div className="flex-1 flex items-end gap-1 sm:gap-2">
-                    {[40, 70, 45, 90, 65, 80, 50, 100, 30, 45, 60, 55, 75, 40].map((h, i) => (
-                      <div key={i} className="flex-1 bg-white/[0.03] rounded-t-lg relative overflow-hidden h-32 sm:h-48">
-                        <div className="absolute bottom-0 w-full bg-gradient-to-t from-[#a3e635] to-[#a3e635]/40" style={{ height: `${h}%` }} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="md:col-span-1 flex flex-col gap-4">
-                  <div className="flex-1 bg-white rounded-[2rem] p-6 text-zinc-950 flex flex-col justify-between">
-                    <div className="w-8 h-8 bg-zinc-100 rounded-full flex items-center justify-center">
-                      <UtensilsCrossed size={16} />
-                    </div>
-                    <div>
-                      <p className="text-3xl font-black tracking-tighter">132</p>
-                      <p className="text-[9px] font-black uppercase tracking-widest opacity-60">Vendas Hoje</p>
-                    </div>
-                  </div>
-                  <div className="flex-1 bg-[#141414] border border-white/5 rounded-[2rem] p-6 flex flex-col justify-between">
-                    <div className="w-8 h-8 bg-white/5 rounded-full flex items-center justify-center text-zinc-500">
-                      <Users size={16} />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-black tracking-tighter text-white">R$ 86,50</p>
-                      <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Ticket Médio</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <img
+              src={dashboardReal}
+              alt="Dashboard real do Vaibly mostrando faturamento, lucro líquido e métricas"
+              className="w-full h-auto block"
+              loading="eager"
+            />
           </div>
         </div>
+        </ScrollReveal>
       </div>
     </section>
   );
