@@ -180,7 +180,7 @@ function Hero() {
       <div className="relative mx-auto max-w-5xl text-center z-20 flex flex-col items-center w-full">
         <ScrollReveal>
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#a3e635] mb-6 sm:mb-8 backdrop-blur-md">
-          Sistema completo para bares e restaurantes
+          O melhor sistema de gestão para o Setor Alimentício
         </div>
         </ScrollReveal>
 
@@ -210,7 +210,6 @@ function Hero() {
         </div>
         </ScrollReveal>
 
-        <ScrollReveal delay={0.4}>
         <div className="w-full max-w-5xl mx-auto relative cursor-pointer group" onClick={() => setLightboxOpen(true)}>
           {/* White glow behind dashboard - top focused */}
           <div className="absolute -inset-4 rounded-t-[3rem] sm:rounded-t-[4.5rem] pointer-events-none z-0">
@@ -234,7 +233,7 @@ function Hero() {
               </div>
               <div className="flex-1 max-w-sm mx-auto h-7 rounded-lg bg-white/5 border border-white/5 flex items-center justify-center px-4 gap-2">
                 <Lock size={12} className="text-zinc-600" />
-                <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest truncate">app.vaibly.com/painel</span>
+                <span className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest truncate">vaibly.com.br/dashboard</span>
               </div>
             </div>
             <img
@@ -249,7 +248,6 @@ function Hero() {
             />
           </div>
         </div>
-        </ScrollReveal>
       </div>
 
       {/* Lightbox */}
