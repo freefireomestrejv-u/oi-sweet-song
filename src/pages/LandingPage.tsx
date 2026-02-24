@@ -14,6 +14,7 @@ import {
   LayoutDashboard, Building2, Activity, Target,
   UtensilsCrossed, HelpCircle
 } from "lucide-react";
+import { toast } from "sonner";
 
 // ── Design System ─────────────────────────────────────────────────────────────
 
@@ -680,14 +681,23 @@ function Pricing() {
     },
   ];
 
+  const [emailInput, setEmailInput] = useState("");
+  const [showEmailModal, setShowEmailModal] = useState<typeof plans[0] | null>(null);
+
   const handleCheckout = async (plan: typeof plans[0]) => {
     if (!plan.plano_id || !plan.price) {
-      // Rede plan - open contact
       window.open("https://wa.me/5515998175561?text=Olá! Tenho interesse no plano Rede do Vaibly.", "_blank");
       return;
     }
+    setShowEmailModal(plan);
+  };
+
+  const handleConfirmCheckout = async () => {
+    const plan = showEmailModal;
+    if (!plan?.plano_id || !emailInput.trim()) return;
 
     setLoadingPlan(plan.plano_id);
+    setShowEmailModal(null);
     try {
       const response = await fetch(
         `https://thvyqjljhhpzkuytgznl.supabase.co/functions/v1/mercadopago-checkout`,
@@ -697,25 +707,24 @@ function Pricing() {
           body: JSON.stringify({
             plano_id: plan.plano_id,
             periodo: annual ? "anual" : "mensal",
-            email: "cliente@vaibly.com",
-            estabelecimento_id: "pending",
-            success_url: `${window.location.origin}/pagamento-sucesso`,
-            failure_url: `${window.location.origin}/landing#planos`,
+            email: emailInput.trim(),
           }),
         }
       );
 
       const data = await response.json();
+      if (!response.ok) {
+        toast.error(data.error || "Erro ao criar checkout");
+        return;
+      }
       if (data.checkout_url) {
         window.location.href = data.checkout_url;
       } else {
-        console.error("No checkout URL:", data);
-        // Fallback to signup
-        navigate("/cadastro");
+        toast.error("Erro ao gerar link de pagamento");
       }
     } catch (err) {
       console.error("Checkout error:", err);
-      navigate("/cadastro");
+      toast.error("Erro de conexão. Tente novamente.");
     } finally {
       setLoadingPlan(null);
     }
@@ -826,6 +835,30 @@ function Pricing() {
           </div>
         </ScrollReveal>
       </div>
+
+      {/* Email Modal for Checkout */}
+      {showEmailModal && (
+        <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowEmailModal(null)}>
+          <div className="bg-[#141414] border border-white/10 rounded-3xl p-8 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-xl font-black text-white mb-2">Quase lá!</h3>
+            <p className="text-sm text-zinc-400 mb-6">Informe seu e-mail para prosseguir com o pagamento do plano <span className="text-[#a3e635] font-bold">{showEmailModal.name}</span>.</p>
+            <input
+              type="email"
+              placeholder="seu@email.com"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              className="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-zinc-600 text-sm focus:outline-none focus:border-[#a3e635]/50 mb-4"
+              autoFocus
+              onKeyDown={(e) => e.key === "Enter" && handleConfirmCheckout()}
+            />
+            <p className="text-[10px] text-zinc-600 mb-6">Após o pagamento, você receberá um e-mail para definir sua senha e acessar o sistema.</p>
+            <div className="flex gap-3">
+              <ButtonPremium variant="outline" className="flex-1" onClick={() => setShowEmailModal(null)}>Cancelar</ButtonPremium>
+              <ButtonPremium className="flex-1" onClick={handleConfirmCheckout} disabled={!emailInput.includes("@")}>Ir para pagamento</ButtonPremium>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
