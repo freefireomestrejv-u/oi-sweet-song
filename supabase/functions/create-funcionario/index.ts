@@ -127,8 +127,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Remove auto-created estabelecimento
+    // Remove auto-created assinatura and estabelecimento
     if (oldEstabId !== adminUser.estabelecimento_id) {
+      await supabaseAdmin
+        .from("assinaturas")
+        .delete()
+        .eq("estabelecimento_id", oldEstabId);
       await supabaseAdmin
         .from("estabelecimentos")
         .delete()
