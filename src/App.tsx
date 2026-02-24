@@ -38,6 +38,7 @@ import ResetPassword from "./pages/ResetPassword";
 import PremiumLoader from "@/components/PremiumLoader";
 import DRE from "./pages/DRE";
 import VendasRapidas from "./pages/VendasRapidas";
+import PagamentoSucesso from "./pages/PagamentoSucesso";
 
 const queryClient = new QueryClient();
 
@@ -73,6 +74,7 @@ const App = () => (
                 <Route path="/login" element={<Login />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/cadastro" element={<Cadastro />} />
+                <Route path="/pagamento-sucesso" element={<PagamentoSucesso />} />
                 <Route path="/selecionar-unidade" element={<ProtectedRoute><SelecionarUnidade /></ProtectedRoute>} />
                 <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
                 <Route path="/central-balcao" element={<ProtectedRoute><CentralBalcao /></ProtectedRoute>} />

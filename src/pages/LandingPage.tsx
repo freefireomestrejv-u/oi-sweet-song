@@ -475,11 +475,15 @@ function HowItWorks() {
 
 function Pricing() {
   const [annual, setAnnual] = useState(true);
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const navigate = useNavigate();
+
   const plans = [
     {
       name: "Essencial",
       desc: "Ideal para quem está começando ou tem uma operação enxuta.",
       price: annual ? 97 : 127,
+      plano_id: "a127e523-402a-4617-a416-10d7b7c1db68",
       features: [
         "1 unidade",
         "Registre vendas em segundos no PDV",
@@ -497,6 +501,7 @@ function Pricing() {
       name: "Profissional",
       desc: "Para negócios que precisam de controle total e estão crescendo.",
       price: annual ? 197 : 247,
+      plano_id: "3f823146-6152-43f4-bb52-f2c6d7dfa585",
       features: [
         "Até 3 unidades",
         "Registre vendas em segundos no PDV",
@@ -520,6 +525,7 @@ function Pricing() {
       name: "Rede",
       desc: "Para redes, franquias e operações com múltiplas unidades.",
       price: null,
+      plano_id: null,
       features: [
         "Unidades ilimitadas",
         "Registre vendas em segundos no PDV",
@@ -546,6 +552,47 @@ function Pricing() {
       highlight: false,
     },
   ];
+
+  const handleCheckout = async (plan: typeof plans[0]) => {
+    if (!plan.plano_id || !plan.price) {
+      // Rede plan - open contact
+      window.open("https://wa.me/5500000000000?text=Olá! Tenho interesse no plano Rede do Vaibly.", "_blank");
+      return;
+    }
+
+    setLoadingPlan(plan.plano_id);
+    try {
+      const response = await fetch(
+        `https://thvyqjljhhpzkuytgznl.supabase.co/functions/v1/mercadopago-checkout`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            plano_id: plan.plano_id,
+            periodo: annual ? "anual" : "mensal",
+            email: "cliente@vaibly.com",
+            estabelecimento_id: "pending",
+            success_url: `${window.location.origin}/pagamento-sucesso`,
+            failure_url: `${window.location.origin}/landing#planos`,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+      } else {
+        console.error("No checkout URL:", data);
+        // Fallback to signup
+        navigate("/cadastro");
+      }
+    } catch (err) {
+      console.error("Checkout error:", err);
+      navigate("/cadastro");
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
 
   return (
     <section id="planos" className="py-24 sm:py-40 bg-black relative px-6 overflow-hidden border-y border-white/5">
@@ -604,8 +651,10 @@ function Pricing() {
               <ButtonPremium
                 variant={plan.highlight ? "primary" : "outline"}
                 className="w-full h-14 text-xs uppercase tracking-[0.2em]"
+                onClick={() => handleCheckout(plan)}
+                disabled={loadingPlan === plan.plano_id}
               >
-                {plan.cta}
+                {loadingPlan === plan.plano_id ? "Redirecionando..." : plan.cta}
               </ButtonPremium>
             </GlassCard>
           ))}

@@ -21,6 +21,10 @@ export type Database = {
           expira_em: string | null
           id: string
           inicio_em: string
+          mp_payer_email: string | null
+          mp_plan_id: string | null
+          mp_subscription_id: string | null
+          periodo: string
           plano_id: string
           status: string
         }
@@ -30,6 +34,10 @@ export type Database = {
           expira_em?: string | null
           id?: string
           inicio_em?: string
+          mp_payer_email?: string | null
+          mp_plan_id?: string | null
+          mp_subscription_id?: string | null
+          periodo?: string
           plano_id: string
           status?: string
         }
@@ -39,6 +47,10 @@ export type Database = {
           expira_em?: string | null
           id?: string
           inicio_em?: string
+          mp_payer_email?: string | null
+          mp_plan_id?: string | null
+          mp_subscription_id?: string | null
+          periodo?: string
           plano_id?: string
           status?: string
         }
