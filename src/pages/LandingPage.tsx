@@ -556,7 +556,7 @@ function Pricing() {
   const handleCheckout = async (plan: typeof plans[0]) => {
     if (!plan.plano_id || !plan.price) {
       // Rede plan - open contact
-      window.open("https://wa.me/5500000000000?text=Olá! Tenho interesse no plano Rede do Vaibly.", "_blank");
+      window.open("https://wa.me/5515998175561?text=Olá! Tenho interesse no plano Rede do Vaibly.", "_blank");
       return;
     }
 
