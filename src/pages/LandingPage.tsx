@@ -52,7 +52,7 @@ const ButtonPremium = ({ children, variant = "primary", size = "default", classN
   return (
     <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
       {/* Shimmer effect */}
-      <span className="absolute inset-0 -translate-x-full animate-[shimmer_3s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+      <span className="absolute inset-0 -translate-x-full animate-[shimmer_3s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent will-change-transform" />
       <span className="relative z-10 flex items-center justify-center gap-2">{children}</span>
     </button>
   );
@@ -143,10 +143,6 @@ function Hero() {
     <section className="relative pt-48 sm:pt-48 pb-20 md:pt-52 md:pb-40 overflow-hidden bg-black flex flex-col items-center min-h-screen px-6">
       {/* Background */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-40 overflow-hidden">
-        <div
-          className="w-full h-full bg-cover bg-center grayscale mix-blend-overlay scale-110"
-          style={{ backgroundImage: 'url("https://images.unsplash.com/photo-1550966841-3ee390457e72?q=80&w=1080&auto=format&fit=crop")' }}
-        />
         <div className="absolute inset-0 bg-gradient-to-b from-black via-black/80 to-[#0a0a0a]" />
       </div>
 
@@ -447,7 +443,7 @@ function FeaturesGrid() {
 
 function FeatureSection({ section }: { section: { cat: string; features: { title: string; desc: string; icon: any }[] } }) {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(sectionRef, { once: false, amount: 0.2 });
+  const isInView = useInView(sectionRef, { once: true, amount: 0.2 });
   const [litIndex, setLitIndex] = useState(-1);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(false);
