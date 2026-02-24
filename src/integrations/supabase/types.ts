@@ -2051,6 +2051,19 @@ export type Database = {
               total_vendido: number
             }[]
           }
+        | {
+            Args: {
+              p_data_fim: string
+              p_data_inicio: string
+              p_usuario_id?: string
+            }
+            Returns: {
+              nome: string
+              qtd_comandas: number
+              ticket_medio: number
+              total_vendido: number
+            }[]
+          }
       get_relatorio_caixa: {
         Args: { p_data_fim: string; p_data_inicio: string }
         Returns: {
@@ -2090,6 +2103,18 @@ export type Database = {
               total: number
             }[]
           }
+        | {
+            Args: {
+              p_data_fim: string
+              p_data_inicio: string
+              p_usuario_id?: string
+            }
+            Returns: {
+              forma_pagamento: string
+              percentual: number
+              total: number
+            }[]
+          }
       get_relatorio_produtos:
         | {
             Args: { p_data_fim: string; p_data_inicio: string }
@@ -2111,9 +2136,33 @@ export type Database = {
               total_faturado: number
             }[]
           }
+        | {
+            Args: {
+              p_data_fim: string
+              p_data_inicio: string
+              p_usuario_id?: string
+            }
+            Returns: {
+              nome_produto: string
+              quantidade_total: number
+              total_faturado: number
+            }[]
+          }
       get_relatorio_resumo:
         | {
             Args: { p_data_fim: string; p_data_inicio: string }
+            Returns: {
+              qtd_comandas: number
+              ticket_medio: number
+              total_faturado: number
+            }[]
+          }
+        | {
+            Args: {
+              p_data_fim: string
+              p_data_inicio: string
+              p_usuario_id?: string
+            }
             Returns: {
               qtd_comandas: number
               ticket_medio: number

@@ -219,7 +219,7 @@ export default function Dashboard() {
       const fimCicloAnt = new Date(inicioCiclo.getTime() - 1);
 
       // 3. Buscar dados financeiros usando datas do ciclo
-      const [pagRes, pagAntRes, metaRes, fixosRes, variaveisRes, comandasRes, abertas] = await Promise.all([
+      const [pagRes, pagAntRes, metaRes, fixosRes, variaveisRes, comandasRes, abertas, vrRes, vrAntRes] = await Promise.all([
         supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioCiclo.toISOString()).lte("criado_em", fimCiclo.toISOString()),
         supabase.from("pagamentos").select("valor, criado_em").eq("estabelecimento_id", estabFilter!).gte("criado_em", inicioCicloAnt.toISOString()).lte("criado_em", fimCicloAnt.toISOString()),
         supabase.from("metas_financeiras" as any).select("valor_meta").eq("estabelecimento_id", estabFilter!).eq("tipo", "faturamento_bruto").eq("periodo", "mensal").eq("ativo", true).limit(1).maybeSingle(),
@@ -227,12 +227,25 @@ export default function Dashboard() {
         supabase.from("gastos_variaveis").select("valor, data_referencia").eq("estabelecimento_id", estabFilter!).gte("data_referencia", format(inicioCiclo, "yyyy-MM-dd")).lte("data_referencia", format(fimCiclo, "yyyy-MM-dd")),
         supabase.from("comandas").select("valor_total, created_at").eq("estabelecimento_id", estabFilter!).gte("created_at", inicioCiclo.toISOString()).lte("created_at", fimCiclo.toISOString()).eq("status", "fechada"),
         supabase.from("comandas").select("id", { count: "exact", head: true }).eq("estabelecimento_id", estabFilter!).eq("status", "aberta"),
+        // Vendas rápidas - ciclo atual
+        supabase.from("vendas_rapidas" as any).select("valor_total, created_at").eq("estabelecimento_id", estabFilter!).gte("created_at", inicioCiclo.toISOString()).lte("created_at", fimCiclo.toISOString()),
+        // Vendas rápidas - ciclo anterior
+        supabase.from("vendas_rapidas" as any).select("valor_total, created_at").eq("estabelecimento_id", estabFilter!).gte("created_at", inicioCicloAnt.toISOString()).lte("created_at", fimCicloAnt.toISOString()),
       ]);
 
       const pags = pagRes.data ?? [];
       const pagsAnt = pagAntRes.data ?? [];
-      const faturamento = pags.reduce((s: number, p: any) => s + Number(p.valor), 0);
-      const fatAnterior = pagsAnt.reduce((s: number, p: any) => s + Number(p.valor), 0);
+      const vendasRapidas = (vrRes.data ?? []) as any[];
+      const vendasRapidasAnt = (vrAntRes.data ?? []) as any[];
+
+      const fatPagamentos = pags.reduce((s: number, p: any) => s + Number(p.valor), 0);
+      const fatVR = vendasRapidas.reduce((s: number, v: any) => s + Number(v.valor_total), 0);
+      const faturamento = fatPagamentos + fatVR;
+
+      const fatAntPag = pagsAnt.reduce((s: number, p: any) => s + Number(p.valor), 0);
+      const fatAntVR = vendasRapidasAnt.reduce((s: number, v: any) => s + Number(v.valor_total), 0);
+      const fatAnterior = fatAntPag + fatAntVR;
+
       const totalFixos = (fixosRes.data ?? []).reduce((s: number, g: any) => s + Number(g.valor), 0);
       const totalVar = (variaveisRes.data ?? []).reduce((s: number, g: any) => s + Number(g.valor), 0);
 
@@ -241,7 +254,7 @@ export default function Dashboard() {
       if (cfg?.tipo_imposto === "percentual") imposto = (faturamento * Number(cfg.percentual_imposto ?? 0)) / 100;
       else if (cfg?.tipo_imposto === "fixo") imposto = Number(cfg.valor_das ?? 0);
       const lucro = faturamento - imposto - totalFixos - totalVar;
-      const qtdVendas = (comandasRes.data ?? []).length;
+      const qtdVendas = (comandasRes.data ?? []).length + vendasRapidas.length;
       const ticketMedio = qtdVendas > 0 ? faturamento / qtdVendas : 0;
       const variacaoMensal = fatAnterior > 0 ? ((faturamento - fatAnterior) / fatAnterior) * 100 : undefined;
 
@@ -252,12 +265,14 @@ export default function Dashboard() {
       setDiaFechamento(cfg?.dia_fechamento ?? null);
       setVariacaoMensal(variacaoMensal);
 
-      // Chart — usa datas do ciclo
+      // Chart — usa datas do ciclo (pagamentos + vendas rápidas)
       const diasCiclo = eachDayOfInterval({ start: inicioCiclo, end: hoje > fimCiclo ? fimCiclo : hoje });
       const porDia: Record<string, number> = {};
       const porDiaAnt: Record<string, number> = {};
       pags.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDia[d] = (porDia[d] ?? 0) + Number(p.valor); });
+      vendasRapidas.forEach((v: any) => { const d = format(new Date(v.created_at), "dd"); porDia[d] = (porDia[d] ?? 0) + Number(v.valor_total); });
       pagsAnt.forEach((p: any) => { const d = format(new Date(p.criado_em), "dd"); porDiaAnt[d] = (porDiaAnt[d] ?? 0) + Number(p.valor); });
+      vendasRapidasAnt.forEach((v: any) => { const d = format(new Date(v.created_at), "dd"); porDiaAnt[d] = (porDiaAnt[d] ?? 0) + Number(v.valor_total); });
       setChartData(diasCiclo.map(d => ({ data: format(d, "dd"), atual: porDia[format(d, "dd")] ?? 0, anterior: porDiaAnt[format(d, "dd")] ?? 0 })));
     } catch (err: any) {
       toast.error(err?.message ?? "Erro ao carregar dados financeiros");
@@ -280,6 +295,7 @@ export default function Dashboard() {
       .channel("dashboard-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "pagamentos" }, debouncedFetch)
       .on("postgres_changes", { event: "*", schema: "public", table: "comandas" }, debouncedFetch)
+      .on("postgres_changes", { event: "*", schema: "public", table: "vendas_rapidas" }, debouncedFetch)
       .subscribe();
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
