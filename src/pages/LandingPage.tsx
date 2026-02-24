@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { ScrollReveal, ScrollRevealGroup } from "@/components/ScrollReveal";
 import { useNavigate } from "react-router-dom";
 import {
   ChefHat, BarChart3, Package, CreditCard, Users, MapPin,
@@ -156,18 +157,25 @@ function Hero() {
       </div>
 
       <div className="relative mx-auto max-w-5xl text-center z-20 flex flex-col items-center w-full">
+        <ScrollReveal>
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#a3e635] mb-8 sm:mb-12 backdrop-blur-md">
           Sistema completo para bares e restaurantes
         </div>
+        </ScrollReveal>
 
+        <ScrollReveal delay={0.1}>
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tighter text-white max-w-5xl mb-6 sm:mb-8 leading-[1.1]">
           Controle total do seu restaurante em um só lugar
         </h1>
+        </ScrollReveal>
 
+        <ScrollReveal delay={0.2}>
         <p className="max-w-2xl text-zinc-400 text-sm md:text-lg font-medium leading-relaxed mb-10 px-4">
           Comandas, estoque, financeiro e relatórios numa plataforma feita sob medida para quem trabalha com alimentação. Pare de improvisar, comece a lucrar de verdade.
         </p>
+        </ScrollReveal>
 
+        <ScrollReveal delay={0.3}>
         <div className="flex flex-col sm:flex-row gap-4 mb-20 w-full sm:w-auto px-6 sm:px-0">
           <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="w-full sm:w-auto sm:px-12 group">
             Testar Grátis
@@ -177,6 +185,7 @@ function Hero() {
             <PlayCircle size={20} /> Ver Como Funciona
           </ButtonPremium>
         </div>
+        </ScrollReveal>
 
         {/* Dashboard Mockup */}
         <div className="w-full max-w-5xl mx-auto rounded-t-[2rem] sm:rounded-t-[3.5rem] border-x border-t border-white/10 bg-[#0a0a0a] p-2 sm:p-3 shadow-[0_0_100px_rgba(163,230,53,0.05)]">
@@ -293,14 +302,16 @@ function SocialProof() {
     <section className="border-y border-white/5 bg-[#141414]/50 py-16">
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {stats.map((s) => (
-            <div key={s.label} className="text-center">
+          {stats.map((s, i) => (
+            <ScrollReveal key={s.label} delay={i * 0.1}>
+            <div className="text-center">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <span className="text-3xl font-extrabold text-white tracking-tight md:text-4xl">{s.value}</span>
                 {s.icon}
               </div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{s.label}</p>
             </div>
+            </ScrollReveal>
           ))}
         </div>
       </div>
@@ -329,16 +340,19 @@ function ProblemSolution() {
   return (
     <section id="vantagens" className="py-24 md:py-32 bg-black">
       <div className="mx-auto max-w-7xl px-6">
+        <ScrollReveal>
         <div className="text-center mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Por que o Vaibly?</p>
           <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
             Chega de improvisar a gestão do seu negócio
           </h2>
         </div>
+        </ScrollReveal>
 
         <div className="grid gap-6 md:grid-cols-3">
           {items.map((item, i) => (
-            <GlassCard key={i} className="p-10 group hover:border-[#a3e635]/30">
+            <ScrollReveal key={i} delay={i * 0.1}>
+            <GlassCard className="p-10 group hover:border-[#a3e635]/30 h-full">
               <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/10 border border-red-500/20">
                 <X size={20} className="text-red-400" />
               </div>
@@ -349,6 +363,7 @@ function ProblemSolution() {
               </div>
               <p className="text-sm font-bold text-white leading-relaxed">{item.solution}</p>
             </GlassCard>
+            </ScrollReveal>
           ))}
         </div>
       </div>
@@ -392,16 +407,19 @@ function FeaturesGrid() {
   return (
     <section id="recursos" className="py-24 sm:py-40 bg-black relative px-6">
       <div className="mx-auto max-w-7xl">
+        <ScrollReveal>
         <div className="text-center mb-32 max-w-3xl mx-auto">
           <p className="text-[11px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-6">Tudo que você precisa</p>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter leading-tight">
             Da comanda ao relatório, tudo dentro do Vaibly
           </h2>
         </div>
+        </ScrollReveal>
 
         <div className="space-y-32">
           {sections.map((section, idx) => (
-            <div key={idx}>
+            <ScrollRevealGroup key={idx}>
+            <div>
               <div className="flex items-center justify-center gap-6 mb-16">
                 <div className="h-px flex-1 bg-gradient-to-r from-transparent to-white/10" />
                 <h3 className="text-xs font-black text-white uppercase tracking-[0.3em] px-8 py-3 border border-white/10 rounded-full bg-white/[0.02] whitespace-nowrap">
@@ -411,16 +429,19 @@ function FeaturesGrid() {
               </div>
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 {section.features.map((f, i) => (
-                  <GlassCard key={i} className="p-10 group h-full hover:border-[#a3e635]/30">
+                  <ScrollReveal key={i} delay={i * 0.08}>
+                  <GlassCard className="p-10 group h-full hover:border-[#a3e635]/30">
                     <div className="mb-10 flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-white/[0.03] border border-white/10 group-hover:bg-[#a3e635] group-hover:text-black transition-all duration-500">
                       <f.icon size={28} />
                     </div>
                     <h3 className="text-lg font-black text-white mb-4 tracking-tight group-hover:text-[#a3e635] transition-colors">{f.title}</h3>
                     <p className="text-sm font-medium text-zinc-500 leading-relaxed group-hover:text-zinc-400 transition-colors">{f.desc}</p>
                   </GlassCard>
+                  </ScrollReveal>
                 ))}
               </div>
             </div>
+            </ScrollRevealGroup>
           ))}
         </div>
       </div>
@@ -440,16 +461,19 @@ function HowItWorks() {
   return (
     <section className="py-24 md:py-32 bg-black relative">
       <div className="mx-auto max-w-7xl px-6">
+        <ScrollReveal>
         <div className="text-center mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Comece em minutos</p>
           <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
             Três passos para organizar seu negócio
           </h2>
         </div>
+        </ScrollReveal>
 
         <div className="grid gap-12 md:grid-cols-3 relative">
           {steps.map((s, i) => (
-            <div key={i} className="relative text-center z-10">
+            <ScrollReveal key={i} delay={i * 0.15}>
+            <div className="relative text-center z-10">
               {i < 2 && (
                 <div className="hidden md:block absolute top-12 left-[60%] w-[80%] h-px bg-gradient-to-r from-[#a3e635]/50 to-transparent" />
               )}
@@ -462,6 +486,7 @@ function HowItWorks() {
               <h3 className="text-xl font-bold text-white mb-3">{s.title}</h3>
               <p className="text-sm font-medium text-zinc-500 max-w-xs mx-auto leading-relaxed">{s.desc}</p>
             </div>
+            </ScrollReveal>
           ))}
         </div>
       </div>
@@ -598,6 +623,7 @@ function Pricing() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-[radial-gradient(ellipse_at_center,#a3e63508_0%,transparent_60%)] pointer-events-none" />
 
       <div className="mx-auto max-w-7xl text-center relative z-10">
+        <ScrollReveal>
         <div className="mb-16 sm:mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Preços simples e transparentes</p>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter mb-4">Escolha seu plano</h2>
@@ -617,6 +643,7 @@ function Pricing() {
             </button>
           </div>
         </div>
+        </ScrollReveal>
 
         <div className="grid gap-6 lg:grid-cols-3 max-w-6xl mx-auto items-stretch">
           {plans.map((plan) => (
@@ -713,12 +740,14 @@ function Testimonials() {
   return (
     <section id="depoimentos" className="py-24 md:py-32 bg-black">
       <div className="mx-auto max-w-7xl px-6">
+        <ScrollReveal>
         <div className="text-center mb-20">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Quem já usa, aprova</p>
           <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
             Veja o que dizem nossos clientes
           </h2>
         </div>
+        </ScrollReveal>
 
         <div className="grid gap-6 md:grid-cols-3 max-w-6xl mx-auto">
           {testimonials.map((t) => (
@@ -787,12 +816,14 @@ function FAQ() {
   return (
     <section id="faq" className="py-24 md:py-32 bg-black">
       <div className="mx-auto max-w-3xl px-6">
+        <ScrollReveal>
         <div className="text-center mb-16">
           <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#a3e635] mb-4">Perguntas Frequentes</p>
           <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white">
             Tire suas dúvidas
           </h2>
         </div>
+        </ScrollReveal>
 
         <div className="space-y-3">
           {faqs.map((faq, i) => (
@@ -825,6 +856,7 @@ function FinalCTA() {
   const navigate = useNavigate();
   return (
     <section className="py-20 md:py-32 px-6 bg-black">
+      <ScrollReveal>
       <div className="mx-auto max-w-5xl">
         <div className="relative rounded-[3rem] border border-[#a3e635]/20 bg-[#0a0a0a] overflow-hidden p-12 md:p-20 text-center shadow-[0_0_80px_rgba(163,230,53,0.05)]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#a3e63515,transparent_70%)]" />
@@ -844,6 +876,7 @@ function FinalCTA() {
           </div>
         </div>
       </div>
+      </ScrollReveal>
     </section>
   );
 }
@@ -917,6 +950,7 @@ export default function LandingPage() {
 
       {/* ── Garantia 7 dias ── */}
       <section className="py-20 sm:py-28 px-6 bg-black relative overflow-hidden">
+        <ScrollReveal>
         <div className="mx-auto max-w-4xl">
           <CardOS variant="green" className="p-8 sm:p-12 lg:p-16 text-center">
             <div className="flex flex-col items-center gap-6">
@@ -948,6 +982,7 @@ export default function LandingPage() {
             </div>
           </CardOS>
         </div>
+        </ScrollReveal>
       </section>
 
       <Pricing />
