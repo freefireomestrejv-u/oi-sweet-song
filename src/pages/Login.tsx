@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Eye, EyeOff, Mail, Lock, ChefHat } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import logoVaibly from "@/assets/logo-vaibly.png";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -89,8 +90,8 @@ export default function Login() {
           />
           {/* Logo / Icon */}
           <div className="flex flex-col items-center mb-8">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary shadow-lg">
-              <ChefHat className="h-7 w-7 text-primary-foreground" />
+            <div className="mb-4">
+              <img src={logoVaibly} alt="Vaibly" className="h-14 w-14 object-contain" />
             </div>
             <h1 className="text-2xl font-black tracking-tight text-foreground">Bem-vindo de volta</h1>
             <p className="mt-1 text-sm text-muted-foreground text-center">
