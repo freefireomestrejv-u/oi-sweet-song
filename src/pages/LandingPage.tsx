@@ -150,7 +150,10 @@ function Hero() {
       </div>
 
       {/* Ambient diagonal light from top-left */}
-      <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-[radial-gradient(ellipse_at_top_left,rgba(163,230,53,0.08)_0%,transparent_70%)] pointer-events-none z-[1] rotate-[-15deg] -translate-x-[10%] -translate-y-[10%]" />
+      <div className="absolute top-0 left-0 w-[900px] h-[900px] pointer-events-none z-[1] -translate-x-[20%] -translate-y-[15%]">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_30%,rgba(163,230,53,0.12)_0%,rgba(163,230,53,0.04)_40%,transparent_70%)] rotate-[-10deg]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(163,230,53,0.06)_0%,transparent_50%)] blur-[60px]" />
+      </div>
 
       {/* Arco SVG animado */}
       <div className="absolute top-[18%] sm:top-[20%] left-1/2 -translate-x-1/2 w-full max-w-5xl z-10 pointer-events-none overflow-visible">
