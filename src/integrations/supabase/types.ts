@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      assinaturas: {
+        Row: {
+          criado_em: string
+          estabelecimento_id: string
+          expira_em: string | null
+          id: string
+          inicio_em: string
+          plano_id: string
+          status: string
+        }
+        Insert: {
+          criado_em?: string
+          estabelecimento_id: string
+          expira_em?: string | null
+          id?: string
+          inicio_em?: string
+          plano_id: string
+          status?: string
+        }
+        Update: {
+          criado_em?: string
+          estabelecimento_id?: string
+          expira_em?: string | null
+          id?: string
+          inicio_em?: string
+          plano_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assinaturas_estabelecimento_id_fkey"
+            columns: ["estabelecimento_id"]
+            isOneToOne: true
+            referencedRelation: "estabelecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assinaturas_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "planos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       caixas: {
         Row: {
           aberto_em: string
@@ -1466,6 +1511,39 @@ export type Database = {
           },
         ]
       }
+      planos: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          descricao: string | null
+          id: string
+          max_unidades: number
+          modulos_permitidos: string[]
+          nome: string
+          preco_mensal: number
+        }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          descricao?: string | null
+          id?: string
+          max_unidades?: number
+          modulos_permitidos?: string[]
+          nome: string
+          preco_mensal?: number
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          descricao?: string | null
+          id?: string
+          max_unidades?: number
+          modulos_permitidos?: string[]
+          nome?: string
+          preco_mensal?: number
+        }
+        Relationships: []
+      }
       preparo_itens: {
         Row: {
           criado_em: string
@@ -1844,6 +1922,10 @@ export type Database = {
           modulo: string
           permissao: string
         }[]
+      }
+      get_plano_estabelecimento: {
+        Args: { p_estabelecimento_id?: string }
+        Returns: Json
       }
       get_projecao_por_estoque: { Args: never; Returns: Json }
       get_relatorio_atendentes:
