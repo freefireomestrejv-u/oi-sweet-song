@@ -229,8 +229,8 @@ function Hero() {
             </div>
           </div>
 
-          <div className="rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden border border-white/10 bg-[#111] shadow-[0_0_100px_rgba(163,230,53,0.05)]">
-            <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-5 border-b border-white/5 bg-black/60 rounded-t-[2rem] sm:rounded-t-[3.5rem]">
+          <div className="rounded-t-[2rem] sm:rounded-t-[3.5rem] overflow-hidden border border-white/10 bg-[#0e0e0e] shadow-[0_0_100px_rgba(163,230,53,0.05)]">
+            <div className="flex items-center gap-3 px-6 sm:px-10 py-4 sm:py-5 border-b border-white/5 bg-[#0e0e0e]">
               <div className="flex gap-2.5 shrink-0">
                 <div className="w-3 h-3 rounded-full bg-white/10" />
                 <div className="w-3 h-3 rounded-full bg-white/10" />
