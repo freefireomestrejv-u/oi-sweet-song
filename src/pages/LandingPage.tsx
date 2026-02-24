@@ -111,7 +111,7 @@ function Navbar() {
           <ButtonPremium variant="ghost" size="sm" onClick={() => navigate("/login")} className="hidden sm:flex border-none text-zinc-300 px-4">
             Entrar
           </ButtonPremium>
-          <ButtonPremium size="sm" onClick={() => navigate("/cadastro")} className="bg-[#a3e635] text-black px-6">
+          <ButtonPremium size="sm" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })} className="bg-[#a3e635] text-black px-6">
             Começar Agora
           </ButtonPremium>
           <button className="md:hidden text-white ml-2" onClick={() => setOpen(!open)}>
@@ -127,7 +127,7 @@ function Navbar() {
               {l.label}
             </a>
           ))}
-          <ButtonPremium className="w-full" onClick={() => navigate("/cadastro")}>Começar Agora</ButtonPremium>
+          <ButtonPremium className="w-full" onClick={() => { setOpen(false); document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" }); }}>Começar Agora</ButtonPremium>
         </div>
       )}
     </nav>
@@ -204,11 +204,11 @@ function Hero() {
 
         <ScrollReveal delay={0.3}>
         <div className="flex flex-col sm:flex-row gap-4 mb-20 w-full sm:w-auto px-6 sm:px-0">
-          <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="w-full sm:w-auto sm:px-12 group">
+          <ButtonPremium size="lg" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })} className="w-full sm:w-auto sm:px-12 group">
             Começar Agora
             <ChevronRight size={20} className="transition-transform group-hover:translate-x-1" />
           </ButtonPremium>
-          <ButtonPremium variant="outline" size="lg" className="w-full sm:w-auto sm:px-12 gap-2 border-white/10">
+          <ButtonPremium variant="outline" size="lg" onClick={() => document.getElementById("recursos")?.scrollIntoView({ behavior: "smooth" })} className="w-full sm:w-auto sm:px-12 gap-2 border-white/10">
             <PlayCircle size={20} /> Ver Como Funciona
           </ButtonPremium>
         </div>
@@ -815,7 +815,7 @@ function Pricing() {
                   onClick={() => handleCheckout(plan)}
                   disabled={loadingPlan === plan.plano_id}
                 >
-                  {loadingPlan === plan.plano_id ? "Redirecionando..." : plan.cta}
+                  {plan.plano_id && loadingPlan === plan.plano_id ? "Redirecionando..." : plan.cta}
                 </ButtonPremium>
               </div>
             </div>
@@ -1011,7 +1011,7 @@ function FinalCTA() {
              <p className="text-base sm:text-lg text-zinc-400 font-medium max-w-2xl mx-auto mb-10">
                Comece agora e tenha o controle total da sua operação. 7 dias de garantia, cancele quando quiser.
              </p>
-             <ButtonPremium size="lg" onClick={() => navigate("/cadastro")} className="px-12 gap-2 whitespace-nowrap">
+             <ButtonPremium size="lg" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })} className="px-12 gap-2 whitespace-nowrap">
                Criar Minha Conta <ArrowRight size={20} />
              </ButtonPremium>
              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600 mt-6">
