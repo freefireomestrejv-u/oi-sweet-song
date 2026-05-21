@@ -2002,6 +2002,7 @@ export default function CardapioDigitalAdmin() {
   const [showModeWizard, setShowModeWizard] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);
+  const wizardShownRef = useRef(false);
 
   const estabId = estabelecimentoAtivoId ?? usuario?.estabelecimento_id;
 
@@ -2025,8 +2026,9 @@ export default function CardapioDigitalAdmin() {
   });
 
   useEffect(() => {
-    if (cardapio && cardapio.whatsapp === "") {
+    if (cardapio && cardapio.whatsapp === "" && !wizardShownRef.current) {
       setShowModeWizard(true);
+      wizardShownRef.current = true;
     }
   }, [cardapio]);
 
