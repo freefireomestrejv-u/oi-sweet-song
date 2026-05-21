@@ -91,8 +91,6 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
   // Summary
   const [summary, setSummary] = useState({ categorias: 0, produtos: 0, caixaAberto: false });
 
-  // Don't pre-fill name — let the user type it from scratch
-
   const progressPercent = ((step - 1) / (TOTAL_STEPS - 1)) * 100;
 
   const saveStep = useCallback(async (s: number) => {
@@ -331,13 +329,13 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
     onComplete();
   };
 
-  // ── Shared UI ──
-  const inputClass = "flex h-12 w-full rounded-2xl border border-white/10 bg-[#0a0a0a] px-4 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#a3e635] focus:ring-1 focus:ring-[#a3e635] transition-all";
+  // ── Shared UI (White & Orange Theme) ──
+  const inputClass = "flex h-12 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all";
   const labelClass = "text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2 block";
-  const chipClass = "inline-flex items-center gap-1.5 rounded-full bg-[#a3e635]/10 border border-[#a3e635]/20 px-3 py-1.5 text-xs font-bold text-[#a3e635]";
+  const chipClass = "inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-bold text-orange-600";
   const cardSelectClass = (selected: boolean) =>
     `flex flex-col items-center gap-3 p-6 rounded-2xl border-2 cursor-pointer transition-all text-center ${
-      selected ? "border-[#a3e635] bg-[#a3e635]/10 text-white" : "border-white/10 bg-[#0a0a0a] text-zinc-400 hover:border-white/20"
+      selected ? "border-orange-500 bg-orange-50/50 text-orange-950" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
     }`;
 
   const SelectField = ({ value, onChange, options, placeholder }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder: string }) => (
@@ -346,26 +344,26 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
       onChange={e => onChange(e.target.value)}
       className={`${inputClass} appearance-none`}
     >
-      <option value="" className="bg-[#0a0a0a] text-zinc-500">{placeholder}</option>
+      <option value="" className="bg-white text-zinc-500">{placeholder}</option>
       {options.map(o => (
-        <option key={o.value} value={o.value} className="bg-[#0a0a0a] text-white">{o.label}</option>
+        <option key={o.value} value={o.value} className="bg-white text-zinc-900">{o.label}</option>
       ))}
     </select>
   );
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-[#09090b]">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-white text-zinc-900">
       {/* Progress bar */}
-      <div className="px-6 pt-6 pb-2">
+      <div className="px-6 pt-6 pb-2 border-b border-zinc-100">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
             Passo {Math.min(step, 7)} de 7
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-orange-400">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-orange-500">
             {Math.round(progressPercent)}%
           </span>
         </div>
-        <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden">
+        <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-500 transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
@@ -374,17 +372,17 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 overflow-y-auto px-6 py-8">
         <div className="mx-auto max-w-lg">
 
           {/* ═══ STEP 1: Estabelecimento ═══ */}
           {step === 1 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <Store className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <Store className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Sobre seu estabelecimento</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Sobre seu estabelecimento</h2>
                 <p className="mt-1 text-sm text-zinc-500">Vamos começar com as informações básicas</p>
               </div>
 
@@ -409,7 +407,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         type="button"
                         onClick={() => setEstiloComanda(opt.value)}
                         className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                          selected ? "border-[#a3e635] bg-[#a3e635]/10 text-white" : "border-white/10 text-zinc-500 hover:border-white/20"
+                          selected ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
                         }`}
                       >
                         <Icon className="h-5 w-5" />
@@ -435,7 +433,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     type="button"
                     onClick={() => { setTheme("light"); supabase.from("estabelecimentos").update({ tema: "light" } as any).eq("id", estabelecimentoId); }}
                     className={`flex flex-col items-center gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${
-                      theme === "light" ? "border-[#a3e635] bg-[#a3e635]/10 text-white" : "border-white/10 text-zinc-500 hover:border-white/20"
+                      theme === "light" ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
                     }`}
                   >
                     <Sun className="h-7 w-7" />
@@ -445,7 +443,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     type="button"
                     onClick={() => { setTheme("dark"); supabase.from("estabelecimentos").update({ tema: "dark" } as any).eq("id", estabelecimentoId); }}
                     className={`flex flex-col items-center gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${
-                      theme === "dark" ? "border-[#a3e635] bg-[#a3e635]/10 text-white" : "border-white/10 text-zinc-500 hover:border-white/20"
+                      theme === "dark" ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
                     }`}
                   >
                     <Moon className="h-7 w-7" />
@@ -457,7 +455,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               <button
                 onClick={handleStep1}
                 disabled={saving || !nomeEstab.trim()}
-                className="w-full h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                className="w-full h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><span>Avançar</span><ChevronRight className="h-4 w-4" /></>}
               </button>
@@ -468,10 +466,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 2 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <CreditCard className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <CreditCard className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Configurações financeiras</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Configurações financeiras</h2>
                 <p className="mt-1 text-sm text-zinc-500">Essas informações ajudam nos relatórios</p>
               </div>
 
@@ -488,7 +486,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                       type="button"
                       onClick={() => setRegimeTrib(opt.value)}
                       className={`w-full text-left px-4 py-3 rounded-xl border-2 text-sm font-bold transition-all ${
-                        regimeTrib === opt.value ? "border-[#a3e635] bg-[#a3e635]/10 text-white" : "border-white/10 text-zinc-400 hover:border-white/20"
+                        regimeTrib === opt.value ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
                       }`}
                     >
                       {opt.label}
@@ -528,10 +526,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
-                <button onClick={handleStep2} disabled={saving} className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={handleStep2} disabled={saving} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><span>Avançar</span><ChevronRight className="h-4 w-4" /></>}
                 </button>
               </div>
@@ -542,16 +540,16 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 3 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <Tag className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <Tag className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Categorias do cardápio</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Categorias do cardápio</h2>
                 <p className="mt-1 text-sm text-zinc-500">Categorias organizam seu cardápio. Ex: Lanches, Bebidas, Sobremesas.</p>
               </div>
 
               <div className="flex gap-2">
                 <input className={`${inputClass} flex-1`} placeholder="Nome da categoria" value={catNome} onChange={e => setCatNome(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAddCategoria()} autoFocus />
-                <button onClick={handleAddCategoria} disabled={saving || !catNome.trim()} className="h-12 w-12 rounded-2xl bg-[#a3e635] text-zinc-950 flex items-center justify-center hover:bg-[#92cf2f] disabled:opacity-50 transition-all shrink-0">
+                <button onClick={handleAddCategoria} disabled={saving || !catNome.trim()} className="h-12 w-12 rounded-2xl bg-orange-500 text-white flex items-center justify-center hover:bg-orange-600 disabled:opacity-50 transition-all shrink-0">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-5 w-5" />}
                 </button>
               </div>
@@ -565,13 +563,13 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               )}
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button
                   onClick={() => goNext(4)}
                   disabled={categorias.length === 0}
-                  className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                 >
                   Avançar <ChevronRight className="h-4 w-4" />
                 </button>
@@ -583,10 +581,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 4 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <Calculator className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <Calculator className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Como controlar os custos?</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Como controlar os custos?</h2>
                 <p className="mt-1 text-sm text-zinc-500">Escolha o método que melhor se adapta ao seu negócio</p>
               </div>
 
@@ -605,13 +603,13 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button
                   onClick={() => goNext(5)}
                   disabled={!costMode}
-                  className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                 >
                   Avançar <ChevronRight className="h-4 w-4" />
                 </button>
@@ -623,10 +621,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 5 && costMode === "manual" && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <Package className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <Package className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Adicione seus produtos</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Adicione seus produtos</h2>
                 <p className="mt-1 text-sm text-zinc-500">Crie os itens do seu cardápio com preço e custo</p>
               </div>
 
@@ -649,7 +647,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     <CurrencyInput value={prodCusto} onChange={setProdCusto} className="h-12 rounded-2xl" />
                   </div>
                 </div>
-                <button onClick={handleAddProdutoManual} disabled={saving || !prodNome.trim() || prodPrecoVenda <= 0 || !prodCategoria} className="w-full h-10 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={handleAddProdutoManual} disabled={saving || !prodNome.trim() || prodPrecoVenda <= 0 || !prodCategoria} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar produto</>}
                 </button>
               </div>
@@ -658,24 +656,24 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                 <div className="space-y-2">
                   <label className={labelClass}>Produtos criados ({produtos.length})</label>
                   {produtos.map(p => (
-                    <div key={p.id} className="flex items-center justify-between rounded-xl bg-white/5 border border-white/5 px-4 py-3">
-                      <span className="text-sm font-bold text-white">{p.nome}</span>
-                      <span className="text-sm text-[#a3e635] font-bold">R$ {p.preco.toFixed(2).replace(".", ",")}</span>
+                    <div key={p.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                      <span className="text-sm font-bold text-zinc-900">{p.nome}</span>
+                      <span className="text-sm text-orange-500 font-bold">R$ {p.preco.toFixed(2).replace(".", ",")}</span>
                     </div>
                   ))}
                 </div>
               )}
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
-                <button onClick={() => goNext(6)} disabled={produtos.length === 0} className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={() => goNext(6)} disabled={produtos.length === 0} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                   Avançar <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
               {produtos.length === 0 && (
-                <button onClick={() => goNext(6)} className="w-full h-9 rounded-xl text-zinc-500 text-xs font-medium hover:text-zinc-300 transition-all">
+                <button onClick={() => goNext(6)} className="w-full h-9 rounded-xl text-zinc-400 text-xs font-medium hover:text-zinc-600 transition-all">
                   Pular etapa →
                 </button>
               )}
@@ -686,7 +684,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 5 && costMode === "ingredients" && (
             <div className="space-y-6">
               {/* Sub-step tabs */}
-              <div className="flex rounded-xl bg-white/5 border border-white/5 p-1">
+              <div className="flex rounded-xl bg-zinc-100 border border-zinc-200 p-1">
                 {([
                   { key: "insumos" as const, label: "Insumos" },
                   { key: "preparos" as const, label: "Preparos" },
@@ -696,7 +694,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     key={tab.key}
                     onClick={() => setSub5B(tab.key)}
                     className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
-                      sub5B === tab.key ? "bg-[#a3e635]/10 text-[#a3e635]" : "text-zinc-500 hover:text-white"
+                      sub5B === tab.key ? "bg-orange-500 text-white shadow-sm" : "text-zinc-500 hover:text-zinc-900"
                     }`}
                   >
                     {tab.label}
@@ -708,7 +706,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               {sub5B === "insumos" && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h2 className="text-lg font-bold text-white">Cadastre seus insumos</h2>
+                    <h2 className="text-lg font-bold text-zinc-900">Cadastre seus insumos</h2>
                     <p className="text-sm text-zinc-500">Insumos são seus ingredientes. Ex: Farinha, Carne, Queijo.</p>
                   </div>
                   <div className="space-y-3">
@@ -729,21 +727,21 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         <CurrencyInput value={insumoCusto} onChange={setInsumoCusto} className="h-12 rounded-2xl" />
                       </div>
                     </div>
-                    <button onClick={handleAddInsumo} disabled={saving || !insumoNome.trim()} className="w-full h-10 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={handleAddInsumo} disabled={saving || !insumoNome.trim()} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar insumo</>}
                     </button>
                   </div>
                   {insumos.length > 0 && (
                     <div className="space-y-2">
                       {insumos.map(i => (
-                        <div key={i.id} className="flex items-center justify-between rounded-xl bg-white/5 border border-white/5 px-4 py-3">
-                          <span className="text-sm font-bold text-white">{i.nome}</span>
-                          <span className="text-xs text-zinc-400">{i.unidade}</span>
+                        <div key={i.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                          <span className="text-sm font-bold text-zinc-900">{i.nome}</span>
+                          <span className="text-xs text-zinc-500">{i.unidade}</span>
                         </div>
                       ))}
                     </div>
                   )}
-                  <button onClick={() => { if (insumos.length > 0) setSub5B("preparos"); else toast.error("Adicione ao menos 1 insumo"); }} className="w-full h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                  <button onClick={() => { if (insumos.length > 0) setSub5B("preparos"); else toast.error("Adicione ao menos 1 insumo"); }} className="w-full h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                     Avançar para preparos <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -753,7 +751,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               {sub5B === "preparos" && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h2 className="text-lg font-bold text-white">Preparos (opcional)</h2>
+                    <h2 className="text-lg font-bold text-zinc-900">Preparos (opcional)</h2>
                     <p className="text-sm text-zinc-500">Preparos são receitas feitas com insumos. Ex: Molho especial, Massa de pizza.</p>
                   </div>
                   <div className="space-y-3">
@@ -770,11 +768,11 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                       <label className={labelClass}>Insumos usados</label>
                       {preparoInsumos.map((pi, idx) => (
                         <div key={idx} className="flex items-center gap-2 mb-2">
-                          <span className="text-xs text-white flex-1 truncate">{pi.nome}</span>
+                          <span className="text-xs text-zinc-900 flex-1 truncate">{pi.nome}</span>
                           <input className={`${inputClass} w-20 h-9 text-xs`} placeholder="Qtd" value={pi.qtd} onChange={e => {
                             const copy = [...preparoInsumos]; copy[idx].qtd = e.target.value; setPreparoInsumos(copy);
                           }} />
-                          <button onClick={() => setPreparoInsumos(prev => prev.filter((_, i) => i !== idx))} className="text-red-400 hover:text-red-300"><X className="h-4 w-4" /></button>
+                          <button onClick={() => setPreparoInsumos(prev => prev.filter((_, i) => i !== idx))} className="text-red-500 hover:text-red-600"><X className="h-4 w-4" /></button>
                         </div>
                       ))}
                       <SelectField value="" onChange={v => {
@@ -782,24 +780,24 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         if (ins) setPreparoInsumos(prev => [...prev, { insumo_id: ins.id, nome: ins.nome, qtd: "" }]);
                       }} options={insumos.filter(i => !preparoInsumos.some(pi => pi.insumo_id === i.id)).map(i => ({ value: i.id, label: i.nome }))} placeholder="+ Adicionar insumo" />
                     </div>
-                    <button onClick={handleAddPreparo} disabled={saving || !preparoNome.trim()} className="w-full h-10 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={handleAddPreparo} disabled={saving || !preparoNome.trim()} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar preparo</>}
                     </button>
                   </div>
                   {preparos.length > 0 && (
                     <div className="space-y-2">
                       {preparos.map(p => (
-                        <div key={p.id} className="flex items-center justify-between rounded-xl bg-white/5 border border-white/5 px-4 py-3">
-                          <span className="text-sm font-bold text-white">{p.nome}</span>
+                        <div key={p.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                          <span className="text-sm font-bold text-zinc-900">{p.nome}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="flex gap-3">
-                    <button onClick={() => setSub5B("insumos")} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                    <button onClick={() => setSub5B("insumos")} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                       <ChevronLeft className="h-4 w-4" /> Insumos
                     </button>
-                    <button onClick={() => setSub5B("produtos")} className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] transition-all flex items-center justify-center gap-2">
+                    <button onClick={() => setSub5B("produtos")} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 transition-all flex items-center justify-center gap-2">
                       Avançar para produtos <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
@@ -810,7 +808,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               {sub5B === "produtos" && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h2 className="text-lg font-bold text-white">Crie seus produtos</h2>
+                    <h2 className="text-lg font-bold text-zinc-900">Crie seus produtos</h2>
                     <p className="text-sm text-zinc-500">Monte a composição com insumos e preparos</p>
                   </div>
                   <div className="space-y-3">
@@ -831,11 +829,11 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                       <label className={labelClass}>Composição</label>
                       {prodBComposicao.map((comp, idx) => (
                         <div key={idx} className="flex items-center gap-2 mb-2">
-                          <span className="text-xs text-white flex-1 truncate">{comp.nome}</span>
+                          <span className="text-xs text-zinc-900 flex-1 truncate">{comp.nome}</span>
                           <input className={`${inputClass} w-20 h-9 text-xs`} placeholder="Qtd" value={comp.qtd} onChange={e => {
                             const copy = [...prodBComposicao]; copy[idx].qtd = e.target.value; setProdBComposicao(copy);
                           }} />
-                          <button onClick={() => setProdBComposicao(prev => prev.filter((_, i) => i !== idx))} className="text-red-400 hover:text-red-300"><X className="h-4 w-4" /></button>
+                          <button onClick={() => setProdBComposicao(prev => prev.filter((_, i) => i !== idx))} className="text-red-500 hover:text-red-600"><X className="h-4 w-4" /></button>
                         </div>
                       ))}
                       <div className="flex gap-2">
@@ -851,30 +849,30 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         )}
                       </div>
                     </div>
-                    <button onClick={handleAddProdutoB} disabled={saving || !prodBNome.trim() || prodBPreco <= 0 || !prodBCategoria} className="w-full h-10 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={handleAddProdutoB} disabled={saving || !prodBNome.trim() || prodBPreco <= 0 || !prodBCategoria} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar produto</>}
                     </button>
                   </div>
                   {produtosB.length > 0 && (
                     <div className="space-y-2">
                       {produtosB.map(p => (
-                        <div key={p.id} className="flex items-center justify-between rounded-xl bg-white/5 border border-white/5 px-4 py-3">
-                          <span className="text-sm font-bold text-white">{p.nome}</span>
-                          <span className="text-sm text-[#a3e635] font-bold">R$ {p.preco.toFixed(2).replace(".", ",")}</span>
+                        <div key={p.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+                          <span className="text-sm font-bold text-zinc-900">{p.nome}</span>
+                          <span className="text-sm text-orange-500 font-bold">R$ {p.preco.toFixed(2).replace(".", ",")}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="flex gap-3">
-                    <button onClick={() => setSub5B("preparos")} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                    <button onClick={() => setSub5B("preparos")} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                       <ChevronLeft className="h-4 w-4" /> Preparos
                     </button>
-                    <button onClick={() => goNext(6)} disabled={produtosB.length === 0} className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={() => goNext(6)} disabled={produtosB.length === 0} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                       Avançar <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
                   {produtosB.length === 0 && (
-                    <button onClick={() => goNext(6)} className="w-full h-9 rounded-xl text-zinc-500 text-xs font-medium hover:text-zinc-300 transition-all">
+                    <button onClick={() => goNext(6)} className="w-full h-9 rounded-xl text-zinc-400 text-xs font-medium hover:text-zinc-600 transition-all">
                       Pular etapa →
                     </button>
                   )}
@@ -883,7 +881,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
 
               {/* Back button for step 5B overall */}
               {sub5B === "insumos" && (
-                <button onClick={goBack} className="w-full h-10 rounded-xl border border-white/10 text-zinc-400 font-bold text-xs hover:bg-white/5 transition-all flex items-center justify-center gap-2">
+                <button onClick={goBack} className="w-full h-10 rounded-xl border border-zinc-200 text-zinc-500 bg-zinc-50 font-bold text-xs hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center justify-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar ao passo anterior
                 </button>
               )}
@@ -894,34 +892,34 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 6 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <ChefHat className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <ChefHat className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Painel de Produção (KDS)</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Painel de Produção (KDS)</h2>
                 <p className="mt-1 text-sm text-zinc-500">
                   Você utiliza um painel de produção na cozinha?
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-white/5 border border-white/5 p-4 space-y-3 text-left">
-                <p className="text-sm text-zinc-300 leading-relaxed">
-                  O <strong className="text-white">Painel de Produção</strong> (KDS) é uma tela dedicada para a cozinha ou área de preparo. Quando ativado:
+              <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 space-y-3 text-left">
+                <p className="text-sm text-zinc-700 leading-relaxed">
+                  O <strong className="text-zinc-900">Painel de Produção</strong> (KDS) é uma tela dedicada para a cozinha ou área de preparo. Quando ativado:
                 </p>
-                <ul className="space-y-2 text-sm text-zinc-400">
+                <ul className="space-y-2 text-sm text-zinc-600">
                   <li className="flex items-start gap-2">
-                    <span className="text-[#a3e635] mt-0.5">✓</span>
+                    <span className="text-orange-500 mt-0.5">✓</span>
                     <span>Pedidos aparecem automaticamente na tela da cozinha em tempo real</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-[#a3e635] mt-0.5">✓</span>
-                    <span>Controle de <strong className="text-white">tempo de produção</strong> de cada pedido</span>
+                    <span className="text-orange-500 mt-0.5">✓</span>
+                    <span>Controle de <strong className="text-zinc-900">tempo de produção</strong> de cada pedido</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-[#a3e635] mt-0.5">✓</span>
+                    <span className="text-orange-500 mt-0.5">✓</span>
                     <span>Informação de quanto tempo cada comanda demorou para ser produzida</span>
                   </li>
                 </ul>
-                <div className="mt-2 pt-3 border-t border-white/5">
+                <div className="mt-2 pt-3 border-t border-zinc-200">
                   <p className="text-xs text-zinc-500">
                     Se desativado, os pedidos <strong>não</strong> irão para o painel de produção e você <strong>não terá</strong> a informação de tempo de preparo nas comandas.
                   </p>
@@ -950,10 +948,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
-                <button onClick={handleStep6KDS} disabled={saving || usaKds === null} className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={handleStep6KDS} disabled={saving || usaKds === null} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><span>Avançar</span><ChevronRight className="h-4 w-4" /></>}
                 </button>
               </div>
@@ -964,28 +962,28 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 7 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#a3e635]/10 border border-[#a3e635]/20">
-                  <Rocket className="h-8 w-8 text-[#a3e635]" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                  <Rocket className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white">Abrir primeiro caixa</h2>
+                <h2 className="text-xl font-bold text-zinc-900">Abrir primeiro caixa</h2>
                 <p className="mt-1 text-sm text-zinc-500">Para registrar vendas, seu caixa precisa estar aberto.</p>
               </div>
 
               <div>
                 <label className={labelClass}>Valor inicial em caixa</label>
                 <CurrencyInput value={valorCaixa} onChange={setValorCaixa} className="h-12 rounded-2xl" />
-                <p className="text-[10px] text-zinc-600 mt-1">Pode ser R$ 0,00 se não tiver troco.</p>
+                <p className="text-[10px] text-zinc-500 mt-1">Pode ser R$ 0,00 se não tiver troco.</p>
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all flex items-center gap-2">
+                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
-                <button onClick={handleStep7} disabled={saving} className="flex-1 h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={handleStep7} disabled={saving} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Abrir caixa e concluir"}
                 </button>
               </div>
-              <button onClick={handleSkipStep7} className="w-full h-9 rounded-xl text-zinc-500 text-xs font-medium hover:text-zinc-300 transition-all">
+              <button onClick={handleSkipStep7} className="w-full h-9 rounded-xl text-zinc-400 text-xs font-medium hover:text-zinc-600 transition-all">
                 Pular etapa →
               </button>
             </div>
@@ -994,34 +992,34 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {/* ═══ STEP 8: Conclusão ═══ */}
           {step === 8 && (
             <div className="space-y-6 text-center pt-8">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[#a3e635]/10">
-                <PartyPopper className="h-12 w-12 text-[#a3e635]" />
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-orange-50">
+                <PartyPopper className="h-12 w-12 text-orange-500" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-white">Tudo pronto!</h2>
-                <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
+                <h2 className="text-2xl font-bold text-zinc-900">Tudo pronto!</h2>
+                <p className="mt-2 text-sm text-zinc-500 leading-relaxed">
                   Seu estabelecimento está configurado e pronto para operar.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-white/5 border border-white/5 p-4 space-y-2 text-left">
+              <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 space-y-2 text-left">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-zinc-400">Categorias criadas</span>
-                  <span className="text-sm font-bold text-[#a3e635]">{summary.categorias}</span>
+                  <span className="text-sm text-zinc-500">Categorias criadas</span>
+                  <span className="text-sm font-bold text-orange-500">{summary.categorias}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-zinc-400">Produtos criados</span>
-                  <span className="text-sm font-bold text-[#a3e635]">{summary.produtos}</span>
+                  <span className="text-sm text-zinc-500">Produtos criados</span>
+                  <span className="text-sm font-bold text-orange-500">{summary.produtos}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-zinc-400">Caixa</span>
-                  <span className={`text-sm font-bold ${summary.caixaAberto ? "text-[#a3e635]" : "text-zinc-500"}`}>
+                  <span className="text-sm text-zinc-500">Caixa</span>
+                  <span className={`text-sm font-bold ${summary.caixaAberto ? "text-orange-500" : "text-zinc-400"}`}>
                     {summary.caixaAberto ? "Aberto ✓" : "Não aberto"}
                   </span>
                 </div>
               </div>
 
-              <button onClick={handleComplete} disabled={saving} className="w-full h-12 rounded-2xl bg-[#a3e635] text-zinc-950 font-bold text-sm hover:bg-[#92cf2f] disabled:opacity-50 transition-all">
+              <button onClick={handleComplete} disabled={saving} className="w-full h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "Ir para o sistema"}
               </button>
             </div>
