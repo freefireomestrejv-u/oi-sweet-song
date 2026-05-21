@@ -32,9 +32,14 @@ const TOTAL_STEPS = 8;
 
 export default function OnboardingWizard({ estabelecimentoId, onComplete, initialStep = 1 }: OnboardingWizardProps) {
   const { usuario } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState(initialStep);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Step 1 — Estabelecimento
   const [nomeEstab, setNomeEstab] = useState("");
@@ -329,13 +334,29 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
     onComplete();
   };
 
-  // ── Shared UI (White & Orange Theme) ──
-  const inputClass = "flex h-12 w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all";
+  const activeTheme = mounted ? (theme === "system" ? resolvedTheme : theme) : "dark";
+  const isDark = activeTheme === "dark";
+
+  // ── Shared UI (Dynamic Theme & Orange Accents) ──
+  const inputClass = `flex h-12 w-full rounded-2xl border ${
+    isDark
+      ? "border-white/10 bg-[#0a0a0a] text-white placeholder:text-zinc-600 focus:border-orange-500 focus:ring-orange-500"
+      : "border-zinc-200 bg-zinc-50 text-zinc-900 placeholder:text-zinc-400 focus:border-orange-500 focus:ring-orange-500"
+  } px-4 py-2 text-sm focus:outline-none focus:ring-1 transition-all`;
+
   const labelClass = "text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2 block";
-  const chipClass = "inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-bold text-orange-600";
+  
+  const chipClass = `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
+    isDark
+      ? "bg-orange-500/10 border border-orange-500/20 text-orange-400"
+      : "bg-orange-50 border border-orange-200 text-orange-600"
+  }`;
+
   const cardSelectClass = (selected: boolean) =>
     `flex flex-col items-center gap-3 p-6 rounded-2xl border-2 cursor-pointer transition-all text-center ${
-      selected ? "border-orange-500 bg-orange-50/50 text-orange-950" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
+      selected
+        ? (isDark ? "border-orange-500 bg-orange-500/10 text-white" : "border-orange-500 bg-orange-50/50 text-orange-950")
+        : (isDark ? "border-white/10 bg-[#0a0a0a] text-zinc-400 hover:border-white/20" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50")
     }`;
 
   const SelectField = ({ value, onChange, options, placeholder }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder: string }) => (
@@ -344,17 +365,17 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
       onChange={e => onChange(e.target.value)}
       className={`${inputClass} appearance-none`}
     >
-      <option value="" className="bg-white text-zinc-500">{placeholder}</option>
+      <option value="" className={isDark ? "bg-[#0a0a0a] text-zinc-500" : "bg-white text-zinc-500"}>{placeholder}</option>
       {options.map(o => (
-        <option key={o.value} value={o.value} className="bg-white text-zinc-900">{o.label}</option>
+        <option key={o.value} value={o.value} className={isDark ? "bg-[#0a0a0a] text-white" : "bg-white text-zinc-900"}>{o.label}</option>
       ))}
     </select>
   );
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-white text-zinc-900">
+    <div className={`fixed inset-0 z-[100] flex flex-col ${isDark ? "bg-[#09090b] text-white" : "bg-white text-zinc-900"}`}>
       {/* Progress bar */}
-      <div className="px-6 pt-6 pb-2 border-b border-zinc-100">
+      <div className={`px-6 pt-6 pb-2 border-b ${isDark ? "border-white/5" : "border-zinc-100"}`}>
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
             Passo {Math.min(step, 7)} de 7
@@ -363,7 +384,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
             {Math.round(progressPercent)}%
           </span>
         </div>
-        <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
+        <div className={`h-2 w-full rounded-full ${isDark ? "bg-zinc-800" : "bg-zinc-100"} overflow-hidden`}>
           <div
             className="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-500 transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
@@ -379,10 +400,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 1 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <Store className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Sobre seu estabelecimento</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Sobre seu estabelecimento</h2>
                 <p className="mt-1 text-sm text-zinc-500">Vamos começar com as informações básicas</p>
               </div>
 
@@ -407,7 +428,9 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         type="button"
                         onClick={() => setEstiloComanda(opt.value)}
                         className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                          selected ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
+                          selected
+                            ? (isDark ? "border-orange-500 bg-orange-500/10 text-white" : "border-orange-500 bg-orange-50 text-orange-600")
+                            : (isDark ? "border-white/10 text-zinc-500 hover:border-white/20 bg-[#0a0a0a]" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50")
                         }`}
                       >
                         <Icon className="h-5 w-5" />
@@ -433,7 +456,9 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     type="button"
                     onClick={() => { setTheme("light"); supabase.from("estabelecimentos").update({ tema: "light" } as any).eq("id", estabelecimentoId); }}
                     className={`flex flex-col items-center gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${
-                      theme === "light" ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
+                      activeTheme === "light"
+                        ? (isDark ? "border-orange-500 bg-orange-500/10 text-white" : "border-orange-500 bg-orange-50 text-orange-600")
+                        : (isDark ? "border-white/10 text-zinc-500 hover:border-white/20 bg-[#0a0a0a]" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50")
                     }`}
                   >
                     <Sun className="h-7 w-7" />
@@ -443,7 +468,9 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     type="button"
                     onClick={() => { setTheme("dark"); supabase.from("estabelecimentos").update({ tema: "dark" } as any).eq("id", estabelecimentoId); }}
                     className={`flex flex-col items-center gap-3 p-5 rounded-2xl border-2 transition-all cursor-pointer ${
-                      theme === "dark" ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
+                      activeTheme === "dark"
+                        ? (isDark ? "border-orange-500 bg-orange-500/10 text-white" : "border-orange-500 bg-orange-50 text-orange-600")
+                        : (isDark ? "border-white/10 text-zinc-500 hover:border-white/20 bg-[#0a0a0a]" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50")
                     }`}
                   >
                     <Moon className="h-7 w-7" />
@@ -466,10 +493,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 2 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <CreditCard className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Configurações financeiras</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Configurações financeiras</h2>
                 <p className="mt-1 text-sm text-zinc-500">Essas informações ajudam nos relatórios</p>
               </div>
 
@@ -486,7 +513,9 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                       type="button"
                       onClick={() => setRegimeTrib(opt.value)}
                       className={`w-full text-left px-4 py-3 rounded-xl border-2 text-sm font-bold transition-all ${
-                        regimeTrib === opt.value ? "border-orange-500 bg-orange-50 text-orange-600" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50"
+                        regimeTrib === opt.value
+                          ? (isDark ? "border-orange-500 bg-orange-500/10 text-white" : "border-orange-500 bg-orange-50 text-orange-600")
+                          : (isDark ? "border-white/10 text-zinc-400 hover:border-white/20 bg-[#0a0a0a]" : "border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-100/50")
                       }`}
                     >
                       {opt.label}
@@ -526,7 +555,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                <button onClick={goBack} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button onClick={handleStep2} disabled={saving} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
@@ -540,10 +569,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 3 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <Tag className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Categorias do cardápio</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Categorias do cardápio</h2>
                 <p className="mt-1 text-sm text-zinc-500">Categorias organizam seu cardápio. Ex: Lanches, Bebidas, Sobremesas.</p>
               </div>
 
@@ -563,7 +592,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               )}
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                <button onClick={goBack} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button
@@ -581,10 +610,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 4 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <Calculator className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Como controlar os custos?</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Como controlar os custos?</h2>
                 <p className="mt-1 text-sm text-zinc-500">Escolha o método que melhor se adapta ao seu negócio</p>
               </div>
 
@@ -603,7 +632,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                <button onClick={goBack} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button
@@ -621,10 +650,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 5 && costMode === "manual" && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <Package className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Adicione seus produtos</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Adicione seus produtos</h2>
                 <p className="mt-1 text-sm text-zinc-500">Crie os itens do seu cardápio com preço e custo</p>
               </div>
 
@@ -647,7 +676,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     <CurrencyInput value={prodCusto} onChange={setProdCusto} className="h-12 rounded-2xl" />
                   </div>
                 </div>
-                <button onClick={handleAddProdutoManual} disabled={saving || !prodNome.trim() || prodPrecoVenda <= 0 || !prodCategoria} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={handleAddProdutoManual} disabled={saving || !prodNome.trim() || prodPrecoVenda <= 0 || !prodCategoria} className={`w-full h-10 rounded-xl border ${isDark ? "bg-white/5 border-white/10 text-white hover:bg-white/10" : "bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100"} font-bold text-sm disabled:opacity-50 transition-all flex items-center justify-center gap-2`}>
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar produto</>}
                 </button>
               </div>
@@ -656,8 +685,8 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                 <div className="space-y-2">
                   <label className={labelClass}>Produtos criados ({produtos.length})</label>
                   {produtos.map(p => (
-                    <div key={p.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                      <span className="text-sm font-bold text-zinc-900">{p.nome}</span>
+                    <div key={p.id} className={`flex items-center justify-between rounded-xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-50 border-zinc-200"} px-4 py-3`}>
+                      <span className={`text-sm font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>{p.nome}</span>
                       <span className="text-sm text-orange-500 font-bold">R$ {p.preco.toFixed(2).replace(".", ",")}</span>
                     </div>
                   ))}
@@ -665,7 +694,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               )}
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                <button onClick={goBack} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button onClick={() => goNext(6)} disabled={produtos.length === 0} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
@@ -673,7 +702,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                 </button>
               </div>
               {produtos.length === 0 && (
-                <button onClick={() => goNext(6)} className="w-full h-9 rounded-xl text-zinc-400 text-xs font-medium hover:text-zinc-600 transition-all">
+                <button onClick={() => goNext(6)} className={`w-full h-9 rounded-xl ${isDark ? "text-zinc-500 hover:text-zinc-300" : "text-zinc-400 hover:text-zinc-600"} text-xs font-medium transition-all`}>
                   Pular etapa →
                 </button>
               )}
@@ -684,7 +713,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 5 && costMode === "ingredients" && (
             <div className="space-y-6">
               {/* Sub-step tabs */}
-              <div className="flex rounded-xl bg-zinc-100 border border-zinc-200 p-1">
+              <div className={`flex rounded-xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-100 border-zinc-200"} p-1`}>
                 {([
                   { key: "insumos" as const, label: "Insumos" },
                   { key: "preparos" as const, label: "Preparos" },
@@ -694,7 +723,9 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     key={tab.key}
                     onClick={() => setSub5B(tab.key)}
                     className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
-                      sub5B === tab.key ? "bg-orange-500 text-white shadow-sm" : "text-zinc-500 hover:text-zinc-900"
+                      sub5B === tab.key
+                        ? "bg-orange-500 text-white shadow-sm"
+                        : (isDark ? "text-zinc-500 hover:text-white" : "text-zinc-500 hover:text-zinc-900")
                     }`}
                   >
                     {tab.label}
@@ -706,7 +737,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               {sub5B === "insumos" && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h2 className="text-lg font-bold text-zinc-900">Cadastre seus insumos</h2>
+                    <h2 className={`text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Cadastre seus insumos</h2>
                     <p className="text-sm text-zinc-500">Insumos são seus ingredientes. Ex: Farinha, Carne, Queijo.</p>
                   </div>
                   <div className="space-y-3">
@@ -727,16 +758,16 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         <CurrencyInput value={insumoCusto} onChange={setInsumoCusto} className="h-12 rounded-2xl" />
                       </div>
                     </div>
-                    <button onClick={handleAddInsumo} disabled={saving || !insumoNome.trim()} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={handleAddInsumo} disabled={saving || !insumoNome.trim()} className={`w-full h-10 rounded-xl border ${isDark ? "bg-white/5 border-white/10 text-white hover:bg-white/10" : "bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100"} font-bold text-sm disabled:opacity-50 transition-all flex items-center justify-center gap-2`}>
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar insumo</>}
                     </button>
                   </div>
                   {insumos.length > 0 && (
                     <div className="space-y-2">
                       {insumos.map(i => (
-                        <div key={i.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                          <span className="text-sm font-bold text-zinc-900">{i.nome}</span>
-                          <span className="text-xs text-zinc-500">{i.unidade}</span>
+                        <div key={i.id} className={`flex items-center justify-between rounded-xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-50 border-zinc-200"} px-4 py-3`}>
+                          <span className={`text-sm font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>{i.nome}</span>
+                          <span className={`text-xs ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>{i.unidade}</span>
                         </div>
                       ))}
                     </div>
@@ -751,7 +782,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               {sub5B === "preparos" && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h2 className="text-lg font-bold text-zinc-900">Preparos (opcional)</h2>
+                    <h2 className={`text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Preparos (opcional)</h2>
                     <p className="text-sm text-zinc-500">Preparos são receitas feitas com insumos. Ex: Molho especial, Massa de pizza.</p>
                   </div>
                   <div className="space-y-3">
@@ -768,7 +799,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                       <label className={labelClass}>Insumos usados</label>
                       {preparoInsumos.map((pi, idx) => (
                         <div key={idx} className="flex items-center gap-2 mb-2">
-                          <span className="text-xs text-zinc-900 flex-1 truncate">{pi.nome}</span>
+                          <span className={`text-xs flex-1 truncate ${isDark ? "text-white" : "text-zinc-900"}`}>{pi.nome}</span>
                           <input className={`${inputClass} w-20 h-9 text-xs`} placeholder="Qtd" value={pi.qtd} onChange={e => {
                             const copy = [...preparoInsumos]; copy[idx].qtd = e.target.value; setPreparoInsumos(copy);
                           }} />
@@ -780,21 +811,21 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         if (ins) setPreparoInsumos(prev => [...prev, { insumo_id: ins.id, nome: ins.nome, qtd: "" }]);
                       }} options={insumos.filter(i => !preparoInsumos.some(pi => pi.insumo_id === i.id)).map(i => ({ value: i.id, label: i.nome }))} placeholder="+ Adicionar insumo" />
                     </div>
-                    <button onClick={handleAddPreparo} disabled={saving || !preparoNome.trim()} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={handleAddPreparo} disabled={saving || !preparoNome.trim()} className={`w-full h-10 rounded-xl border ${isDark ? "bg-white/5 border-white/10 text-white hover:bg-white/10" : "bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100"} font-bold text-sm disabled:opacity-50 transition-all flex items-center justify-center gap-2`}>
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar preparo</>}
                     </button>
                   </div>
                   {preparos.length > 0 && (
                     <div className="space-y-2">
                       {preparos.map(p => (
-                        <div key={p.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                          <span className="text-sm font-bold text-zinc-900">{p.nome}</span>
+                        <div key={p.id} className={`flex items-center justify-between rounded-xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-50 border-zinc-200"} px-4 py-3`}>
+                          <span className={`text-sm font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>{p.nome}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="flex gap-3">
-                    <button onClick={() => setSub5B("insumos")} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                    <button onClick={() => setSub5B("insumos")} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                       <ChevronLeft className="h-4 w-4" /> Insumos
                     </button>
                     <button onClick={() => setSub5B("produtos")} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 transition-all flex items-center justify-center gap-2">
@@ -808,7 +839,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               {sub5B === "produtos" && (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <h2 className="text-lg font-bold text-zinc-900">Crie seus produtos</h2>
+                    <h2 className={`text-lg font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Crie seus produtos</h2>
                     <p className="text-sm text-zinc-500">Monte a composição com insumos e preparos</p>
                   </div>
                   <div className="space-y-3">
@@ -829,7 +860,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                       <label className={labelClass}>Composição</label>
                       {prodBComposicao.map((comp, idx) => (
                         <div key={idx} className="flex items-center gap-2 mb-2">
-                          <span className="text-xs text-zinc-900 flex-1 truncate">{comp.nome}</span>
+                          <span className={`text-xs flex-1 truncate ${isDark ? "text-white" : "text-zinc-900"}`}>{comp.nome}</span>
                           <input className={`${inputClass} w-20 h-9 text-xs`} placeholder="Qtd" value={comp.qtd} onChange={e => {
                             const copy = [...prodBComposicao]; copy[idx].qtd = e.target.value; setProdBComposicao(copy);
                           }} />
@@ -849,22 +880,22 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                         )}
                       </div>
                     </div>
-                    <button onClick={handleAddProdutoB} disabled={saving || !prodBNome.trim() || prodBPreco <= 0 || !prodBCategoria} className="w-full h-10 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 font-bold text-sm hover:bg-zinc-100 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+                    <button onClick={handleAddProdutoB} disabled={saving || !prodBNome.trim() || prodBPreco <= 0 || !prodBCategoria} className={`w-full h-10 rounded-xl border ${isDark ? "bg-white/5 border-white/10 text-white hover:bg-white/10" : "bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100"} font-bold text-sm disabled:opacity-50 transition-all flex items-center justify-center gap-2`}>
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4" /> Adicionar produto</>}
                     </button>
                   </div>
                   {produtosB.length > 0 && (
                     <div className="space-y-2">
                       {produtosB.map(p => (
-                        <div key={p.id} className="flex items-center justify-between rounded-xl bg-zinc-50 border border-zinc-200 px-4 py-3">
-                          <span className="text-sm font-bold text-zinc-900">{p.nome}</span>
+                        <div key={p.id} className={`flex items-center justify-between rounded-xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-50 border-zinc-200"} px-4 py-3`}>
+                          <span className={`text-sm font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>{p.nome}</span>
                           <span className="text-sm text-orange-500 font-bold">R$ {p.preco.toFixed(2).replace(".", ",")}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="flex gap-3">
-                    <button onClick={() => setSub5B("preparos")} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                    <button onClick={() => setSub5B("preparos")} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                       <ChevronLeft className="h-4 w-4" /> Preparos
                     </button>
                     <button onClick={() => goNext(6)} disabled={produtosB.length === 0} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
@@ -872,7 +903,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
                     </button>
                   </div>
                   {produtosB.length === 0 && (
-                    <button onClick={() => goNext(6)} className="w-full h-9 rounded-xl text-zinc-400 text-xs font-medium hover:text-zinc-600 transition-all">
+                    <button onClick={() => goNext(6)} className={`w-full h-9 rounded-xl ${isDark ? "text-zinc-500 hover:text-zinc-300" : "text-zinc-400 hover:text-zinc-600"} text-xs font-medium transition-all`}>
                       Pular etapa →
                     </button>
                   )}
@@ -881,7 +912,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
 
               {/* Back button for step 5B overall */}
               {sub5B === "insumos" && (
-                <button onClick={goBack} className="w-full h-10 rounded-xl border border-zinc-200 text-zinc-500 bg-zinc-50 font-bold text-xs hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center justify-center gap-2">
+                <button onClick={goBack} className={`w-full h-10 rounded-xl border ${isDark ? "bg-white/5 border-white/10 text-white hover:bg-white/10" : "bg-zinc-50 border-zinc-200 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-xs transition-all flex items-center justify-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar ao passo anterior
                 </button>
               )}
@@ -892,34 +923,34 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 6 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <ChefHat className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Painel de Produção (KDS)</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Painel de Produção (KDS)</h2>
                 <p className="mt-1 text-sm text-zinc-500">
                   Você utiliza um painel de produção na cozinha?
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 space-y-3 text-left">
-                <p className="text-sm text-zinc-700 leading-relaxed">
-                  O <strong className="text-zinc-900">Painel de Produção</strong> (KDS) é uma tela dedicada para a cozinha ou área de preparo. Quando ativado:
+              <div className={`rounded-2xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-50 border-zinc-200"} p-4 space-y-3 text-left`}>
+                <p className={`text-sm leading-relaxed ${isDark ? "text-zinc-300" : "text-zinc-700"}`}>
+                  O <strong className={isDark ? "text-white" : "text-zinc-900"}>Painel de Produção</strong> (KDS) é uma tela dedicada para a cozinha ou área de preparo. Quando ativado:
                 </p>
-                <ul className="space-y-2 text-sm text-zinc-600">
+                <ul className={`space-y-2 text-sm ${isDark ? "text-zinc-400" : "text-zinc-600"}`}>
                   <li className="flex items-start gap-2">
                     <span className="text-orange-500 mt-0.5">✓</span>
                     <span>Pedidos aparecem automaticamente na tela da cozinha em tempo real</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-orange-500 mt-0.5">✓</span>
-                    <span>Controle de <strong className="text-zinc-900">tempo de produção</strong> de cada pedido</span>
+                    <span>Controle de <strong className={isDark ? "text-white" : "text-zinc-900"}>tempo de produção</strong> de cada pedido</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-orange-500 mt-0.5">✓</span>
                     <span>Informação de quanto tempo cada comanda demorou para ser produzida</span>
                   </li>
                 </ul>
-                <div className="mt-2 pt-3 border-t border-zinc-200">
+                <div className={`mt-2 pt-3 border-t ${isDark ? "border-white/5" : "border-zinc-200"}`}>
                   <p className="text-xs text-zinc-500">
                     Se desativado, os pedidos <strong>não</strong> irão para o painel de produção e você <strong>não terá</strong> a informação de tempo de preparo nas comandas.
                   </p>
@@ -948,7 +979,7 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                <button onClick={goBack} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button onClick={handleStep6KDS} disabled={saving || usaKds === null} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
@@ -962,10 +993,10 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {step === 7 && (
             <div className="space-y-6">
               <div className="text-center mb-2">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 border border-orange-100">
+                <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${isDark ? "bg-orange-500/10 border border-orange-500/20" : "bg-orange-50 border border-orange-100"}`}>
                   <Rocket className="h-8 w-8 text-orange-500" />
                 </div>
-                <h2 className="text-xl font-bold text-zinc-900">Abrir primeiro caixa</h2>
+                <h2 className={`text-xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Abrir primeiro caixa</h2>
                 <p className="mt-1 text-sm text-zinc-500">Para registrar vendas, seu caixa precisa estar aberto.</p>
               </div>
 
@@ -976,14 +1007,14 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
               </div>
 
               <div className="flex gap-3">
-                <button onClick={goBack} className="h-12 px-6 rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 font-bold text-sm hover:bg-zinc-100 hover:border-zinc-300 transition-all flex items-center gap-2">
+                <button onClick={goBack} className={`h-12 px-6 rounded-2xl border ${isDark ? "border-white/10 text-white hover:bg-white/5" : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 hover:border-zinc-300"} font-bold text-sm transition-all flex items-center gap-2`}>
                   <ChevronLeft className="h-4 w-4" /> Voltar
                 </button>
                 <button onClick={handleStep7} disabled={saving} className="flex-1 h-12 rounded-2xl bg-orange-500 text-white font-bold text-sm hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Abrir caixa e concluir"}
                 </button>
               </div>
-              <button onClick={handleSkipStep7} className="w-full h-9 rounded-xl text-zinc-400 text-xs font-medium hover:text-zinc-600 transition-all">
+              <button onClick={handleSkipStep7} className={`w-full h-9 rounded-xl ${isDark ? "text-zinc-500 hover:text-zinc-300" : "text-zinc-400 hover:text-zinc-600"} text-xs font-medium transition-all`}>
                 Pular etapa →
               </button>
             </div>
@@ -992,27 +1023,27 @@ export default function OnboardingWizard({ estabelecimentoId, onComplete, initia
           {/* ═══ STEP 8: Conclusão ═══ */}
           {step === 8 && (
             <div className="space-y-6 text-center pt-8">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-orange-50">
+              <div className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full ${isDark ? "bg-orange-500/10" : "bg-orange-50"}`}>
                 <PartyPopper className="h-12 w-12 text-orange-500" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-zinc-900">Tudo pronto!</h2>
-                <p className="mt-2 text-sm text-zinc-500 leading-relaxed">
+                <h2 className={`text-2xl font-bold ${isDark ? "text-white" : "text-zinc-900"}`}>Tudo pronto!</h2>
+                <p className={`mt-2 text-sm leading-relaxed ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
                   Seu estabelecimento está configurado e pronto para operar.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 space-y-2 text-left">
+              <div className={`rounded-2xl border ${isDark ? "bg-white/5 border-white/5" : "bg-zinc-50 border-zinc-200"} p-4 space-y-2 text-left`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-zinc-500">Categorias criadas</span>
+                  <span className={`text-sm ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>Categorias criadas</span>
                   <span className="text-sm font-bold text-orange-500">{summary.categorias}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-zinc-500">Produtos criados</span>
+                  <span className={`text-sm ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>Produtos criados</span>
                   <span className="text-sm font-bold text-orange-500">{summary.produtos}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-zinc-500">Caixa</span>
+                  <span className={`text-sm ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>Caixa</span>
                   <span className={`text-sm font-bold ${summary.caixaAberto ? "text-orange-500" : "text-zinc-400"}`}>
                     {summary.caixaAberto ? "Aberto ✓" : "Não aberto"}
                   </span>
