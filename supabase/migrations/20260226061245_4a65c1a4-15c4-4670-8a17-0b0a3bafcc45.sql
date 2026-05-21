@@ -1,0 +1,1 @@
+ALTER TABLE public.cardapio_digital ADD COLUMN tema text NOT NULL DEFAULT 'claro';

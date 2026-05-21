@@ -1,0 +1,1 @@
+ALTER TABLE public.fiado_comandas ALTER COLUMN comanda_id DROP NOT NULL;

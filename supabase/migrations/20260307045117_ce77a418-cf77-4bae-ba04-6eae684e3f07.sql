@@ -1,0 +1,1 @@
+ALTER TABLE public.estabelecimentos ADD COLUMN IF NOT EXISTS tema text NOT NULL DEFAULT 'dark';

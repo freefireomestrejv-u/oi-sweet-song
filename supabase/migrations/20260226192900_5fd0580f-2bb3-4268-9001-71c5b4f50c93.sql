@@ -1,0 +1,1 @@
+ALTER TABLE public.estabelecimentos ADD COLUMN total_mesas integer NOT NULL DEFAULT 0;

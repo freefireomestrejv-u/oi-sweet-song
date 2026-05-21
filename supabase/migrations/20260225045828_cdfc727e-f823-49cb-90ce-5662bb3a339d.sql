@@ -1,0 +1,1 @@
+UPDATE planos SET modulos_permitidos = array_append(modulos_permitidos, 'cargos') WHERE nome IN ('Profissional', 'Business') AND NOT ('cargos' = ANY(modulos_permitidos));

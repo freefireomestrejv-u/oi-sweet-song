@@ -1,0 +1,1 @@
+ALTER TABLE public.cardapio_digital_adicionais_opcoes ADD COLUMN foto_url text DEFAULT NULL;

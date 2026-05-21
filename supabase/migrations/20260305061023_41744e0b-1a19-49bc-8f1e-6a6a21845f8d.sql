@@ -1,0 +1,1 @@
+UPDATE assinaturas SET plano_id = 'a127e523-402a-4617-a416-10d7b7c1db68' WHERE estabelecimento_id = 'abf434bb-f54f-4143-b634-c607d7513531';

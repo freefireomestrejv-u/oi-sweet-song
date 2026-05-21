@@ -1,0 +1,1 @@
+UPDATE public.planos SET limites = '{}'::jsonb WHERE id = 'a127e523-402a-4617-a416-10d7b7c1db68';

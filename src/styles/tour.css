@@ -1,0 +1,77 @@
+/* driver.js dark/orange theme override */
+.vaibly-tour-popover {
+  background: #141414 !important;
+  border: 1px solid rgba(249, 115, 22, 0.2) !important;
+  color: #fff !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 0 30px rgba(249, 115, 22, 0.1) !important;
+}
+
+.vaibly-tour-popover .driver-popover-title {
+  color: #f97316 !important;
+  font-size: 0.875rem !important;
+  font-weight: 700 !important;
+}
+
+.vaibly-tour-popover .driver-popover-description {
+  color: #a1a1aa !important;
+  font-size: 0.8rem !important;
+  line-height: 1.4 !important;
+}
+
+.vaibly-tour-popover .driver-popover-progress-text {
+  color: #52525b !important;
+  font-size: 0.7rem !important;
+}
+
+.vaibly-tour-popover .driver-popover-prev-btn,
+.vaibly-tour-popover .driver-popover-next-btn {
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+  font-size: 0.75rem !important;
+  padding: 0.4rem 1rem !important;
+  text-shadow: none !important;
+}
+
+.vaibly-tour-popover .driver-popover-next-btn,
+.vaibly-tour-popover .driver-popover-close-btn-text {
+  background: #f97316 !important;
+  color: #fff !important;
+  border: none !important;
+}
+
+.vaibly-tour-popover .driver-popover-prev-btn {
+  background: transparent !important;
+  color: #a1a1aa !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+}
+
+/* Arrow inherits popover bg */
+.vaibly-tour-popover .driver-popover-arrow-side-left .driver-popover-arrow,
+.vaibly-tour-popover .driver-popover-arrow-side-right .driver-popover-arrow,
+.vaibly-tour-popover .driver-popover-arrow-side-top .driver-popover-arrow,
+.vaibly-tour-popover .driver-popover-arrow-side-bottom .driver-popover-arrow {
+  border-color: #141414 !important;
+}
+
+/* Overlay – dark with high opacity */
+.driver-overlay {
+  background: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Highlighted element – fully bright, no dimming */
+.driver-active-element {
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.3), 0 0 0 9999px rgba(0, 0, 0, 0.7) !important;
+  z-index: 10000 !important;
+  position: relative !important;
+  filter: none !important;
+  opacity: 1 !important;
+  background-color: inherit !important;
+}
+
+/* Ensure stage/cutout is fully transparent */
+#driver-highlighted-element-stage {
+  opacity: 1 !important;
+  background: transparent !important;
+}
