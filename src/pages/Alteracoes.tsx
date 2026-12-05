@@ -16,7 +16,11 @@ const TIPO_LABELS: Record<string, { label: string; icon: React.ElementType; colo
   fechar_comanda: { label: "Comanda fechada", icon: ScrollText, color: "text-blue-400" },
   excluir_comanda: { label: "Comanda excluída", icon: Trash2, color: "text-red-400" },
   alterar_pagamento: { label: "Pagamento alterado", icon: Banknote, color: "text-amber-400" },
+  editar_venda_rapida: { label: "Venda rápida editada", icon: Banknote, color: "text-amber-400" },
+  excluir_venda_rapida: { label: "Venda rápida excluída", icon: Trash2, color: "text-red-400" },
 };
+
+const UNDOABLE = new Set(["fechar_comanda", "excluir_comanda", "alterar_pagamento"]);
 
 export default function Alteracoes() {
   const { usuario } = useAuth();
@@ -163,7 +167,7 @@ export default function Alteracoes() {
                   )}
                 </div>
 
-                {!alt.desfeito && differenceInDays(new Date(), new Date(alt.criado_em)) < 7 && (
+                {!alt.desfeito && UNDOABLE.has(alt.tipo_acao) && differenceInDays(new Date(), new Date(alt.criado_em)) < 7 && (
                   <button
                     onClick={() => setUndoId(alt.id)}
                     disabled={undoing}

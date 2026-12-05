@@ -17,11 +17,13 @@ import {
   TrendingUp,
   ChevronRight,
   X,
+  History,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { VendaRapidaPagamentoModal } from "@/components/vendas/VendaRapidaPagamentoModal";
+import { HistoricoVendasRapidas } from "@/components/vendas/HistoricoVendasRapidas";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useCheckPermissao } from "@/hooks/useCheckPermissao";
 import { useLimitePlano } from "@/hooks/useLimitePlano";
@@ -45,6 +47,7 @@ export default function VendasRapidas() {
   const checkPermissao = useCheckPermissao();
   const { podeCriar } = useLimitePlano();
 
+  const [view, setView] = useState<"pdv" | "historico">("pdv");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [busca, setBusca] = useState("");
   const [catSelecionada, setCatSelecionada] = useState<string | null>(null);
@@ -213,6 +216,35 @@ export default function VendasRapidas() {
     </div>
   );
 
+  if (view === "historico") {
+    return (
+      <div className="min-h-full bg-background text-foreground font-sans selection:bg-orange-400/30 selection:text-orange-400">
+        <header className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-6 py-4 flex items-center gap-4">
+          <button
+            onClick={() => setView("pdv")}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground hover:bg-accent hover:text-foreground transition-colors shrink-0"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-bold text-foreground tracking-tight">Histórico de Vendas</h1>
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest mt-0.5">
+              Vendas rápidas registradas
+            </p>
+          </div>
+        </header>
+
+        <div className="max-w-[1100px] mx-auto p-4 sm:p-6">
+          <HistoricoVendasRapidas
+            estabelecimentoId={estabelecimentoAtivoId}
+            usuarioId={usuario?.id ?? null}
+            isAdmin={usuario?.tipo === "admin"}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-full bg-background text-foreground font-sans selection:bg-orange-400/30 selection:text-orange-400 relative">
 
@@ -228,6 +260,13 @@ export default function VendasRapidas() {
           <h1 className="text-xl font-bold text-foreground tracking-tight">Venda Rápida</h1>
           <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest mt-0.5">PDV Simplificado</p>
         </div>
+        <button
+          onClick={() => setView("historico")}
+          className="flex h-10 items-center gap-2 rounded-full border border-border bg-muted px-4 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:bg-accent hover:text-foreground transition-colors shrink-0"
+        >
+          <History className="h-4 w-4" />
+          <span className="hidden sm:inline">Histórico</span>
+        </button>
       </header>
 
       {/* ── Caixa Bloqueio ── */}
